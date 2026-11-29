@@ -10,10 +10,10 @@ import type { IconName } from "@apex/ui";
    nested under its tip, with dots streaming up them like the beams; they breathe with the light and burn
    away upwards in sparks.
    Hosted on the same Higgsfield CDN as the exercise demo clips; the poster frames ship with the site. */
-/* Banner v11 (29 Nov 2026, Kamal's pick): a ~2 s point-of-view opener, a blonde boxer in white gloves and
-   colour-shift runner sunglasses throws a straight punch into the lens, the glove fills the screen and a quick
+/* Banner v11 (29 Nov 2026, Kamal's pick): a ~2.4 s point-of-view opener, a blonde boxer in white gloves and
+   colour-shift runner sunglasses throws a one-two: a first punch, then a straight right into the lens; the glove fills the screen and a quick
    white flash cuts into the approved 6 s banner v10 (sled push, London run, desert run, pool start). Original
-   Higgsfield footage (Kling 4.0, 1080p), 7.6 s loop, shipped with the site. */
+   Higgsfield footage (Kling 4.0, 1080p), 8.3 s loop, shipped with the site. */
 export const HERO_VIDEO = "/site/banner-v11.mp4";
 /* 720p cut for phones. */
 export const HERO_VIDEO_SMALL = "/site/banner-v11-phone.mp4";
