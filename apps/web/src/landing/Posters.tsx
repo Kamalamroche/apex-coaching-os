@@ -82,49 +82,51 @@ export function TrainPoster() {
 }
 
 /** Progress (section 3, "Progress they can see"): one still picture in the layout of Kamal's studio reference. The same
-    HELIX athlete stands on the right of a blue studio backdrop (Higgsfield), a tilted glass panel on the left lists her
-    progress like a playlist (personal bests, measurements, check-in photos), and a glass bar at the bottom holds the
-    block she is in with its controls. Scene, photo and words are original. */
-const GROW_ROWS: { th: string; t: string; s: string; v: string; pb?: boolean }[] = [
-  { th: "hinge", t: "Deadlift", s: "New personal best", v: "120 kg", pb: true },
-  { th: "squat", t: "Back squat", s: "5 reps · +7.5 kg", v: "95 kg" },
-  { th: "upper", t: "Overhead press", s: "+5 kg since week 1", v: "42.5 kg", pb: true },
-  { th: "bench", t: "Bench press", s: "3 reps · RPE 8", v: "62.5 kg" },
-  { th: "core", t: "Waist", s: "Since week 1", v: "−4 cm" },
-  { th: "lower", t: "Body weight", s: "Steady · 4 weeks", v: "63.2 kg" },
-  { th: "mobility", t: "Check-in photos", s: "Side by side", v: "W1 · W6" },
+    HELIX athlete pressing overhead, recoloured into a blue studio (Higgsfield), with a tilted smoked-glass panel in front
+    that lists her progress the way a playlist lists songs (personal bests, measurements, check-in photos) and a player
+    for the block she is in at the bottom. Scene, photo and words are original. */
+const GROW_ROWS: { th: string; t: string; s: string; pb?: boolean }[] = [
+  { th: "hinge", t: "Deadlift", s: "120 kg · new personal best", pb: true },
+  { th: "squat", t: "Back squat", s: "95 kg × 5 · +7.5 kg" },
+  { th: "upper", t: "Overhead press", s: "42.5 kg · +5 kg in 6 weeks", pb: true },
+  { th: "bench", t: "Bench press", s: "62.5 kg × 3 · RPE 8" },
+  { th: "core", t: "Waist", s: "−4 cm since week 1" },
+  { th: "lower", t: "Body weight", s: "63.2 kg · steady 4 weeks" },
+  { th: "mobility", t: "Check-in photos", s: "Week 1 next to week 6" },
+  { th: "dumbbell", t: "Lower A", s: "Logged today · 14 sets", pb: true },
 ];
 
 export function GrowPoster() {
   return (
     <figure className="ps ps-gr">
-      <img className="ps-bg" src="/site/grow-blue.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete standing with a dumbbell in a blue studio" />
-      <span className="gr-panel" aria-hidden="true">
-        <span className="gr-top"><b>Progress</b><small>09:41</small></span>
-        <span className="gr-who">
-          <i>P</i>
-          <span><b>Priya Shah</b><small>Week 6 of 8 · every logged set, one timeline</small></span>
+      <img className="ps-bg" src="/site/grow-blue.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete pressing two dumbbells overhead in a blue studio" />
+      <span className="gw-panel" aria-hidden="true">
+        <span className="gw-status"><Icons.back /><span>07:30<i className="gw-batt" /></span></span>
+        <span className="gw-head">
+          <small>Progress</small>
+          <b>Priya <Icons.trophy /></b>
+          <span>Every logged set, in one timeline.</span>
         </span>
-        <span className="gr-list">
+        <span className="gw-list">
           {GROW_ROWS.map((r) => (
-            <span key={r.t} className="gr-row">
+            <span key={r.t} className="gw-row">
               <img src={`/site/grow-th-${r.th}.webp`} alt="" loading="lazy" />
-              <span className="gr-txt"><b>{r.t}{r.pb && <em>PB</em>}</b><small>{r.s}</small></span>
-              <span className="gr-val">{r.v}</span>
+              <span className="gw-txt"><b>{r.t}</b><small><i><Icons.play /></i>{r.s}</small></span>
+              {r.pb ? <em>PB</em> : <span />}
+              <span className="gw-dots">···</span>
             </span>
           ))}
         </span>
-      </span>
-      <span className="gr-bar" aria-hidden="true">
-        <img src="/site/grow-th-dumbbell.webp" alt="" loading="lazy" />
-        <span className="gr-now"><b>Strength block</b><small>Week 6 of 8 · you decide what changes next</small></span>
-        <span className="gr-track"><i /><small>W1</small><small>W8</small></span>
-        <span className="gr-ctrl">
-          <Icons.swap width="2.6cqw" height="2.6cqw" />
-          <Icons.prev width="2.8cqw" height="2.8cqw" />
-          <b><Icons.check width="3.4cqw" height="3.4cqw" /></b>
-          <Icons.next width="2.8cqw" height="2.8cqw" />
-          <Icons.camera width="2.6cqw" height="2.6cqw" />
+        <span className="gw-player">
+          <span className="gw-now">
+            <img src="/site/grow-th-upper.webp" alt="" loading="lazy" />
+            <span><b>Strength block</b><small>Week 6 of 8</small></span>
+            <span className="gw-mini"><Icons.pause /><Icons.next /></span>
+          </span>
+          <span className="gw-track"><small>W1</small><span><i /></span><small>W8</small></span>
+          <span className="gw-ctrl">
+            <Icons.swap /><Icons.prev /><b><Icons.pause /></b><Icons.next /><Icons.progress />
+          </span>
         </span>
       </span>
       <Grain />
