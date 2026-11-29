@@ -410,15 +410,15 @@
 
 /* Form check: split picture of one athlete, wrong (maroon studio) against right (pale stone), in the style of Kamal's
    technique reference. Red cross and ring use the site red; the tick uses the app's success green. */
-.ps-fc{background:#7a1406;color:#fff}
+.ps-fc{background:#1a0b0d;color:#fff}
 .fk-half{position:absolute;top:0;bottom:0;width:50%;overflow:hidden}
 .fk-half.l{left:0}.fk-half.r{right:0}
 .fk-half img{width:100%;height:100%;object-fit:cover}
-.fk-badge{position:absolute;z-index:3;top:5cqw;display:grid;place-items:center;width:10cqw;height:10cqw;border-radius:2.4cqw;color:#fff;box-shadow:0 1.4cqw 3cqw rgba(0,0,0,.4),inset 0 .3cqw 0 rgba(255,255,255,.3)}
+.fk-badge{position:absolute;z-index:3;top:5cqw;display:grid;place-items:center;width:10cqw;height:10cqw;border-radius:2.4cqw;color:#fff;box-shadow:0 1cqw 2.4cqw rgba(0,0,0,.3),inset 0 .3cqw 0 rgba(255,255,255,.3)}
 .fk-badge svg{width:6cqw;height:6cqw;stroke-width:3}
-.fk-badge.no{left:20cqw;background:#fff;color:var(--site-accent)}
+.fk-badge.no{left:20cqw;background:var(--site-accent)}
 .fk-badge.ok{right:20cqw;background:#1f9d55}
-.fk-ring{position:absolute;z-index:3;left:13cqw;top:76cqw;width:24cqw;height:20cqw;border:.7cqw solid #fff;border-radius:50%;box-shadow:0 .6cqw 1.6cqw rgba(60,0,0,.45),inset 0 .6cqw 1.6cqw rgba(60,0,0,.3)}
+.fk-ring{position:absolute;z-index:3;left:13cqw;top:76cqw;width:24cqw;height:20cqw;border:.7cqw solid var(--site-accent);border-radius:50%;box-shadow:0 0 0 .25cqw rgba(255,255,255,.35)}
 .fk-play{position:absolute;z-index:3;left:50%;top:50%;display:grid;place-items:center;width:11cqw;height:11cqw;margin:-5.5cqw 0 0 -5.5cqw;border-radius:50%;
   background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(1.2cqw);backdrop-filter:blur(1.2cqw);color:#fff;box-shadow:0 1cqw 3cqw rgba(0,0,0,.25)}
 .fk-play svg{width:4.6cqw;height:4.6cqw;margin-left:.6cqw}
@@ -426,7 +426,7 @@
 .fk-reply>i{flex:none;display:grid;place-items:center;width:5cqw;height:5cqw;border-radius:50%;background:var(--ps-ink);color:#fff;font:800 2.2cqw/1 var(--head);font-style:normal}
 .fk-reply small{display:block;font:600 1.4cqw/1 var(--num);letter-spacing:.08em;text-transform:uppercase;color:#6b6762;margin-bottom:.6cqw}
 .fk-reply b{display:block;font:700 1.9cqw/1.2 var(--head)}
-.fk-title{position:absolute;z-index:3;left:0;right:0;bottom:9cqw;text-align:center;font:900 italic 15cqw/.8 var(--head);letter-spacing:-.03em;color:#fff;text-shadow:0 .8cqw 2.4cqw rgba(0,0,0,.5)}
+.fk-title{position:absolute;z-index:3;left:0;right:0;bottom:9cqw;text-align:center;font:900 italic 15cqw/.8 var(--head);letter-spacing:-.03em;color:#fff;text-shadow:0 .6cqw 2cqw rgba(0,0,0,.35)}
 .fk-bar{position:absolute;z-index:3;left:5cqw;right:5cqw;bottom:4.2cqw;display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:1.6cqw;color:#fff;filter:drop-shadow(0 .3cqw .8cqw rgba(0,0,0,.4))}
 .fk-bar svg{width:2.6cqw;height:2.6cqw}
 .fk-bar small{font:600 1.8cqw/1 var(--num)}
