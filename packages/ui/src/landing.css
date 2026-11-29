@@ -435,7 +435,7 @@
 /* On the plan: runner from above on a dark track drawn as a calendar, today's square in the site red (Kamal's reference) */
 .ps-plan{background:#2b2a2c;color:#fff}
 .ps-plan .ps-bg{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover}
-.pl-say{position:absolute;z-index:2;left:46.5cqw;top:83cqw;transform:rotate(-43deg);transform-origin:left top;font:800 3.5cqw/1.12 var(--head);font-stretch:62%;letter-spacing:.03em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.pl-say{position:absolute;z-index:2;left:47.5cqw;top:89.5cqw;transform:rotate(-43deg);transform-origin:left top;font:800 3.5cqw/1.12 var(--head);font-stretch:62%;letter-spacing:.03em;text-transform:uppercase;color:#fff;white-space:nowrap}
 .pl-meta{z-index:4;color:#fff;padding:1cqw 1.6cqw;border-radius:99px;background:rgba(20,19,21,.82)}
 
 /* ---------- client app ---------- */
