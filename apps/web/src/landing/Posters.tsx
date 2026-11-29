@@ -120,12 +120,16 @@ export function GrowPoster() {
         <span className="gw-player">
           <span className="gw-now">
             <img src="/site/grow-th-upper.webp" alt="" loading="lazy" />
-            <span><b>Strength block</b><small>Week 6 of 8</small></span>
-            <span className="gw-mini"><Icons.pause /><Icons.next /></span>
+            <span><b>Overhead press</b><small>Strength block · set 3 of 4</small></span>
+            <span className="gw-rest"><Icons.clock />1:30</span>
           </span>
-          <span className="gw-track"><small>W1</small><span><i /></span><small>W8</small></span>
+          <span className="gw-sets">
+            <i className="done">40 × 8</i><i className="done">42.5 × 6</i><i className="on">42.5 × 6</i><i>42.5 × 5</i>
+          </span>
           <span className="gw-ctrl">
-            <Icons.swap /><Icons.prev /><b><Icons.pause /></b><Icons.next /><Icons.progress />
+            <span className="gw-step"><i>−</i><b>42.5<small>kg</small></b><i>+</i></span>
+            <span className="gw-step"><b>6<small>reps</small></b></span>
+            <b className="gw-log"><Icons.check />Log set</b>
           </span>
         </span>
       </span>

@@ -386,16 +386,20 @@
 .gw-now>span:nth-child(2){display:grid;gap:.7cqw}
 .gw-now b{font:600 2.1cqw/1 var(--head)}
 .gw-now small{font:500 1.5cqw/1 var(--head);color:var(--gr-dim)}
-.gw-mini{display:flex;gap:2cqw}
-.gw-mini svg{fill:#fff}
-.gw-track{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1.4cqw;font:500 1.3cqw/1 var(--head);color:var(--gr-dim)}
-.gw-track>span{position:relative;height:.4cqw;border-radius:1cqw;background:rgba(255,255,255,.28)}
-.gw-track i{position:absolute;left:0;top:0;bottom:0;width:72%;border-radius:inherit;background:#fff}
-.gw-track i::after{content:"";position:absolute;right:-.7cqw;top:-.55cqw;width:1.5cqw;height:1.5cqw;border-radius:50%;background:#fff}
-.gw-ctrl{display:flex;justify-content:space-between;align-items:center;padding-inline:1.6cqw}
-.gw-ctrl svg{width:2.8cqw;height:2.8cqw}
-.gw-ctrl b{display:grid;place-items:center;width:6.6cqw;height:6.6cqw;border-radius:50%;background:#fff;color:#0e1e3a}
-.gw-ctrl b svg{fill:currentColor;width:2.8cqw}
+.gw-rest{display:flex;align-items:center;gap:.7cqw;padding:.7cqw 1.2cqw;border-radius:2cqw;border:.12cqw solid rgba(255,255,255,.35);font:600 1.5cqw/1 var(--num)}
+.gw-rest svg{width:1.6cqw;height:1.6cqw}
+.gw-sets{display:grid;grid-template-columns:repeat(4,1fr);gap:.9cqw}
+.gw-sets i{font:600 1.35cqw/1 var(--num);font-style:normal;text-align:center;padding:1cqw 0;border-radius:1cqw;background:rgba(255,255,255,.08);color:var(--gr-dim)}
+.gw-sets i.done{color:#fff;background:rgba(255,255,255,.16)}
+.gw-sets i.done::before{content:"✓ ";color:#fff}
+.gw-sets i.on{background:#fff;color:#0e1e3a}
+.gw-ctrl{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:1.2cqw}
+.gw-step{display:flex;align-items:center;gap:1cqw;padding:.8cqw 1.2cqw;border-radius:1.4cqw;border:.12cqw solid rgba(255,255,255,.28)}
+.gw-step i{font:500 2cqw/1 var(--head);font-style:normal;color:var(--gr-dim)}
+.gw-step b{display:flex;align-items:baseline;gap:.4cqw;font:700 2.1cqw/1 var(--num)}
+.gw-step small{font:500 1.2cqw/1 var(--head);color:var(--gr-dim)}
+.gw-log{display:flex;align-items:center;justify-content:center;gap:.8cqw;padding:1.3cqw 0;border-radius:2.4cqw;background:#fff;color:#0e1e3a;font:700 1.7cqw/1 var(--head)}
+.gw-log svg{width:2cqw;height:2cqw}
 
 /* Built by a coach: athlete over a big rounded triangle */
 .ps-shape .ps-tri{position:absolute;inset:4% 2% 6% 2%;z-index:1;width:96%;height:90%}
