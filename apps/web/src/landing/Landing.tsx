@@ -365,6 +365,13 @@ export function Landing() {
             </header>
           </div>
           <ChapterDeck />
+        </section>
+
+        {/* ---------- reel banner ---------- */}
+        <Reel />
+
+        {/* ---------- feature list (programme builder, clients, nutrition, business) ---------- */}
+        <section className="lp-sec lp-sec-index">
           <div className="lp-wrap">
             <ul className="lp-index" data-reveal>
               {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
@@ -380,9 +387,6 @@ export function Landing() {
             </ul>
           </div>
         </section>
-
-        {/* ---------- reel banner ---------- */}
-        <Reel />
 
         {/* ---------- client app ---------- */}
         <section className="lp-sec" id="clients">
