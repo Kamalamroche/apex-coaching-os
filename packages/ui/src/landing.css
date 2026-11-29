@@ -295,40 +295,36 @@
 .ps-split .ps-num{left:-2cqw;right:-2cqw;top:12cqw;text-align:center;font-size:50cqw;letter-spacing:-.02em;color:var(--ps-paper)}
 .ps-split .ps-cut{transform:scale(.74);transform-origin:58% 96%}
 .ps-split .ps-label{position:absolute;z-index:5;left:6cqw;top:57cqw;font:500 4.2cqw/1.08 var(--serif);letter-spacing:.09em;text-transform:uppercase;color:var(--ps-white);mix-blend-mode:difference}
-/* Morning Brief: full-bleed Higgsfield film seen from above (red floor, long shadows, trainers on white chairs, clients
-   training). Big white Archivo headline over the red, ghost serif words in a deeper red, notifications pop over the
-   trainers in white with a red dot and a soft shadow, one at a time. */
+/* Morning Brief: one still picture seen from above (red panel inside a light grey border, long shadows). Layers:
+   picture, ghost serif words, headline, cut-out of the people (so they sit over the words like the reference), then
+   APEX and the red date tag up on the grey, and one notification per trainer, each in its own style. */
 .ps-top{background:var(--ps-paper);color:var(--ps-ink)}
-.ps-top .ps-film{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;background:var(--ps-paper)}
-.ps-top .ps-meta.tl{top:4.6cqw;left:6cqw;font:800 4.6cqw/1 var(--head);letter-spacing:-.01em;text-transform:uppercase;color:var(--ps-ink)}
-.ps-top .ps-meta.tr{top:4.6cqw;right:6cqw;display:flex;align-items:center;gap:1.4cqw;font:800 4cqw/1 var(--head);letter-spacing:-.01em;color:var(--ps-ink)}
-.ps-top .ps-meta.tr .ps-time{margin-left:0}
-.ps-tag{padding:.5cqw 1.2cqw;background:var(--site-accent);color:#fff;font-weight:700}
-.ps-head{position:absolute;z-index:3;left:6cqw;right:6cqw;top:10.5cqw;font:900 15.5cqw/.86 var(--head);letter-spacing:-.035em;text-transform:uppercase;color:#fff;
-  text-shadow:1.2cqw 1.6cqw 2.4cqw rgba(110,20,6,.35)}
-.ps-ghost{position:absolute;z-index:1;left:6cqw;top:45cqw;font:400 21cqw/.86 var(--serif);text-transform:uppercase;color:rgba(120,14,0,.22);mix-blend-mode:multiply;pointer-events:none}
-.ps-ping{position:absolute;z-index:4;display:grid;grid-template-columns:auto 1fr;column-gap:1.6cqw;row-gap:.3cqw;align-items:center;max-width:52cqw;
-  padding:1.8cqw 2.6cqw 1.9cqw 2.2cqw;border-radius:2.6cqw;background:#fff;color:var(--ps-ink);
-  box-shadow:1.6cqw 2.6cqw 3.6cqw -1cqw rgba(60,10,0,.38);
-  opacity:0;transform:translateY(2.4cqw) scale(.82);transform-origin:20% 100%;
-  transition:opacity .35s ease,transform .35s cubic-bezier(.4,0,.6,1)}
-.ps-ping.r{transform-origin:80% 100%}
-.ps-ping.l{transform-origin:0% 60%}
-.ps-ping.on{opacity:1;transform:none;transition:opacity .3s ease,transform .55s cubic-bezier(.2,1.5,.35,1)}
-.ps-ping i{grid-row:1 / span 2;width:2.2cqw;height:2.2cqw;border-radius:50%;background:var(--site-accent)}
-.ps-ping.on i{animation:ps-dot 1.7s ease-out .25s}
-@keyframes ps-dot{0%{box-shadow:0 0 0 0 rgba(238,63,30,.5)}70%{box-shadow:0 0 0 2.2cqw rgba(238,63,30,0)}100%{box-shadow:none}}
-.ps-ping small{font:700 2cqw/1 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--site-accent)}
-.ps-ping b{font:700 2.9cqw/1.15 var(--head);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.ps-ping{transition:none}.ps-ping i{animation:none}}
-.ps-time{display:inline-flex;margin-left:.6em}
-.ps-flip{position:relative;display:inline-block;perspective:20cqw}
-.ps-flip>b{display:inline-block;font-weight:inherit;backface-visibility:hidden}
-.ps-flip>b.in{transform-origin:50% 45%;animation:ps-flip-in .42s cubic-bezier(.2,1.25,.4,1) .2s both}
-.ps-flip>b.old{position:absolute;left:0;top:0;transform-origin:50% 45%;animation:ps-flip-out .22s cubic-bezier(.55,0,.9,.4) both}
-@keyframes ps-flip-in{from{transform:rotateX(-90deg)}}
-@keyframes ps-flip-out{to{transform:rotateX(90deg)}}
-@media (prefers-reduced-motion:reduce){.ps-flip>b{animation:none}.ps-flip>b.old{display:none}}
+.ps-top .ps-bg,.ps-top .ps-people{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ps-top .ps-bg{z-index:0}
+.ps-top .ps-people{z-index:3}
+.ps-top .ps-meta.tl{top:4.2cqw;left:6cqw;font:900 4.2cqw/1 var(--head);letter-spacing:-.02em;color:var(--ps-ink)}
+.ps-top .ps-meta.tr{top:4.2cqw;right:6cqw;display:flex;align-items:stretch;gap:1cqw;font:900 4.2cqw/1 var(--head);letter-spacing:-.03em;text-transform:uppercase;color:var(--ps-ink)}
+.ps-tag{display:flex;align-items:center;padding:0 .9cqw;background:var(--site-accent);color:var(--ps-paper);font:inherit}
+/* the red panel runs from 17.7% to 86.8% across and from 15.5cqw down: the headline sits on its top edge */
+.ps-head{position:absolute;z-index:2;left:19.5cqw;right:14.5cqw;top:16.5cqw;display:grid;font:900 11.6cqw/.84 var(--head);letter-spacing:-.04em;text-transform:uppercase;color:#fff}
+.ps-head span:last-child{justify-self:end}
+.ps-ghost{position:absolute;z-index:1;left:17.7cqw;right:13.2cqw;top:50cqw;display:grid;justify-items:center;font:400 17cqw/.88 var(--serif);text-transform:uppercase;color:rgba(110,10,0,.32);mix-blend-mode:multiply;pointer-events:none}
+.ps-note{--sh:1cqw 1.4cqw 1.4cqw rgba(30,6,0,.32);position:absolute;z-index:4;display:flex;align-items:center;gap:1.3cqw;white-space:nowrap;box-shadow:var(--sh)}
+.ps-note small{display:block;margin-bottom:.4cqw;font:700 1.45cqw/1 var(--num);letter-spacing:.14em;text-transform:uppercase}
+.ps-note b{display:block;font:700 2.1cqw/1.1 var(--head);letter-spacing:-.005em}
+.ps-note .dot{flex:none;width:1.6cqw;height:1.6cqw;border-radius:50%;background:var(--site-accent)}
+/* 1: white card, red label */
+.n-card{padding:1.3cqw 2cqw 1.4cqw 1.6cqw;border-radius:1.6cqw;background:#fff;color:var(--ps-ink)}
+.n-card small{color:var(--site-accent)}
+/* 2: black card, white type */
+.n-dark{padding:1.3cqw 2cqw 1.4cqw 1.6cqw;border-radius:1.6cqw;background:var(--ps-ink);color:#fff}
+.n-dark small{color:rgba(255,255,255,.6)}
+/* 3: chat bubble with initials and a tail pointing back to the trainer */
+.n-chat{padding:1.1cqw 2cqw 1.1cqw 1.1cqw;border-radius:3cqw 3cqw 3cqw .5cqw;background:#fff;color:var(--ps-ink)}
+.n-chat .av{flex:none;display:grid;place-items:center;width:3.6cqw;height:3.6cqw;border-radius:50%;background:var(--ps-ink);color:#fff;font:700 1.4cqw/1 var(--num);font-style:normal;letter-spacing:.04em}
+/* 4: paper pill with a black tick */
+.n-pill{padding:1cqw 2.2cqw 1cqw 1cqw;border-radius:99px;background:var(--ps-paper);color:var(--ps-ink)}
+.n-pill .dot{width:3cqw;height:3cqw;background:var(--ps-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
 /* TRAIN: flat orange, letters filled with the studio photo */
 .ps-flat{background:var(--ps-act)}
 .ps-flat .ps-fill{z-index:1;right:3cqw;top:3cqw;bottom:3cqw;writing-mode:vertical-rl;text-align:center;font-size:46cqw;background:url("/hero/run.webp") 0 0/420% auto;-webkit-background-clip:text;background-clip:text;color:transparent}

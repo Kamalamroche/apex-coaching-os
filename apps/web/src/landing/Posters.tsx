@@ -4,75 +4,37 @@
    Ideas taken (not copied) from Kamal's references: giant condensed numbers behind a cut-out athlete,
    split colour blocks, type filled with the photo, an athlete resting on a big shape. */
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 
 const Grain = () => <i className="ps-grain" aria-hidden="true" />;
 
-/** Morning Brief: a high view of a red floor with long shadows (Higgsfield film). Three trainers sit on white chairs
-    with a laptop or tablet while four clients train around them (burpees, push-ups, kettlebell swings, lunges).
-    Every 1.7 s a notification pops up over the next trainer: who needs them, check-ins, bests, payments, messages.
-    Big headline and ghost serif words follow the layout idea of Kamal's poster reference; scene and words are original. */
-const PINGS: { x: string; y: string; side: "l" | "r"; msgs: [string, string][] }[] = [
-  { x: "27cqw", y: "47cqw", side: "l", msgs: [["Who needs you", "Amara missed 2 sessions"], ["Check-in", "Priya sent her week"], ["Programme", "Week 4 is ready to send"]] },
-  { x: "3cqw", y: "58cqw", side: "r", msgs: [["New best", "Sofia: 120 kg deadlift"], ["Payment", "Session paid · £45"], ["Message", "Kenji: can we move Thursday?"]] },
-  { x: "5cqw", y: "88cqw", side: "l", msgs: [["Progress", "Tom’s squat stalled 3 weeks"], ["Nutrition", "Protein on target 6 of 7 days"], ["Today", "3 clients need you"]] },
+/** Morning Brief: one still picture, seen from above (Higgsfield). A red panel inside a light grey border with long
+    shadows, four trainers in black on white chairs with laptops and tablets, three clients training in white, lilac and
+    sand. APEX and the red date tag sit up on the grey; the headline sits on the red's top edge and behind the people
+    (a cut-out of the people is layered over it), ghost serif words below, and each trainer has a notification in a
+    different style, sized to the picture. Layout idea from Kamal's poster reference; scene, people and words are original. */
+const NOTES: { cls: string; side: "left" | "right"; x: string; y: string; k?: string; t: string; av?: string }[] = [
+  { cls: "n-card", side: "right", x: "6cqw", y: "10.4cqw", k: "Who needs you", t: "Amara missed 2 sessions" },
+  { cls: "n-dark", side: "left", x: "25.5cqw", y: "36cqw", k: "Check-in", t: "Priya sent her week" },
+  { cls: "n-chat", side: "left", x: "21.5cqw", y: "75cqw", av: "KT", t: "Kenji: can we move Thursday?" },
+  { cls: "n-pill", side: "right", x: "4.5cqw", y: "60.5cqw", t: "Session paid · £45" },
 ];
-/** One flip-clock digit: when it changes, the old card folds away and the new one drops into place. */
-function Flip({ d }: { d: string }) {
-  const [pair, setPair] = useState<[string, string | null]>([d, null]);
-  if (pair[0] !== d) setPair([d, pair[0]]);
-  return (
-    <span className="ps-flip">
-      <b key={`n${pair[0]}`} className={pair[1] === null ? "" : "in"}>{pair[0]}</b>
-      {pair[1] !== null && <b key={`o${pair[1]}`} className="old" aria-hidden="true">{pair[1]}</b>}
-    </span>
-  );
-}
 
 export function BriefPoster() {
-  const ref = useRef<HTMLElement>(null);
-  const film = useRef<HTMLVideoElement>(null);
-  const [seen, setSeen] = useState(false);
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver !== "function") { setSeen(true); return; }
-    const io = new IntersectionObserver((es) => setSeen(es.some((e) => e.isIntersecting)), { threshold: 0.3 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  useEffect(() => {
-    const v = film.current;
-    if (!v || still) return;
-    if (seen) void v.play().catch(() => {}); else v.pause();
-  }, [seen, still]);
-  useEffect(() => {
-    if (!seen || still) return;
-    const t = setInterval(() => setStep((n) => n + 1), 1700);
-    return () => clearInterval(t);
-  }, [seen, still]);
-  const now = 7 * 60 + 30 + Math.floor(step / 3);
-  const hh = String(Math.floor(now / 60) % 24).padStart(2, "0");
-  const mm = String(now % 60).padStart(2, "0");
   return (
-    <figure ref={ref} className={`ps ps-top ${seen ? "seen" : ""}`}>
-      <video ref={film} className="ps-film" src="/site/brief-top.mp4" poster="/site/brief-top.webp" muted loop playsInline preload={seen ? "auto" : "none"}
-        aria-label="Seen from above on a red floor: three trainers on white chairs with laptops and tablets, four clients training around them" />
-      <span className="ps-ghost" aria-hidden="true">Who<br />needs<br />you</span>
-      <span className="ps-meta tl" aria-hidden="true">Apex</span>
-      <span className="ps-meta tr" aria-hidden="true"><b className="ps-tag">Monday</b><span className="ps-time"><Flip d={hh[0]!} /><Flip d={hh[1]!} />:<Flip d={mm[0]!} /><Flip d={mm[1]!} /></span></span>
-      <span className="ps-head" aria-hidden="true">Morning<br />brief</span>
-      {PINGS.map((p, i) => {
-        const on = step % 3 === i;
-        const last = Math.max(0, step - (((step - i) % 3) + 3) % 3); // the last step this trainer's ping was on
-        const [k, t] = p.msgs[Math.floor(last / 3) % p.msgs.length]!;
-        return (
-          <span key={i} className={`ps-ping ${p.side} ${on ? "on" : ""}`} style={{ [p.side === "l" ? "left" : "right"]: p.x, top: p.y } as CSSProperties} aria-hidden="true">
-            <i /><small>{k}</small><b>{t}</b>
-          </span>
-        );
-      })}
+    <figure className="ps ps-top">
+      <img className="ps-bg" src="/site/brief-top.webp" alt="Seen from above on a red floor: four trainers on white chairs with laptops and tablets, three clients training around them" loading="lazy" />
+      <span className="ps-ghost" aria-hidden="true"><span>Who</span><span>needs</span><span>you</span></span>
+      <span className="ps-head" aria-hidden="true"><span>Morning</span><span>brief</span></span>
+      <img className="ps-people" src="/site/brief-top-people.webp" alt="" aria-hidden="true" loading="lazy" />
+      <span className="ps-meta tl" aria-hidden="true">APEX</span>
+      <span className="ps-meta tr" aria-hidden="true"><b className="ps-tag">Monday</b>07:30</span>
+      {NOTES.map((n) => (
+        <span key={n.t} className={`ps-note ${n.cls}`} style={{ [n.side]: n.x, top: n.y } as CSSProperties} aria-hidden="true">
+          {n.av ? <i className="av">{n.av}</i> : <i className="dot" />}
+          <span>{n.k && <small>{n.k}</small>}<b>{n.t}</b></span>
+        </span>
+      ))}
       <Grain />
     </figure>
   );
