@@ -328,7 +328,8 @@
 /* TRAIN (section 2): app-showcase picture. Charcoal ground with giant letters behind, outline tags, dash labels, the
    real client app on a phone in the centre and a row of colour-graded athlete cards running through it. */
 .ps-tr{--tr-ink:#fff;--tr-line:rgba(255,255,255,.82);background:linear-gradient(180deg,color-mix(in srgb,var(--site-why-black) 52%,#fff) 0%,color-mix(in srgb,var(--site-why-black) 78%,#fff) 22%,var(--site-why-black) 48%,var(--site-night) 100%);color:var(--tr-ink)}
-.tr-ghost{position:absolute;z-index:0;left:0;top:0;width:100cqw;height:50cqw;opacity:.9}
+.tr-ghost{position:absolute;z-index:0;left:-3cqw;top:-3cqw;font:900 56cqw/.8 var(--head);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;
+  color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.1) 55%,rgba(255,255,255,0) 80%);-webkit-background-clip:text;background-clip:text}
 .tr-tags{position:absolute;z-index:4;left:5cqw;top:5cqw;font:700 2cqw/1 var(--head);font-stretch:62%;letter-spacing:.06em;text-transform:uppercase;line-height:0}
 .tr-tags i{display:inline-block;margin:0 .9cqw 1cqw 0;padding:1cqw 1.8cqw;border:.25cqw solid var(--tr-line);border-radius:99px;font-style:normal;line-height:1;color:var(--tr-ink)}
 .tr-tags-r{left:auto;right:5cqw;top:6.5cqw}

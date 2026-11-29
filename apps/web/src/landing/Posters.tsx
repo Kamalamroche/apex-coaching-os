@@ -58,30 +58,10 @@ const TRAIN_DUO = [
   { src: "/site/train-card-7.webp", time: "30 s on" },
 ];
 
-/* Blocky letters T R A I N built from rounded bars, laid over each other with soft shadows (style of Kamal's model). */
-const TRAIN_BLOCKS: [number, number, number, number, 1 | 2][] = [
-  [-3, 3, 23, 8, 1], [4.5, 3, 8, 44, 2], // T
-  [23, 3, 8, 44, 2], [23, 3, 19, 8, 1], [34, 3, 8, 21, 2], [23, 17, 19, 8, 1], [33, 22, 8, 25, 2], // R
-  [45, 3, 8, 44, 2], [57, 3, 8, 44, 2], [45, 3, 20, 8, 1], [45, 20, 20, 8, 1], // A
-  [68.5, 3, 8, 44, 1], // I
-  [80, 3, 8, 44, 2], [92, 3, 8, 44, 2], [80, 3, 20, 8, 1], // N
-];
-
 export function TrainPoster() {
   return (
     <figure className="ps ps-tr">
-      <svg className="tr-ghost" viewBox="0 0 100 50" aria-hidden="true">
-        <defs>
-          <linearGradient id="tr-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b9b8bd" /><stop offset="1" stopColor="#5d5c61" /></linearGradient>
-          <linearGradient id="tr-g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a3a2a7" /><stop offset="1" stopColor="#47464b" /></linearGradient>
-          <filter id="tr-sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx=".5" dy="1.1" stdDeviation="1" floodColor="#000" floodOpacity=".55" /></filter>
-          <linearGradient id="tr-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stopColor="#fff" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-          <mask id="tr-mask"><rect width="100" height="50" fill="url(#tr-fade)" /></mask>
-        </defs>
-        <g mask="url(#tr-mask)" filter="url(#tr-sh)">
-          {TRAIN_BLOCKS.map(([x, y, w, h, g], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="2.6" fill={`url(#tr-g${g})`} />)}
-        </g>
-      </svg>
+      <span className="tr-ghost" aria-hidden="true">Train</span>
       <span className="tr-tags" aria-hidden="true"><i>Client app</i><i>Workout</i><i>Timer</i><br /><i>Cues</i><i>Habits</i><i>Check-ins</i></span>
       <span className="tr-tags tr-tags-r" aria-hidden="true"><i>Today</i><i>One tap</i></span>
       <span className="tr-dash" style={{ left: "6cqw", top: "36cqw" }} aria-hidden="true">Today’s session</span>
