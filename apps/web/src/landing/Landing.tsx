@@ -167,6 +167,7 @@ const CHAPTER_MS = 6000;
 function ChapterDeck() {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [seen, setSeen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const n = Math.min(CHAPTERS.length, DECK.length);
@@ -178,20 +179,24 @@ function ChapterDeck() {
     return () => io.disconnect();
   }, []);
   useEffect(() => {
-    if (!seen || held || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    if (!seen || held || stopped || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     const t = window.setTimeout(() => setAt((a) => (a + 1) % n), CHAPTER_MS);
     return () => clearTimeout(t);
-  }, [at, seen, held, n]);
+  }, [at, seen, held, stopped, n]);
   return (
-    <div ref={ref} className="lp-wrap lp-chapter lp-cdeck" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
-      <div data-reveal><PosterDeck at={at} /></div>
+    <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${stopped || held ? "held" : ""}`} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
+      <div data-reveal className="lp-cdeck-art" onClick={() => setStopped((v) => !v)}><PosterDeck at={at} /></div>
       <div className="lp-cdeck-side" data-reveal>
         <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
           {CHAPTERS.slice(0, n).map((c, i) => (
-            <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => setAt(i)}>
-              {String(i + 1).padStart(2, "0")}<i style={{ "--d": `${CHAPTER_MS}ms` } as CSSProperties} />
+            <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => { setAt(i); setStopped(true); }}>
+              {String(i + 1).padStart(2, "0")}<i key={`${at}${held}${stopped}`} style={{ "--d": `${CHAPTER_MS}ms` } as CSSProperties} />
             </button>
           ))}
+          <button type="button" className="lp-cdeck-play" onClick={() => setStopped((v) => !v)} aria-label={stopped ? "Play the chapters" : "Pause the chapters"}>
+            {stopped ? <Icons.play width={14} height={14} aria-hidden="true" /> : <Icons.pause width={14} height={14} aria-hidden="true" />}
+            <span>{stopped ? "Play" : "Pause"}</span>
+          </button>
         </div>
         <div className="lp-cdeck-copy" aria-live="polite">
           {CHAPTERS.slice(0, n).map((c, i) => (
