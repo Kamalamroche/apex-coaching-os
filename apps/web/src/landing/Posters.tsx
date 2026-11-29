@@ -4,7 +4,7 @@
    Ideas taken (not copied) from Kamal's references: giant condensed numbers behind a cut-out athlete,
    split colour blocks, type filled with the photo, an athlete resting on a big shape. */
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Icons } from "@apex/ui";
 
 const Grain = () => <i className="ps-grain" aria-hidden="true" />;
@@ -194,27 +194,13 @@ export function NextPoster() {
   );
 }
 
-/** Chapter 03 picture: the latest posters on a black stage, turning like Kamal's card-carousel reference. One card
-    in front, its neighbours peeking out behind on each side, a new card slides to the front about every 1.4 s.
-    Pauses off screen; reduced motion shows the first card still. */
-const DECK = [BriefPoster, TrainPoster, ShapePoster, NextPoster];
-export function PosterDeck() {
-  const [at, setAt] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    let t: number | undefined;
-    const start = () => { if (t === undefined) t = window.setInterval(() => setAt((a) => (a + 1) % DECK.length), 1400); };
-    const stop = () => { if (t !== undefined) { clearInterval(t); t = undefined; } };
-    if (typeof IntersectionObserver !== "function") { start(); return stop; }
-    const io = new IntersectionObserver(([e]) => (e?.isIntersecting ? start() : stop()));
-    io.observe(el);
-    return () => { io.disconnect(); stop(); };
-  }, []);
+/** The chapter pictures on a black stage, turning like Kamal's card-carousel reference: one card in front, its
+    neighbours peeking out behind on each side. The chapter row (ChapterDeck in Landing.tsx) sets which card leads. */
+export const DECK = [BriefPoster, TrainPoster, ShapePoster, NextPoster];
+export function PosterDeck({ at }: { at: number }) {
   const n = DECK.length;
   return (
-    <div ref={ref} className="pdk" role="img" aria-label="The APEX pictures turning one by one: morning brief, today's session, form check and the weekly plan">
+    <div className="pdk" role="img" aria-label="The APEX pictures turning one by one: morning brief, today's session, form check and the weekly plan">
       {DECK.map((Card, i) => {
         const d = (i - at + n) % n;
         const pos = d === 0 ? "mid" : d === 1 ? "next" : d === n - 1 ? "prev" : "back";

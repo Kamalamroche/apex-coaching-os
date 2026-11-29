@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
 import { CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, HERO_POSTER, HERO_STILL, HERO_STILL_SMALL, HERO_VIDEO, HERO_VIDEO_SMALL, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
-import { BriefPoster, NextPoster, PosterDeck, ShapePoster, TrainPoster } from "./Posters";
+import { DECK, NextPoster, PosterDeck, ShapePoster } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
     shows bright athlete pictures. Every 3.2 s the next picture slides in and the word (COACHING, LIFTING, STRETCHING,
@@ -160,8 +160,53 @@ function WhyDeck() {
   );
 }
 
-/* Chapter 03 shows the turning deck of the latest pictures (Kamal, 29 Nov). GrowPoster stays in Posters.tsx, unused. */
-const CHAPTER_ART = { brief: BriefPoster, train: TrainPoster, grow: PosterDeck };
+/** The chapters in one row (Kamal, 29 Nov): pictures turning on the left, the matching words on the right, changing
+    together slowly so visitors can read. Pauses off screen and while hovered; the numbers jump to a chapter.
+    Reduced motion shows the first chapter still. GrowPoster stays in Posters.tsx, unused. */
+const CHAPTER_MS = 6000;
+function ChapterDeck() {
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const n = Math.min(CHAPTERS.length, DECK.length);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== "function") { setSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => setSeen(!!e?.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!seen || held || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    const t = window.setTimeout(() => setAt((a) => (a + 1) % n), CHAPTER_MS);
+    return () => clearTimeout(t);
+  }, [at, seen, held, n]);
+  return (
+    <div ref={ref} className="lp-wrap lp-chapter lp-cdeck" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
+      <div data-reveal><PosterDeck at={at} /></div>
+      <div className="lp-cdeck-side" data-reveal>
+        <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
+          {CHAPTERS.slice(0, n).map((c, i) => (
+            <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => setAt(i)}>
+              {String(i + 1).padStart(2, "0")}<i style={{ "--d": `${CHAPTER_MS}ms` } as CSSProperties} />
+            </button>
+          ))}
+        </div>
+        <div className="lp-cdeck-copy" aria-live="polite">
+          {CHAPTERS.slice(0, n).map((c, i) => (
+            <div key={c.id} className={`lp-chapter-copy ${i === at ? "on" : ""}`} aria-hidden={i !== at}>
+              <span className="lp-kick"><i>{String(i + 1).padStart(2, "0")}</i>{c.kicker}</span>
+              <h3 className="lp-h2">{c.title}</h3>
+              <p>{c.body}</p>
+              <ul>{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* Public website at /. Sign-in and demos live at /start/, /coach/ and /client/.
    Ember look: black pages, deep maroon cards, one red-orange accent, and a full-screen banner video of the
@@ -308,20 +353,7 @@ export function Landing() {
               <p>Everything you do in a coaching week, from the first programme to the monthly invoice.</p>
             </header>
           </div>
-          {CHAPTERS.map((c, i) => {
-            const Art = CHAPTER_ART[c.id];
-            return (
-              <div key={c.id} className={`lp-wrap lp-chapter ${i % 2 ? "flip" : ""}`}>
-                <div data-reveal><Art /></div>
-                <div className="lp-chapter-copy" data-reveal>
-                  <span className="lp-kick"><i>{String(i + 1).padStart(2, "0")}</i>{c.kicker}</span>
-                  <h3 className="lp-h2">{c.title}</h3>
-                  <p>{c.body}</p>
-                  <ul>{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-                </div>
-              </div>
-            );
-          })}
+          <ChapterDeck />
           <div className="lp-wrap">
             <ul className="lp-index" data-reveal>
               {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
