@@ -435,12 +435,8 @@
 /* On the plan: runner from above on a dark track drawn as a calendar, today's square in the site red (Kamal's reference) */
 .ps-plan{background:#2b2a2c;color:#fff}
 .ps-plan .ps-bg{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover}
-.pl-grid{position:absolute;inset:0;z-index:1;width:100%;height:100%}
-.pl-grid path{fill:none;stroke:rgba(255,255,255,.86);stroke-width:.55}
-.pl-grid text{font:800 5.2px/1 var(--head);font-stretch:62%;fill:rgba(255,255,255,.9);text-anchor:middle}
-.pl-say{position:absolute;z-index:2;left:26cqw;top:57cqw;transform:rotate(31deg);transform-origin:left top;font:800 2.9cqw/1.12 var(--head);font-stretch:62%;letter-spacing:.03em;text-transform:uppercase;color:#fff;white-space:nowrap}
-.ps-plan .ps-cut{z-index:3}
-.pl-meta{z-index:4;color:#fff}
+.pl-say{position:absolute;z-index:2;left:46.5cqw;top:83cqw;transform:rotate(-43deg);transform-origin:left top;font:800 3.5cqw/1.12 var(--head);font-stretch:62%;letter-spacing:.03em;text-transform:uppercase;color:#fff;white-space:nowrap}
+.pl-meta{z-index:4;color:#fff;padding:1cqw 1.6cqw;border-radius:99px;background:rgba(20,19,21,.82)}
 
 /* ---------- client app ---------- */
 .lp-phones{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -20px;padding:4px 20px 8px}

@@ -181,29 +181,13 @@ export function ShapePoster() {
 }
 
 /** On the plan (FAQ, "Good to know"): one still picture in the style of Kamal's calendar-track reference. A HELIX
-    runner seen from above on a dark track drawn as a calendar, today's square in the site red under his feet, his long
-    shadow across the week and the trainer's promise written on today. Photo (Higgsfield) and words are original. */
-const PLAN_CX = 48, PLAN_CY = 58, PLAN_S = 40.8; // today's square, in poster units (100 × 125)
-const PLAN_A = (c: number) => `M-20 ${c - 12} L120 ${c + 72}`; // lines falling to the right (slope 0.6)
-const PLAN_B = (c: number) => `M-20 ${c + 12} L120 ${c - 72}`; // lines rising to the right
-const PLAN_DAYS: [number, number, string][] = [[0, -1, "28"], [-1, 0, "22"], [0, 1, "30"], [1, 0, "6"], [1, 1, "7"], [-1, 1, "23"], [1, -1, "5"]];
-
+    runner seen from above on a dark track painted as a calendar (Higgsfield), today's square in red under his feet,
+    his long shadow across the week and the trainer's promise written on today. Photo and words are original. */
 export function NextPoster() {
-  const cA = PLAN_CY - 0.6 * PLAN_CX, cB = PLAN_CY + 0.6 * PLAN_CX;
-  const ks = [-3, -2, -1, 0, 1, 2, 3];
   return (
     <figure className="ps ps-plan">
-      <img className="ps-bg" src="/site/plan-run.webp" width={1080} height={1350} loading="lazy" alt="Seen from above: a HELIX runner on a dark track drawn as a calendar, today's square in red" />
-      <svg className="pl-grid" viewBox="0 0 100 125" aria-hidden="true">
-        {ks.map((k) => <path key={`a${k}`} d={PLAN_A(cA + (k + 0.5) * PLAN_S)} />)}
-        {ks.map((k) => <path key={`b${k}`} d={PLAN_B(cB + (k + 0.5) * PLAN_S)} />)}
-        {PLAN_DAYS.map(([a, b, d]) => {
-          const x = PLAN_CX + ((b - a) * PLAN_S) / 1.2, y = PLAN_CY + ((a + b) * PLAN_S) / 2;
-          return <text key={d} x={x} y={y + 9} transform={`rotate(31 ${x} ${y + 9})`}>{d}</text>;
-        })}
-      </svg>
+      <img className="ps-bg" src="/site/plan-run.webp" width={1080} height={1350} loading="lazy" alt="Seen from above: a HELIX runner on a dark track painted as a calendar, today's square in red" />
       <span className="pl-say" aria-hidden="true">You plan the week.<br />They show up today.</span>
-      <img className="ps-cut" src="/site/plan-run-cut.webp" width={1080} height={1350} loading="lazy" alt="" />
       <span className="ps-meta br pl-meta" aria-hidden="true">APEX · Today 29</span>
       <Grain />
     </figure>
