@@ -10,13 +10,17 @@ import type { IconName } from "@apex/ui";
    nested under its tip, with dots streaming up them like the beams; they breathe with the light and burn
    away upwards in sparks.
    Hosted on the same Higgsfield CDN as the exercise demo clips; the poster frames ship with the site. */
-export const HERO_VIDEO = "https://d2ol7oe51mr4n9.cloudfront.net/user_3DPpfwYNBnG9nrFE2TptrXXNck3/e356ffe7-78a4-4677-8c2e-20f56fbbff18.mp4";
-/* 720p cut for phones, with the mark a little smaller and higher so it clears the headline. */
-export const HERO_VIDEO_SMALL = "https://d2ol7oe51mr4n9.cloudfront.net/user_3DPpfwYNBnG9nrFE2TptrXXNck3/0934a92e-3501-4e96-96cc-c5b4630db930.mp4";
-/* Poster = the first frame (before the eruption); reduced motion shows the line-drawn peaks instead. */
-export const HERO_POSTER = "/site/pyramid-poster.webp";
-export const HERO_STILL = "/site/pyramid-logo.webp";
-export const HERO_STILL_SMALL = "/site/pyramid-logo-phone.webp";
+/* Banner v11 (29 Nov 2026, Kamal's pick): a ~2 s point-of-view opener, a blonde boxer in white gloves and
+   colour-shift runner sunglasses throws a straight punch into the lens, the glove fills the screen and a quick
+   white flash cuts into the approved 6 s banner v10 (sled push, London run, desert run, pool start). Original
+   Higgsfield footage (Kling 4.0, 1080p), 7.6 s loop, shipped with the site. */
+export const HERO_VIDEO = "/site/banner-v11.mp4";
+/* 720p cut for phones. */
+export const HERO_VIDEO_SMALL = "/site/banner-v11-phone.mp4";
+/* Poster = the first frame (the boxer in her guard); reduced motion shows the same frame. */
+export const HERO_POSTER = "/site/banner-v11-poster.webp";
+export const HERO_STILL = "/site/banner-v11-poster.webp";
+export const HERO_STILL_SMALL = "/site/banner-v11-poster-phone.webp";
 export const END_POSTER = "/site/pyramid-poster.webp";
 /* Closing section: the same pyramid and dots without the logo (8 s loop). */
 export const END_VIDEO = "https://d2ol7oe51mr4n9.cloudfront.net/user_3DPpfwYNBnG9nrFE2TptrXXNck3/62b77a74-3752-4765-9efc-d62c9a03aac9.mp4";

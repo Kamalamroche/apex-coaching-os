@@ -66,7 +66,7 @@
 .lp-hero-side p{color:var(--site-on-night2);font-size:16px;line-height:1.6}
 .lp-ctas{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px}
 @media (min-width:960px){.lp-hero-grid{grid-template-columns:1.5fr 1fr;gap:64px}.lp-hero-side{justify-self:end}}
-@media (max-width:700px){.lp-media{object-position:50% 20%}}
+@media (max-width:700px){.lp-media{object-position:50% 20%}.lp-hero .lp-media{object-position:40% 20%}}
 
 /* ---------- sections ---------- */
 .lp-sec{padding:88px 0;position:relative}
