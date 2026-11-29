@@ -188,7 +188,11 @@ function ChapterDeck() {
     return () => clearTimeout(t);
   }, [at, seen, held, n]);
   return (
-    <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${held ? "held" : ""}`} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onTouchStart={() => setHeld(true)} onTouchEnd={() => setHeld(false)} onTouchCancel={() => setHeld(false)}>
+    <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${held ? "held" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setHeld(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setHeld(false); }}
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") setHeld(true); }}
+      onPointerUp={(e) => { if (e.pointerType !== "mouse") setHeld(false); }}
+      onPointerCancel={() => setHeld(false)}>
       <div className="lp-cdeck-art"><PosterDeck at={at} /></div>
       <div className="lp-cdeck-side">
         <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
