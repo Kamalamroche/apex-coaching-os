@@ -12,9 +12,10 @@ import type { IconName } from "@apex/ui";
    Hosted on the same Higgsfield CDN as the exercise demo clips; the poster frames ship with the site. */
 /* Banner v11 (29 Nov 2026, Kamal's pick): a ~1.9 s point-of-view opener, a blonde boxer in white gloves and
    colour-shift runner sunglasses throws a fast jab-cross: the jab stops short with her face still in view, then the
-   right cross drives into the lens; the glove fills the screen and a quick white flash cuts into the approved 6 s
-   banner v10 (sled push, London run, desert run, pool start). Original Higgsfield footage (Kling 4.0, 1080p),
-   7.75 s loop, shipped with the site. */
+   right cross drives into the lens; the glove fills the screen and a quick white flash cuts into the approved
+   banner v10 (sled push, London run, desert run), then a low-angle gym shot of an athlete doing three quick
+   hang cleans with a step onto a plyo box (black APEX plates), then the pool start. Original Higgsfield footage
+   (Kling 4.0, 1080p), 13 s loop, shipped with the site. */
 export const HERO_VIDEO = "/site/banner-v11.mp4";
 /* 720p cut for phones. */
 export const HERO_VIDEO_SMALL = "/site/banner-v11-phone.mp4";
