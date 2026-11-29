@@ -388,6 +388,30 @@ export function Landing() {
           </div>
         </section>
 
+        {/* ---------- pricing ---------- */}
+        <section className="lp-sec" id="pricing">
+          <div className="lp-wrap">
+            <header className="lp-head" data-reveal>
+              <h2 className="lp-h2">Every feature on every plan</h2>
+              <p>Pay for the number of clients you coach. Monthly, cancel any time.</p>
+            </header>
+            <ul className="lp-plans" data-reveal>
+              {PLANS.map((p) => (
+                <li key={p.name} className={p.featured ? "on" : ""}>
+                  <div className="lp-plan-top">
+                    <h3>{p.name}</h3>
+                    {p.featured && <em>Most popular</em>}
+                  </div>
+                  <p className="lp-price"><b>{p.price}</b><small>/month</small></p>
+                  <p className="lp-plan-clients">{p.clients}</p>
+                  <p className="lp-plan-note">{p.note}</p>
+                  <a className={`lp-btn ${p.featured ? "solid" : "ghost"}`} href="/coach/">{p.price === "£0" ? "Start free" : `Choose ${p.name}`}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         {/* ---------- client app ---------- */}
         <section className="lp-sec" id="clients">
           <div className="lp-wrap">
@@ -455,30 +479,6 @@ export function Landing() {
                 </ol>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* ---------- pricing ---------- */}
-        <section className="lp-sec" id="pricing">
-          <div className="lp-wrap">
-            <header className="lp-head" data-reveal>
-              <h2 className="lp-h2">Every feature on every plan</h2>
-              <p>Pay for the number of clients you coach. Monthly, cancel any time.</p>
-            </header>
-            <ul className="lp-plans" data-reveal>
-              {PLANS.map((p) => (
-                <li key={p.name} className={p.featured ? "on" : ""}>
-                  <div className="lp-plan-top">
-                    <h3>{p.name}</h3>
-                    {p.featured && <em>Most popular</em>}
-                  </div>
-                  <p className="lp-price"><b>{p.price}</b><small>/month</small></p>
-                  <p className="lp-plan-clients">{p.clients}</p>
-                  <p className="lp-plan-note">{p.note}</p>
-                  <a className={`lp-btn ${p.featured ? "solid" : "ghost"}`} href="/coach/">{p.price === "£0" ? "Start free" : `Choose ${p.name}`}</a>
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 
