@@ -53,6 +53,11 @@ const TRAIN_CARDS: { src: string; who: string; what: string; time: string }[] = 
   { src: "/site/train-card-5.webp", who: "Sofia", what: "Core finisher", time: "12 min" },
 ];
 
+const TRAIN_DUO = [
+  { src: "/site/train-card-6.webp", time: "20 swings" },
+  { src: "/site/train-card-7.webp", time: "30 s on" },
+];
+
 export function TrainPoster() {
   return (
     <figure className="ps ps-tr">
@@ -64,7 +69,21 @@ export function TrainPoster() {
       <span className="tr-dash" style={{ left: "6cqw", top: "90cqw" }} aria-hidden="true">Rest timer</span>
       <span className="tr-dash" style={{ left: "6cqw", top: "98cqw" }} aria-hidden="true">Last time’s kg</span>
       <span className="tr-phone">
-        <img src="/site/client-today-light.webp" width={780} height={1688} loading="lazy" alt="The APEX client app: today's session, Lower A, week 4 of 8" />
+        <span className="tr-screen">
+          <img className="tr-shot" src="/site/client-today-light.webp" width={780} height={1688} loading="lazy" alt="The APEX client app: today's session, Lower A, week 4 of 8" />
+          <span className="tr-duo" aria-hidden="true">
+            {TRAIN_DUO.map((d) => (
+              <span key={d.src} className="tr-mini">
+                <img src={d.src} alt="" loading="lazy" />
+                <b className="tr-chip">▷ {d.time}</b>
+                <i className="tr-star" />
+              </span>
+            ))}
+          </span>
+          <span className="tr-nav" aria-hidden="true">
+            <b><Icons.today />Today</b><Icons.train /><Icons.progress /><Icons.chat /><Icons.more />
+          </span>
+        </span>
       </span>
       {TRAIN_CARDS.map((c, i) => (
         <span key={c.who} className={`tr-card c${i}`} aria-hidden="true">
