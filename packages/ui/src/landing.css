@@ -325,15 +325,34 @@
 /* 4: paper pill with a black tick */
 .n-pill{padding:1cqw 2.2cqw 1cqw 1cqw;border-radius:99px;background:var(--ps-paper);color:var(--ps-ink)}
 .n-pill .dot{width:3cqw;height:3cqw;background:var(--ps-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
-/* TRAIN: flat orange, letters filled with the studio photo */
-.ps-flat{background:var(--ps-act)}
-.ps-flat .ps-fill{z-index:1;right:3cqw;top:3cqw;bottom:3cqw;writing-mode:vertical-rl;text-align:center;font-size:46cqw;background:url("/hero/run.webp") 0 0/420% auto;-webkit-background-clip:text;background-clip:text;color:transparent}
-.ps-flat .ps-cut{transform:translateX(-14%) scale(1.04)}
-.ps-flat .ps-meta{color:var(--ps-ink)}
-.ps-flat .ps-fill-line{z-index:4;background:none;color:transparent;-webkit-text-stroke:.25cqw rgba(255,255,255,.6)}
-.ps-echo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;filter:brightness(0);mix-blend-mode:multiply}
-.ps-echo.e1{transform:translateX(-22%) scale(1.04);opacity:.16}
-.ps-echo.e2{transform:translateX(-30%) scale(1.04);opacity:.07}
+/* TRAIN (section 2): app-showcase picture. Charcoal ground with giant letters behind, outline tags, dash labels, the
+   real client app on a phone in the centre and a row of colour-graded athlete cards running through it. */
+.ps-tr{--tr-ink:#fff;--tr-line:rgba(255,255,255,.82);background:linear-gradient(160deg,color-mix(in srgb,var(--site-why-black) 82%,#fff) 0%,var(--site-why-black) 55%,var(--site-night) 100%);color:var(--tr-ink)}
+.tr-ghost{position:absolute;z-index:0;left:-4cqw;top:-6cqw;font:900 58cqw/.8 var(--head);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;
+  color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.04) 75%);-webkit-background-clip:text;background-clip:text}
+.tr-tags{position:absolute;z-index:4;left:5cqw;top:5cqw;font:700 2cqw/1 var(--head);font-stretch:62%;letter-spacing:.06em;text-transform:uppercase;line-height:0}
+.tr-tags i{display:inline-block;margin:0 .9cqw 1cqw 0;padding:1cqw 1.8cqw;border:.25cqw solid var(--tr-line);border-radius:99px;font-style:normal;line-height:1;color:var(--tr-ink)}
+.tr-tags-r{left:auto;right:5cqw;top:6.5cqw}
+.tr-tags-r i{margin:0 0 0 .9cqw}
+.tr-flag{position:absolute;z-index:4;right:30.5cqw;top:0;display:grid;place-items:center;width:9cqw;height:13cqw;padding-bottom:2cqw;background:var(--site-accent);color:#fff;font:900 4.6cqw/1 var(--head);font-stretch:62%;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
+.tr-dash{position:absolute;z-index:4;display:flex;align-items:center;gap:1.2cqw;font:700 2cqw/1 var(--head);font-stretch:62%;letter-spacing:.08em;text-transform:uppercase;color:var(--tr-ink)}
+.tr-dash::before{content:"";width:4.5cqw;height:.9cqw;background:linear-gradient(90deg,transparent,#fff)}
+.tr-phone{position:absolute;z-index:2;left:33cqw;top:22cqw;width:34cqw;aspect-ratio:780/1688;padding:.9cqw;border-radius:5.2cqw;background:#0b0b0d;
+  box-shadow:inset 0 0 0 .3cqw rgba(255,255,255,.28),0 4cqw 8cqw -2cqw rgba(0,0,0,.7)}
+.tr-phone img{display:block;width:100%;height:100%;object-fit:cover;border-radius:4.3cqw}
+.tr-card{position:absolute;z-index:3;top:50cqw;width:21cqw;height:30cqw;border-radius:2.6cqw;overflow:hidden;box-shadow:0 2.4cqw 5cqw -1.6cqw rgba(0,0,0,.75)}
+.tr-card>img{width:100%;height:100%;object-fit:cover}
+.tr-card.c0{left:-10.5cqw}.tr-card.c1{left:12cqw}.tr-card.c3{left:67cqw}.tr-card.c4{left:89.5cqw}
+.tr-card.c2{left:36cqw;top:46cqw;width:28cqw;height:38cqw;z-index:4}
+.tr-chip{position:absolute;left:1.3cqw;top:1.3cqw;padding:.7cqw 1.2cqw;border-radius:99px;background:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:700 1.5cqw/1 var(--num);color:#fff}
+.tr-star{position:absolute;right:1.3cqw;top:1.2cqw;width:3cqw;height:3cqw;border-radius:50%;background:rgba(255,255,255,.28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/62% no-repeat;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tr-who{position:absolute;left:1.2cqw;right:1.2cqw;bottom:1.2cqw;display:flex;align-items:center;gap:1cqw;padding:.8cqw;border-radius:99px;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tr-who>i{flex:none;display:grid;place-items:center;width:3.4cqw;height:3.4cqw;border-radius:50%;background:#fff;color:var(--site-why-black);font:800 1.6cqw/1 var(--head);font-style:normal}
+.tr-who b{display:block;font:700 1.7cqw/1.1 var(--head);color:#fff}
+.tr-who small{display:block;font:600 1.3cqw/1.1 var(--num);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.tr-say{position:absolute;z-index:4;left:70cqw;top:88cqw;font:800 3.2cqw/1.02 var(--head);font-stretch:62%;letter-spacing:.02em;text-transform:uppercase;color:var(--tr-ink)}
+.tr-cap{position:absolute;z-index:4;left:0;right:0;bottom:4.5cqw;text-align:center;font:700 1.9cqw/1.35 var(--head);font-stretch:62%;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.86)}
 /* Stronger every week: overhead press under a fine line pyramid, week markers climbing its edge */
 .ps-grow{border-radius:0;background:#160B0D;color:#fff;
   --ps-fade:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 8%,#000 80%,transparent);

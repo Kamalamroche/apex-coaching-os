@@ -40,20 +40,42 @@ export function BriefPoster() {
   );
 }
 
-/** Train: flat orange, the sprinter running through TRAIN: the letters (filled with the studio photo) sit behind him and
-    continue over him as fine outlines, with two speed echoes trailing behind. */
+/** Train (section 2, "Today's session, one tap away"): one still picture in the layout of Kamal's app-showcase
+    reference. Dark background with giant letters behind, the real client app (Today screen) on a phone in the
+    centre, a row of colour-graded Higgsfield athlete cards running through it, outline tags and dash labels.
+    Scene, photos and words are original. */
+const TRAIN_CARDS: { src: string; who: string; what: string; time: string }[] = [
+  { src: "/site/train-card-1.webp", who: "Amara", what: "Lower A", time: "48 min" },
+  { src: "/site/train-card-2.webp", who: "Dev", what: "Overhead press", time: "5 × 5" },
+  { src: "/site/train-card-3.webp", who: "Mei", what: "Rest 90 s", time: "1:30" },
+  { src: "/site/train-card-4.webp", who: "Tom", what: "Row 4 × 8", time: "32 kg" },
+  { src: "/site/train-card-5.webp", who: "Sofia", what: "Core finisher", time: "12 min" },
+];
+
 export function TrainPoster() {
   return (
-    <figure className="ps ps-flat">
-      <span className="ps-fill" aria-hidden="true">Train</span>
-      {/* speed echoes: two fading silhouettes trail behind him */}
-      <img className="ps-echo e2" src="/hero/run-cut.webp" width={1080} height={1350} loading="lazy" alt="" aria-hidden="true" />
-      <img className="ps-echo e1" src="/hero/run-cut.webp" width={1080} height={1350} loading="lazy" alt="" aria-hidden="true" />
-      <img className="ps-cut" src="/hero/run-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete sprinting" />
-      {/* the letters carry on over him as fine outlines, so he runs through TRAIN instead of hiding it */}
-      <span className="ps-fill ps-fill-line" aria-hidden="true">Train</span>
-      <span className="ps-meta tl" aria-hidden="true">Client app<br />Today's session</span>
-      <span className="ps-meta bl" aria-hidden="true">Cues · rest timer · last time's kg</span>
+    <figure className="ps ps-tr">
+      <span className="tr-ghost" aria-hidden="true">Train</span>
+      <span className="tr-tags" aria-hidden="true"><i>Client app</i><i>Workout</i><i>Timer</i><br /><i>Cues</i><i>Habits</i><i>Check-ins</i></span>
+      <span className="tr-flag" aria-hidden="true">02</span>
+      <span className="tr-tags tr-tags-r" aria-hidden="true"><i>Today</i><i>One tap</i></span>
+      <span className="tr-dash" style={{ left: "6cqw", top: "36cqw" }} aria-hidden="true">Today’s session</span>
+      <span className="tr-dash" style={{ right: "6cqw", top: "36cqw" }} aria-hidden="true">Cues on every set</span>
+      <span className="tr-dash" style={{ left: "6cqw", top: "90cqw" }} aria-hidden="true">Rest timer</span>
+      <span className="tr-dash" style={{ left: "6cqw", top: "98cqw" }} aria-hidden="true">Last time’s kg</span>
+      <span className="tr-phone">
+        <img src="/site/client-today-dark.webp" width={780} height={1688} loading="lazy" alt="The APEX client app: today's session, Lower A, week 4 of 8" />
+      </span>
+      {TRAIN_CARDS.map((c, i) => (
+        <span key={c.who} className={`tr-card c${i}`} aria-hidden="true">
+          <img src={c.src} alt="" loading="lazy" />
+          <b className="tr-chip">▷ {c.time}</b>
+          <i className="tr-star" />
+          <span className="tr-who"><i>{c.who[0]}</i><span><b>{c.who}</b><small>{c.what}</small></span></span>
+        </span>
+      ))}
+      <span className="tr-say" aria-hidden="true">Today’s session<br />one tap away</span>
+      <span className="tr-cap" aria-hidden="true">Clients open straight onto the workout you wrote.<br />No download needed.</span>
       <Grain />
     </figure>
   );
