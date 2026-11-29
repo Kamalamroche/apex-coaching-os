@@ -524,3 +524,13 @@
 @media (prefers-reduced-motion:reduce){
   [data-reveal]{opacity:1;transform:none;transition:none}
 }
+
+/* Chapter 03 turning deck (PosterDeck): black stage, one card in front, neighbours peeking behind */
+.pdk{position:relative;aspect-ratio:1/.92;background:#000;border-radius:18px;overflow:hidden}
+.pdk-card{position:absolute;left:50%;top:50%;width:60%;transform:translate(-50%,-50%) translateX(var(--x,0)) scale(var(--s,1));opacity:var(--o,1);filter:brightness(var(--b,1));z-index:var(--z,1);transition:transform .45s cubic-bezier(.65,0,.35,1),opacity .45s ease,filter .45s ease}
+.pdk-card .ps{margin:0;border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+.pdk-card.mid{--z:3}
+.pdk-card.next{--x:46%;--s:.84;--b:.45;--z:2}
+.pdk-card.prev{--x:-46%;--s:.84;--b:.45;--z:2}
+.pdk-card.back{--s:.7;--o:0;--z:1}
+@media (prefers-reduced-motion:reduce){.pdk-card{transition:none}}

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
 import { CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, HERO_POSTER, HERO_STILL, HERO_STILL_SMALL, HERO_VIDEO, HERO_VIDEO_SMALL, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
-import { BriefPoster, GrowPoster, NextPoster, ShapePoster, TrainPoster } from "./Posters";
+import { BriefPoster, NextPoster, PosterDeck, ShapePoster, TrainPoster } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
     shows bright athlete pictures. Every 3.2 s the next picture slides in and the word (COACHING, LIFTING, STRETCHING,
@@ -160,7 +160,8 @@ function WhyDeck() {
   );
 }
 
-const CHAPTER_ART = { brief: BriefPoster, train: TrainPoster, grow: GrowPoster };
+/* Chapter 03 shows the turning deck of the latest pictures (Kamal, 29 Nov). GrowPoster stays in Posters.tsx, unused. */
+const CHAPTER_ART = { brief: BriefPoster, train: TrainPoster, grow: PosterDeck };
 
 /* Public website at /. Sign-in and demos live at /start/, /coach/ and /client/.
    Ember look: black pages, deep maroon cards, one red-orange accent, and a full-screen banner video of the
