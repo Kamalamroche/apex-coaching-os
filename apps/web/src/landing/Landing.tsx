@@ -163,7 +163,7 @@ function WhyDeck() {
 /** The chapters in one row (Kamal, 29 Nov): pictures turning on the left, the matching words on the right, changing
     together slowly so visitors can read. Pauses off screen and while hovered; the numbers jump to a chapter.
     Reduced motion shows the first chapter still. GrowPoster stays in Posters.tsx, unused. */
-const CHAPTER_MS = 6000;
+const CHAPTER_MS = 4000;
 function ChapterDeck() {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
