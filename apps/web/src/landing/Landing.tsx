@@ -343,22 +343,6 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ---------- statement ---------- */}
-        <section className="lp-sec" id="about">
-          <div className="lp-wrap lp-statement">
-            <div className="lp-statement-copy" data-reveal>
-              <span className="lp-chip">Why APEX</span>
-              <p className="lp-big"><b>Built by a working coach,</b> APEX puts programmes, clients, nutrition and the business side in one calm place, so you spend your time coaching instead of on admin.</p>
-              <p className="lp-small">Every feature on every plan. 654 exercises with cues and steps. Nothing reaches a client until you say so.</p>
-            </div>
-            {/* The three Why APEX panels sit where the DAY 01 poster was, beside the statement. */}
-            <WhyDeck />
-          </div>
-        </section>
-
-        {/* ---------- reel banner ---------- */}
-        <Reel />
-
         {/* ---------- product cards ---------- */}
         <section className="lp-sec" id="product">
           <div className="lp-wrap">
@@ -383,6 +367,22 @@ export function Landing() {
             </ul>
           </div>
         </section>
+
+        {/* ---------- statement ---------- */}
+        <section className="lp-sec" id="about">
+          <div className="lp-wrap lp-statement">
+            <div className="lp-statement-copy" data-reveal>
+              <span className="lp-chip">Why APEX</span>
+              <p className="lp-big"><b>Built by a working coach,</b> APEX puts programmes, clients, nutrition and the business side in one calm place, so you spend your time coaching instead of on admin.</p>
+              <p className="lp-small">Every feature on every plan. 654 exercises with cues and steps. Nothing reaches a client until you say so.</p>
+            </div>
+            {/* The three Why APEX panels sit where the DAY 01 poster was, beside the statement. */}
+            <WhyDeck />
+          </div>
+        </section>
+
+        {/* ---------- reel banner ---------- */}
+        <Reel />
 
         {/* ---------- client app ---------- */}
         <section className="lp-sec" id="clients">
