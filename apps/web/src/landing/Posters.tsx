@@ -157,16 +157,24 @@ export function GrowPoster() {
   );
 }
 
-/** Built by a coach: an athlete leaping off a big rounded triangle. */
+/** Form check (how it works, "Coach from one place"): one still picture in the split layout of Kamal's technique
+    reference. The same HELIX athlete twice, wrong on the left (red circle on the fault, cross) and right on the right
+    (tick, drill), a play button between, the coach's reply and a video bar along the bottom. Photos and words are
+    original; the earlier medicine-ball picture stays in git history. */
 export function ShapePoster() {
   return (
-    <figure className="ps ps-shape">
-      <svg className="ps-tri" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M22 18 Q18 14 22 12 L86 30 Q91 32 88 37 L44 92 Q40 96 37 91 Z" />
-      </svg>
-      <img className="ps-cut" src="/hero/wall-ball-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete throwing a medicine ball" />
-      <span className="ps-meta tl" aria-hidden="true">Built at HELIX</span>
-      <span className="ps-meta br" aria-hidden="true">By a coach // for coaches</span>
+    <figure className="ps ps-fc">
+      <span className="fk-half l"><img src="/site/form-wrong.webp" width={540} height={1350} loading="lazy" alt="A HELIX athlete squatting with his knees caving in and heels lifting" /></span>
+      <span className="fk-half r"><img src="/site/form-right.webp" width={540} height={1350} loading="lazy" alt="The same athlete squatting well with a dowel overhead, knees out and heels down" /></span>
+      <i className="fk-badge no" aria-hidden="true"><Icons.close /></i>
+      <i className="fk-badge ok" aria-hidden="true"><Icons.check /></i>
+      <span className="fk-ring" aria-hidden="true" />
+      <span className="fk-play" aria-hidden="true"><Icons.play /></span>
+      <span className="fk-reply" aria-hidden="true"><i>K</i><span><small>Coach · form check</small><b>Knees out, heels down. Try it with the dowel.</b></span></span>
+      <span className="fk-title" aria-hidden="true">Squat</span>
+      <span className="fk-bar" aria-hidden="true">
+        <Icons.play /><small>0:03 / 0:08</small><span><i /></span>
+      </span>
       <Grain />
     </figure>
   );
