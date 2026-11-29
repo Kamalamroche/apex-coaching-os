@@ -8,17 +8,11 @@ import { useEffect, useRef, useState } from "react";
 
 const Grain = () => <i className="ps-grain" aria-hidden="true" />;
 
-/** Morning Brief: the colour block on top now holds the brief itself: clients who need the coach today, ranked by
-    urgency, as large glass cards. Every 2.6 s the top one is ticked off, the rest move up, the next arrives, a minute
-    passes on the small clock and the block takes the next Why APEX colour (sky, violet, rose, black). Below, a
-    Higgsfield film of the coach talking his client through her plan, on the poster's paper colour. */
-const BRIEF: { who: string; what: string; tone: "act" | "warn" | "info" | "good" }[] = [
-  { who: "Amara O.", what: "Missed 2 sessions", tone: "act" },
-  { who: "Tom H.", what: "Squat stalled 3 weeks", tone: "warn" },
-  { who: "Priya S.", what: "Check-in waiting 2 days", tone: "info" },
-  { who: "Kenji T.", what: "Unread message", tone: "info" },
-  { who: "Sofia R.", what: "New best: 120 kg deadlift", tone: "good" },
-];
+/** Morning Brief: a Higgsfield film in the Ember colours. The coach and client sit on a plinth in still black water
+    under an arc of glowing APEX screens, one per feature (who needs you today, missed sessions, check-ins, new bests,
+    programmes, nutrition, payments, progress, messages), which float and breathe in a slow wave. A small flip clock
+    in the corner moves on a minute every 2.6 s. Style idea from Kamal's reference (arc of pages over a lone figure);
+    the scene, people and screens are original. */
 /** One flip-clock digit: when it changes, the old card folds away and the new one drops into place. */
 function Flip({ d }: { d: string }) {
   const [pair, setPair] = useState<[string, string | null]>([d, null]);
@@ -30,8 +24,6 @@ function Flip({ d }: { d: string }) {
     </span>
   );
 }
-
-const initials = (n: string) => n.split(" ").map((w) => w[0]).join("");
 
 export function BriefPoster() {
   const ref = useRef<HTMLElement>(null);
@@ -59,29 +51,14 @@ export function BriefPoster() {
   const now = 7 * 60 + 30 + step;
   const hh = String(Math.floor(now / 60) % 24).padStart(2, "0");
   const mm = String(now % 60).padStart(2, "0");
-  const cards = [-1, 0, 1, 2].map((p) => ({ p, k: step + p })).filter((c) => c.k >= 0);
   return (
-    <figure ref={ref} className={`ps ps-split ps-live t${step % 4} ${seen ? "seen" : ""}`}>
-      <i className="ps-block" aria-hidden="true" />
+    <figure ref={ref} className={`ps ps-arc ${seen ? "seen" : ""}`}>
+      <video ref={film} className="ps-film" src="/site/brief-arc.mp4" poster="/site/brief-arc.webp" muted loop playsInline preload={seen ? "auto" : "none"}
+        aria-label="A HELIX coach and client under an arc of APEX screens: who needs you today, missed sessions, check-ins, new bests, programmes, nutrition, payments, progress and messages" />
       <span className="ps-meta tl" aria-hidden="true">
         Monday <span className="ps-time"><Flip d={hh[0]!} /><Flip d={hh[1]!} />:<Flip d={mm[0]!} /><Flip d={mm[1]!} /></span><br />3 clients need you
       </span>
-      <span className="ps-meta tr" aria-hidden="true">Coach OS<br />Ranked by urgency</span>
-      <ol className="ps-brief" aria-label="Example: clients who need the coach today, most urgent first">
-        {cards.map(({ p, k }) => {
-          const c = BRIEF[k % BRIEF.length]!;
-          return (
-            <li key={k} className={`ps-card ${c.tone} ${p < 0 ? "out" : ""}`} style={{ ["--p" as string]: Math.max(p, 0) }} aria-hidden={p < 0}>
-              <span className="ps-rank" aria-hidden="true">{String(Math.max(p, 0) + 1).padStart(2, "0")}</span>
-              <span className="ps-av">{initials(c.who)}</span>
-              <span className="ps-txt"><b>{c.who}</b>{c.what}</span>
-              <span className="ps-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-            </li>
-          );
-        })}
-      </ol>
-      <video ref={film} className="ps-film" src="/site/brief-film.mp4" poster="/site/brief-film.webp" muted loop playsInline preload={seen ? "auto" : "none"}
-        aria-label="A HELIX coach talking a client through her plan" />
+      <span className="ps-meta tr" aria-hidden="true">Coach OS<br />Every feature, one morning</span>
       <span className="ps-label" aria-hidden="true">Morning<br />Brief</span>
       <Grain />
     </figure>
