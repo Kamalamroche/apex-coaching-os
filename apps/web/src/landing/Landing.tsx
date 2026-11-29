@@ -163,24 +163,28 @@ function WhyDeck() {
 /** The chapters in one row (Kamal, 29 Nov): pictures turning on the left, the matching words on the right, changing
     together slowly so visitors can read. Pauses off screen and while hovered; the numbers jump to a chapter.
     Reduced motion shows the first chapter still. GrowPoster stays in Posters.tsx, unused. */
-const CHAPTER_MS = 4000;
+const CHAPTER_MS = 3500;
+/* the first turn comes sooner: visitors already saw it while scrolling in */
+const FIRST_MS = 2500;
 function ChapterDeck() {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [seen, setSeen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
   const n = Math.min(CHAPTERS.length, DECK.length);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver !== "function") { setSeen(true); return; }
-    const io = new IntersectionObserver(([e]) => setSeen(!!e?.isIntersecting), { threshold: 0.35 });
+    const io = new IntersectionObserver(([e]) => setSeen(!!e?.isIntersecting), { threshold: 0.15 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
   useEffect(() => {
     if (!seen || held || stopped || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    const t = window.setTimeout(() => setAt((a) => (a + 1) % n), CHAPTER_MS);
+    const t = window.setTimeout(() => setAt((a) => (a + 1) % n), first.current ? FIRST_MS : CHAPTER_MS);
+    first.current = false;
     return () => clearTimeout(t);
   }, [at, seen, held, stopped, n]);
   return (
@@ -190,7 +194,7 @@ function ChapterDeck() {
         <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
           {CHAPTERS.slice(0, n).map((c, i) => (
             <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => { setAt(i); setStopped(true); }}>
-              {String(i + 1).padStart(2, "0")}<i key={`${at}${held}${stopped}`} style={{ "--d": `${CHAPTER_MS}ms` } as CSSProperties} />
+              {String(i + 1).padStart(2, "0")}<i key={`${at}${held}${stopped}`} style={{ "--d": `${at === 0 && first.current ? FIRST_MS : CHAPTER_MS}ms` } as CSSProperties} />
             </button>
           ))}
           <button type="button" className="lp-cdeck-play" onClick={() => setStopped((v) => !v)} aria-label={stopped ? "Play the chapters" : "Pause the chapters"}>
