@@ -327,11 +327,8 @@
 .n-pill .dot{width:3cqw;height:3cqw;background:var(--ps-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
 /* TRAIN (section 2): app-showcase picture. Charcoal ground with giant letters behind, outline tags, dash labels, the
    real client app on a phone in the centre and a row of colour-graded athlete cards running through it. */
-.ps-tr{--tr-ink:#fff;--tr-line:rgba(255,255,255,.82);background:linear-gradient(180deg,color-mix(in srgb,var(--site-why-black) 52%,#fff) 0%,color-mix(in srgb,var(--site-why-black) 78%,#fff) 22%,var(--site-why-black) 48%,var(--site-night) 100%);color:var(--tr-ink);border-radius:0;
-  --ps-fade:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(180deg,transparent,#000 6%,#000 94%,transparent);
-  -webkit-mask-image:var(--ps-fade);mask-image:var(--ps-fade);-webkit-mask-composite:source-in;mask-composite:intersect}
-.tr-ghost{position:absolute;z-index:0;left:-3cqw;top:-3cqw;font:900 56cqw/.8 var(--head);font-stretch:62%;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;
-  color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.1) 55%,rgba(255,255,255,0) 80%);-webkit-background-clip:text;background-clip:text}
+.ps-tr{--tr-ink:#fff;--tr-line:rgba(255,255,255,.82);background:linear-gradient(180deg,color-mix(in srgb,var(--site-why-black) 52%,#fff) 0%,color-mix(in srgb,var(--site-why-black) 78%,#fff) 22%,var(--site-why-black) 48%,var(--site-night) 100%);color:var(--tr-ink)}
+.tr-ghost{position:absolute;z-index:0;left:0;top:0;width:100cqw;height:50cqw;opacity:.9}
 .tr-tags{position:absolute;z-index:4;left:5cqw;top:5cqw;font:700 2cqw/1 var(--head);font-stretch:62%;letter-spacing:.06em;text-transform:uppercase;line-height:0}
 .tr-tags i{display:inline-block;margin:0 .9cqw 1cqw 0;padding:1cqw 1.8cqw;border:.25cqw solid var(--tr-line);border-radius:99px;font-style:normal;line-height:1;color:var(--tr-ink)}
 .tr-tags-r{left:auto;right:5cqw;top:6.5cqw}
