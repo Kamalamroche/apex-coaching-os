@@ -163,9 +163,9 @@ function WhyDeck() {
 /** The chapters in one row (Kamal, 29 Nov): pictures turning on the left, the matching words on the right, changing
     together slowly so visitors can read. Pauses off screen and while hovered; the numbers jump to a chapter.
     Reduced motion shows the first chapter still. GrowPoster stays in Posters.tsx, unused. */
-const CHAPTER_MS = 3500;
+const CHAPTER_MS = 4000;
 /* the first turn comes sooner: visitors already saw it while scrolling in */
-const FIRST_MS = 2500;
+const FIRST_MS = 3000;
 function ChapterDeck() {
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
@@ -189,8 +189,8 @@ function ChapterDeck() {
   }, [at, seen, held, stopped, n]);
   return (
     <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${stopped || held ? "held" : ""}`} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}>
-      <div data-reveal className="lp-cdeck-art" onClick={() => setStopped((v) => !v)}><PosterDeck at={at} /></div>
-      <div className="lp-cdeck-side" data-reveal>
+      <div className="lp-cdeck-art" onClick={() => setStopped((v) => !v)}><PosterDeck at={at} /></div>
+      <div className="lp-cdeck-side">
         <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
           {CHAPTERS.slice(0, n).map((c, i) => (
             <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => { setAt(i); setStopped(true); }}>
