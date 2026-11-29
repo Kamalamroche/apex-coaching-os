@@ -5,6 +5,7 @@
    split colour blocks, type filled with the photo, an athlete resting on a big shape. */
 
 import type { CSSProperties } from "react";
+import { Icons } from "@apex/ui";
 
 const Grain = () => <i className="ps-grain" aria-hidden="true" />;
 
@@ -80,44 +81,51 @@ export function TrainPoster() {
   );
 }
 
-/** Progress: the same overhead press photo, redrawn in the Ember style. A fine line pyramid rises behind her with
-    its tip at the dumbbells (she reaches the apex), the two inner peaks of the logo sit inside it, and six week
-    markers climb its left edge with light pulsing up the lines, like the banner video. */
-const LEG = (y: number) => -5.3 + (112 - y) / 1.39; // left edge of the big pyramid, same slope as the banner beams
-const WEEKS = [82, 72.6, 63.2, 53.8, 44.4, 35];
-const PYRAMID = "M-5.3 112 L71 6 L147.3 112";
-const PEAKS = "M22 100 L52 58 L82 100 M44 108 L64 80 L84 108";
+/** Progress (section 3, "Progress they can see"): one still picture in the layout of Kamal's studio reference. The same
+    HELIX athlete stands on the right of a blue studio backdrop (Higgsfield), a tilted glass panel on the left lists her
+    progress like a playlist (personal bests, measurements, check-in photos), and a glass bar at the bottom holds the
+    block she is in with its controls. Scene, photo and words are original. */
+const GROW_ROWS: { th: string; t: string; s: string; v: string; pb?: boolean }[] = [
+  { th: "hinge", t: "Deadlift", s: "New personal best", v: "120 kg", pb: true },
+  { th: "squat", t: "Back squat", s: "5 reps · +7.5 kg", v: "95 kg" },
+  { th: "upper", t: "Overhead press", s: "+5 kg since week 1", v: "42.5 kg", pb: true },
+  { th: "bench", t: "Bench press", s: "3 reps · RPE 8", v: "62.5 kg" },
+  { th: "core", t: "Waist", s: "Since week 1", v: "−4 cm" },
+  { th: "lower", t: "Body weight", s: "Steady · 4 weeks", v: "63.2 kg" },
+  { th: "mobility", t: "Check-in photos", s: "Side by side", v: "W1 · W6" },
+];
 
 export function GrowPoster() {
   return (
-    <figure className="ps ps-grow">
-      <img className="ps-photo" src="/hero/upper.webp" width={1080} height={1350} loading="lazy" alt="" />
-      <svg className="ps-lines" viewBox="0 0 100 125" aria-hidden="true">
-        <defs>
-          <filter id="ps-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9" /></filter>
-        </defs>
-        <g className="ps-glowlines" filter="url(#ps-glow)">
-          <path d={PYRAMID} />
-          <path d={PEAKS} />
-        </g>
-        <path className="ps-pyr" d={PYRAMID} />
-        <path className="ps-peak" d={PEAKS} />
-        <path className="ps-pulse" pathLength={100} d="M-5.3 112 L71 6" />
-        <path className="ps-pulse b" pathLength={100} d="M147.3 112 L71 6" />
-        <path className="ps-scan" d="M8 112 H96" />
-        {WEEKS.map((y, i) => (
-          <g key={y} className="ps-week" style={{ animationDelay: `${i * 0.35}s` }}>
-            <circle cx={LEG(y)} cy={y} r={i === WEEKS.length - 1 ? 1.5 : 1} />
-            <text x={LEG(y) - 2.6} y={y + 0.9}>{`W${i + 1}`}</text>
-          </g>
-        ))}
-      </svg>
-      <img className="ps-cut" src="/hero/upper-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete pressing dumbbells overhead" />
-      <span className="ps-grow-head" aria-hidden="true"><b>Stronger</b>every week.</span>
-      <span className="ps-grow-stat" aria-hidden="true">
-        <small>Overhead press</small>
-        <b>+7.5<i>kg</i></b>
-        <small>in 6 weeks</small>
+    <figure className="ps ps-gr">
+      <img className="ps-bg" src="/site/grow-blue.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete standing with a dumbbell in a blue studio" />
+      <span className="gr-panel" aria-hidden="true">
+        <span className="gr-top"><b>Progress</b><small>09:41</small></span>
+        <span className="gr-who">
+          <i>P</i>
+          <span><b>Priya Shah</b><small>Week 6 of 8 · every logged set, one timeline</small></span>
+        </span>
+        <span className="gr-list">
+          {GROW_ROWS.map((r) => (
+            <span key={r.t} className="gr-row">
+              <img src={`/site/grow-th-${r.th}.webp`} alt="" loading="lazy" />
+              <span className="gr-txt"><b>{r.t}{r.pb && <em>PB</em>}</b><small>{r.s}</small></span>
+              <span className="gr-val">{r.v}</span>
+            </span>
+          ))}
+        </span>
+      </span>
+      <span className="gr-bar" aria-hidden="true">
+        <img src="/site/grow-th-dumbbell.webp" alt="" loading="lazy" />
+        <span className="gr-now"><b>Strength block</b><small>Week 6 of 8 · you decide what changes next</small></span>
+        <span className="gr-track"><i /><small>W1</small><small>W8</small></span>
+        <span className="gr-ctrl">
+          <Icons.swap width="2.6cqw" height="2.6cqw" />
+          <Icons.prev width="2.8cqw" height="2.8cqw" />
+          <b><Icons.check width="3.4cqw" height="3.4cqw" /></b>
+          <Icons.next width="2.8cqw" height="2.8cqw" />
+          <Icons.camera width="2.6cqw" height="2.6cqw" />
+        </span>
       </span>
       <Grain />
     </figure>
