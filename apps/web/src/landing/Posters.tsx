@@ -57,14 +57,13 @@ export function TrainPoster() {
     <figure className="ps ps-tr">
       <span className="tr-ghost" aria-hidden="true">Train</span>
       <span className="tr-tags" aria-hidden="true"><i>Client app</i><i>Workout</i><i>Timer</i><br /><i>Cues</i><i>Habits</i><i>Check-ins</i></span>
-      <span className="tr-flag" aria-hidden="true">02</span>
       <span className="tr-tags tr-tags-r" aria-hidden="true"><i>Today</i><i>One tap</i></span>
       <span className="tr-dash" style={{ left: "6cqw", top: "36cqw" }} aria-hidden="true">Today’s session</span>
       <span className="tr-dash" style={{ right: "6cqw", top: "36cqw" }} aria-hidden="true">Cues on every set</span>
       <span className="tr-dash" style={{ left: "6cqw", top: "90cqw" }} aria-hidden="true">Rest timer</span>
       <span className="tr-dash" style={{ left: "6cqw", top: "98cqw" }} aria-hidden="true">Last time’s kg</span>
       <span className="tr-phone">
-        <img src="/site/client-today-dark.webp" width={780} height={1688} loading="lazy" alt="The APEX client app: today's session, Lower A, week 4 of 8" />
+        <img src="/site/client-today-light.webp" width={780} height={1688} loading="lazy" alt="The APEX client app: today's session, Lower A, week 4 of 8" />
       </span>
       {TRAIN_CARDS.map((c, i) => (
         <span key={c.who} className={`tr-card c${i}`} aria-hidden="true">
