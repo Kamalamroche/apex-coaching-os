@@ -106,13 +106,13 @@
   .lp-statement .lp-why-p::after{opacity:0}.lp-statement .lp-why-p:not(.on)::after{opacity:1}
   /* the first panel is a seafront photograph, so it fills the panel's full height like a panorama: full bleed while it
      waits over the title, then it glides right (no shrink) and feathers into the violet behind the words */
-  .lp-statement .lp-why-p.coach .lp-why-media{top:0;height:100%;--why-soft:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.04) 4%,rgba(0,0,0,.12) 8%,rgba(0,0,0,.26) 12%,rgba(0,0,0,.44) 16%,rgba(0,0,0,.62) 20%,rgba(0,0,0,.78) 24%,rgba(0,0,0,.9) 28%,#000 33%);
+  .lp-statement .lp-why-p.coach .lp-why-media{top:0;height:100%;--why-soft:linear-gradient(90deg,rgba(0,0,0,0.000) 0.0%,rgba(0,0,0,0.020) 3.8%,rgba(0,0,0,0.074) 7.7%,rgba(0,0,0,0.156) 11.5%,rgba(0,0,0,0.259) 15.3%,rgba(0,0,0,0.376) 19.2%,rgba(0,0,0,0.500) 23.0%,rgba(0,0,0,0.624) 26.8%,rgba(0,0,0,0.741) 30.7%,rgba(0,0,0,0.844) 34.5%,rgba(0,0,0,0.926) 38.3%,rgba(0,0,0,0.980) 42.2%,rgba(0,0,0,1.000) 46.0%);
     -webkit-mask-image:var(--why-soft);mask-image:var(--why-soft)}
   /* a violet veil over the photo's left side so sky and panel colour melt together instead of meeting at a line */
   .lp-statement .lp-why-p.coach .lp-why-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-    background:linear-gradient(90deg,color-mix(in srgb,var(--site-why-violet) 70%,transparent) 0%,color-mix(in srgb,var(--site-why-violet) 38%,transparent) 14%,color-mix(in srgb,var(--site-why-violet) 12%,transparent) 24%,transparent 32%)}
+    background:linear-gradient(90deg,color-mix(in srgb,var(--site-why-violet) 72%,transparent) 0.0%,color-mix(in srgb,var(--site-why-violet) 70%,transparent) 4.4%,color-mix(in srgb,var(--site-why-violet) 65%,transparent) 8.8%,color-mix(in srgb,var(--site-why-violet) 56%,transparent) 13.2%,color-mix(in srgb,var(--site-why-violet) 47%,transparent) 17.6%,color-mix(in srgb,var(--site-why-violet) 36%,transparent) 22.0%,color-mix(in srgb,var(--site-why-violet) 25%,transparent) 26.4%,color-mix(in srgb,var(--site-why-violet) 16%,transparent) 30.8%,color-mix(in srgb,var(--site-why-violet) 7%,transparent) 35.2%,color-mix(in srgb,var(--site-why-violet) 2%,transparent) 39.6%,color-mix(in srgb,var(--site-why-violet) 0%,transparent) 44.0%)}
   .lp-statement .lp-why.s1 .lp-why-p.coach.on .lp-why-media{transform:translateX(-50%)}
-  .lp-statement .lp-why:not(.s1) .lp-why-p.coach.on .lp-why-media{left:16%;transform:none}
+  .lp-statement .lp-why:not(.s1) .lp-why-p.coach.on .lp-why-media{left:10%;transform:none}
   /* while the photo waits full bleed, the words behind its soft left edge stay hidden, then wipe in as it glides right */
   .lp-statement .lp-why-p.coach .lp-why-body{clip-path:inset(0 0 0 0);transition:clip-path var(--why-dur) var(--why-ease),visibility 0s}
   .lp-statement .lp-why.s1 .lp-why-p.coach.on .lp-why-body{clip-path:inset(0 100% 0 0)}}
