@@ -13,11 +13,11 @@ import type { IconName } from "@apex/ui";
 /* Banner v11 (30 Nov 2026, Kamal's pick): a point-of-view opener, a blonde boxer in white gloves and colour-shift
    runner sunglasses throws a fast jab-cross: the jab stops short with her face still in view, then the right cross
    drives into the lens and a quick white flash cuts to the sled push, London run and desert run. A whip pan lands in
-   a daylit gym with its big door open to a calm seafront: an athlete in a black cap starts chin down and lifts her
-   head to the camera, then smooth whip pans carry the cut to her vertical jump filmed from the floor, to her hang
-   clean with a step onto a plyo box (yellow APEX plates, soft background) and to the swimmer loading his start; a
-   final whip loops back to the boxer. Her shots are graded to the same muted daylight as the runners. Original
-   Higgsfield footage (Kling 4.0, 1080p), 11.2 s seamless loop, shipped
+   a closed gym under a ceiling of big square light boxes, one orange wall timer: an athlete in a black cap starts
+   chin down and lifts her head to the camera against a soft background, then smooth whip pans carry the cut to her
+   high-knee tuck jump filmed from the floor, to her hang clean stepping onto a worn wooden plyo box (cut as her foot
+   lands) and to the swimmer setting on the block and launching; a final whip loops back to the boxer. Original
+   Higgsfield footage (Kling 4.0, 1080p), 10.5 s seamless loop, shipped
    with the site. */
 export const HERO_VIDEO = "/site/banner-v11.mp4";
 /* 720p cut for phones. */
