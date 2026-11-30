@@ -19,7 +19,7 @@ import type { IconName } from "@apex/ui";
    hang clean stepping onto a worn wooden plyo box, then a straight cut (as her foot lands) shows the swimmer's racing
    dive in a tight streamline, arms locked forward and legs together; his entry splash rises in slow motion and the white water carries
    the cut back to the boxer. Original Higgsfield footage (Kling 4.0 and
-   Cinema Studio 3.0, 1080p), 15.2 s seamless loop, shipped
+   Cinema Studio 3.0, 1080p), 15 s seamless loop, shipped
    with the site. */
 export const HERO_VIDEO = "/site/banner-v11.mp4";
 /* 720p cut for phones. */
