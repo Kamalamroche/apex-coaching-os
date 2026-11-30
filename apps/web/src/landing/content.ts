@@ -10,13 +10,24 @@ import type { IconName } from "@apex/ui";
    nested under its tip, with dots streaming up them like the beams; they breathe with the light and burn
    away upwards in sparks.
    Hosted on the same Higgsfield CDN as the exercise demo clips; the poster frames ship with the site. */
-export const HERO_VIDEO = "https://d2ol7oe51mr4n9.cloudfront.net/user_3DPpfwYNBnG9nrFE2TptrXXNck3/e356ffe7-78a4-4677-8c2e-20f56fbbff18.mp4";
-/* 720p cut for phones, with the mark a little smaller and higher so it clears the headline. */
-export const HERO_VIDEO_SMALL = "https://d2ol7oe51mr4n9.cloudfront.net/user_3DPpfwYNBnG9nrFE2TptrXXNck3/0934a92e-3501-4e96-96cc-c5b4630db930.mp4";
-/* Poster = the first frame (before the eruption); reduced motion shows the line-drawn peaks instead. */
-export const HERO_POSTER = "/site/pyramid-poster.webp";
-export const HERO_STILL = "/site/pyramid-logo.webp";
-export const HERO_STILL_SMALL = "/site/pyramid-logo-phone.webp";
+/* Banner v11 (30 Nov 2026, Kamal's pick): a point-of-view opener, a blonde boxer in white gloves and colour-shift
+   runner sunglasses throws a fast jab-cross: the jab stops short with her face still in view, then the right cross
+   drives into the lens and a quick white flash cuts to the sled push, London run and desert run. A whip pan lands in
+   a closed gym under a ceiling of big square light boxes, black rubber tile floor, one orange wall timer: shot from
+   low, an athlete in a black cap stands still, hands on hips, chin down, lifts her head to the camera as it glides in
+   through a soft haze; quick flash cuts carry her to a real-time tuck jump against a softly blurred hall and to her
+   hang clean stepping onto a worn wooden plyo box, then a straight cut (as her foot lands) shows the swimmer's racing
+   dive in a tight streamline, arms locked forward and legs together; his entry splash rises in slow motion and the white water carries
+   the cut back to the boxer. Original Higgsfield footage (Kling 4.0 and
+   Cinema Studio 3.0, 1080p), 15 s seamless loop, shipped
+   with the site. */
+export const HERO_VIDEO = "/site/banner-v11.mp4";
+/* 720p cut for phones. */
+export const HERO_VIDEO_SMALL = "/site/banner-v11-phone.mp4";
+/* Poster = the first frame (the boxer in her guard); reduced motion shows the same frame. */
+export const HERO_POSTER = "/site/banner-v11-poster.webp";
+export const HERO_STILL = "/site/banner-v11-poster.webp";
+export const HERO_STILL_SMALL = "/site/banner-v11-poster-phone.webp";
 export const END_POSTER = "/site/pyramid-poster.webp";
 /* Closing section: the same pyramid and dots without the logo (8 s loop). */
 export const END_VIDEO = "https://d2ol7oe51mr4n9.cloudfront.net/user_3DPpfwYNBnG9nrFE2TptrXXNck3/62b77a74-3752-4765-9efc-d62c9a03aac9.mp4";
@@ -46,8 +57,9 @@ export type Tour = {
   pos?: string;
 };
 
-/* The three poster chapters under "One place for the whole job" (posters in Posters.tsx). */
-export const CHAPTERS: { id: "brief" | "train" | "grow"; kicker: string; title: string; body: string; points: string[] }[] = [
+/* The poster chapters under "One place for the whole job": one row, pictures turning on the left (PosterDeck in
+   Posters.tsx), the matching words on the right. Kamal, 29 Nov: the progress picture is out, form check and plan in. */
+export const CHAPTERS: { id: "brief" | "train" | "form" | "plan"; kicker: string; title: string; body: string; points: string[] }[] = [
   {
     id: "brief", kicker: "Every morning", title: "Know who needs you.",
     body: "Missed sessions, stalled lifts, unread messages and check-ins waiting for a reply, ranked by what matters. Suggestions wait for your OK, and clients only see your decisions.",
@@ -59,9 +71,14 @@ export const CHAPTERS: { id: "brief" | "train" | "grow"; kicker: string; title: 
     points: ["Guided sets with timers and cues", "Habits, check-ins and messages to you", "Adds to the home screen like an app"],
   },
   {
-    id: "grow", kicker: "From real data", title: "Progress they can see.",
-    body: "Every logged set carries load, reps and RPE. APEX tracks personal bests, measurements and photos in one timeline, and you decide what changes next.",
-    points: ["Personal bests spotted for you", "Weight, waist and photos over time", "Check-ins side by side"],
+    id: "form", kicker: "From anywhere", title: "Fix their form between sessions.",
+    body: "Clients film a set and send it to you. You watch it, reply with a cue, and they try again on the next set.",
+    points: ["Form videos waiting in one list", "Your reply sits on their exercise", "Personal bests, measurements and photos alongside"],
+  },
+  {
+    id: "plan", kicker: "Your programme", title: "You plan the week. They show up today.",
+    body: "Write the programme once and each client opens on the right session for the day. You stay in charge of every change.",
+    points: ["Weekly plans you write and own", "Today's session ready when they open the app", "Missed days flagged in your morning brief"],
   },
 ];
 
