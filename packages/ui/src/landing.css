@@ -110,7 +110,7 @@
     -webkit-mask-image:var(--why-soft);mask-image:var(--why-soft)}
   /* a violet veil over the photo's left side so sky and panel colour melt together instead of meeting at a line */
   .lp-statement .lp-why-p.coach .lp-why-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-    background:linear-gradient(90deg,color-mix(in srgb,var(--site-why-violet) 72%,transparent) 0.0%,color-mix(in srgb,var(--site-why-violet) 70%,transparent) 4.4%,color-mix(in srgb,var(--site-why-violet) 65%,transparent) 8.8%,color-mix(in srgb,var(--site-why-violet) 56%,transparent) 13.2%,color-mix(in srgb,var(--site-why-violet) 47%,transparent) 17.6%,color-mix(in srgb,var(--site-why-violet) 36%,transparent) 22.0%,color-mix(in srgb,var(--site-why-violet) 25%,transparent) 26.4%,color-mix(in srgb,var(--site-why-violet) 16%,transparent) 30.8%,color-mix(in srgb,var(--site-why-violet) 7%,transparent) 35.2%,color-mix(in srgb,var(--site-why-violet) 2%,transparent) 39.6%,color-mix(in srgb,var(--site-why-violet) 0%,transparent) 44.0%)}
+    background:linear-gradient(90deg,color-mix(in srgb,var(--why-lilac) 72%,transparent) 0.0%,color-mix(in srgb,var(--why-lilac) 70%,transparent) 4.4%,color-mix(in srgb,var(--why-lilac) 65%,transparent) 8.8%,color-mix(in srgb,var(--why-lilac) 56%,transparent) 13.2%,color-mix(in srgb,var(--why-lilac) 47%,transparent) 17.6%,color-mix(in srgb,var(--why-lilac) 36%,transparent) 22.0%,color-mix(in srgb,var(--why-lilac) 25%,transparent) 26.4%,color-mix(in srgb,var(--why-lilac) 16%,transparent) 30.8%,color-mix(in srgb,var(--why-lilac) 7%,transparent) 35.2%,color-mix(in srgb,var(--why-lilac) 2%,transparent) 39.6%,color-mix(in srgb,var(--why-lilac) 0%,transparent) 44.0%)}
   .lp-statement .lp-why.s1 .lp-why-p.coach.on .lp-why-media{transform:translateX(-50%)}
   .lp-statement .lp-why:not(.s1) .lp-why-p.coach.on .lp-why-media{left:10%;transform:none}
   /* while the photo waits full bleed, the words behind its soft left edge stay hidden, then wipe in as it glides right */
@@ -440,7 +440,14 @@
 }
 /* first panel photo (seafront): a soft shade at the top keeps 01 readable over the sky; on phones the photo is centred on
    the athlete and its foot fades into the violet, so there is no hard edge above the words */
-.lp-why-p.coach::before{content:"";position:absolute;inset:0 0 auto;height:26%;background:linear-gradient(rgba(20,16,40,.32),transparent);z-index:3;pointer-events:none}
+.lp-why-p.coach::before{content:"";position:absolute;inset:0 0 auto;height:26%;background:linear-gradient(color-mix(in srgb,var(--site-why-violet) 55%,transparent),transparent);z-index:3;pointer-events:none}
 @media (max-width:899px){
   .lp-why-p.coach .lp-why-media,.lp-why-p.coach.on .lp-why-media{left:50%;transform:translateX(-50%);
     -webkit-mask-image:linear-gradient(180deg,#000 66%,transparent);mask-image:linear-gradient(180deg,#000 66%,transparent)}}
+
+/* the seafront panel is kept as soft as possible: a light lilac (the panel violet mixed with white) runs from the words
+   into the tinted sky, and the dark foot shade other panels use is switched off here */
+.lp-why-p.coach{--why-lilac:color-mix(in srgb,var(--site-why-violet) 72%,#fff);
+  background:linear-gradient(90deg,var(--site-why-violet) 0%,color-mix(in srgb,var(--site-why-violet) 88%,#fff) 30%,var(--why-lilac) 70%)}
+.lp-why-p.coach::after{display:none}
+@media (max-width:899px){.lp-why-p.coach{background:linear-gradient(180deg,var(--why-lilac),color-mix(in srgb,var(--site-why-violet) 92%,#fff) 60%,var(--site-why-violet))}}
