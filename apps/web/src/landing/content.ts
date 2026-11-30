@@ -184,5 +184,5 @@ export const WHY: WhyPanel[] = [
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
     facts: [["Control", "Coach approves"], ["AI", "Suggestions only"], ["Clients", "Train with you"]], side: "You decide",
-    still: "/site/why-decide.webp", film: "/site/why-decide.mp4", alt: "An athlete setting up a barbell deadlift in front of a large orange 01, with soft smoke" },
+    still: "/site/why-decide.webp", film: "", alt: "An athlete setting up a barbell deadlift in front of a large bright orange 01" },
 ];
