@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, HERO_POSTER, HERO_STILL, HERO_STILL_SMALL, HERO_VIDEO, HERO_VIDEO_SMALL, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, HERO_POSTER, HERO_STILL, HERO_STILL_SMALL, HERO_VIDEO, HERO_VIDEO_SMALL, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY, FEATURE_CARDS } from "./content";
 import { DECK, NextPoster, PosterDeck, ShapePoster } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
@@ -101,6 +101,27 @@ function Reel() {
     Timed like the reference: each slide takes about half a second. The first panel opens in two beats: it opens with
     its picture over the title, holds, then the picture glides right to show the words. The others open in one beat.
     A click or tap opens a panel; tapping the open first panel plays its second beat. The open panel's film plays. */
+/** "Every feature": a phone (in place of a picture, moving like the other panels' art) where real APEX screens drop in one by one into a loose stack, then are
+    pulled down into the APEX mark at the foot of the screen and come back out. Pure CSS keyframes, so it restarts each
+    time the panel opens and stays a still stack for reduced motion. */
+function FeatureStack() {
+  return (
+    <div className="lp-fs" aria-hidden="true">
+      <div className="lp-fs-screen">
+        {FEATURE_CARDS.map((c, i) => (
+          <figure key={c.label} className="lp-fs-card" style={{ "--i": i, "--x": c.x, "--y": c.y, "--w": c.w, "--r": `${c.r}deg` } as CSSProperties}>
+            {c.src ? <img src={c.src} alt="" loading="lazy" style={c.pos ? { objectPosition: c.pos } : undefined} />
+              : <span className={`lp-fs-ui${c.tone === "#fff" ? " light" : ""}`} style={{ background: c.tone }}>
+                  {c.icon && (() => { const I = Icons[c.icon]; return <I width={16} height={16} />; })()}<b>{c.big}</b></span>}
+            <figcaption>{c.label}</figcaption>
+          </figure>
+        ))}
+        <span className="lp-fs-mark"><Icons.logo width={22} height={22} /></span>
+      </div>
+    </div>
+  );
+}
+
 function WhyDeck() {
   const [on, setOn] = useState(0);
   const [step, setStep] = useState(1);
@@ -130,7 +151,7 @@ function WhyDeck() {
     const t = window.setTimeout(() => {
       if (first) setStep(2);
       else { const n = (on + 1) % WHY.length; setOn(n); setStep(n === 0 ? 1 : 2); }
-    }, first ? 1900 : on === 0 ? 2500 : 2100);
+    }, first ? 1900 : on === 0 ? 2500 : WHY[on]?.id === "features" ? 5600 : 2100);
     return () => window.clearTimeout(t);
   }, [seen, paused, still, on, step]);
   useEffect(() => {
@@ -141,8 +162,8 @@ function WhyDeck() {
       {WHY.map((w, k) => (
         <article key={w.id} className={`lp-why-p ${w.id} ${k === on ? "on" : k === off ? "off" : ""}`} aria-label={`${w.title.join(" ")}`}>
           <div className="lp-why-media" aria-hidden="true">
-            <img src={w.still} width={1200} height={1200} alt="" loading="lazy" />
-            {!still && <video ref={(v) => { films.current[k] = v; }} src={w.film} muted loop playsInline preload={seen ? "auto" : "none"} />}
+            {w.id === "features" ? <FeatureStack /> : <img src={w.still} width={1200} height={1200} alt="" loading="lazy" />}
+            {!still && w.film && <video ref={(v) => { films.current[k] = v; }} src={w.film} muted loop playsInline preload={seen ? "auto" : "none"} />}
           </div>
           <button type="button" className="lp-why-open" onClick={() => open(k)} aria-expanded={k === on} aria-label={`Open ${w.side}`}>
             <span className="lp-why-dot"><Icons.play width={13} height={13} /></span>

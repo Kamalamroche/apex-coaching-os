@@ -164,15 +164,31 @@ export const FAQ = [
 
 /* "Why APEX" sliding panels: three colour panels, one open at a time, each with a Higgsfield art piece that
    moves gently (a short silent loop). Facts are real: 654 exercises, free for 3 clients, coach approves. */
+/* "Every feature" panel: bright APEX pictures stack up on a phone one by one, are pulled into the APEX mark, then come
+   back out. Each card names one feature that is live in the app today. x, y and w are % of the phone screen. */
+export type FeatureCard = { label: string; x: number; y: number; w: number; r: number; src?: string; pos?: string;
+  /* a drawn app card instead of a photo: panel tone, icon name and one big line */
+  tone?: string; icon?: "build" | "money" | "camera" | "progress" | "chat" | "food"; big?: string };
+export const FEATURE_CARDS: FeatureCard[] = [
+  { label: "Programmes", tone: "var(--viz-2)", icon: "build", big: "Week 3", x: 28, y: 1, w: 34, r: -3 },
+  { label: "Food", src: "/recipes/r-chicken-grain-bowl-480.webp", x: 48, y: 13, w: 34, r: 4 },
+  { label: "Payments", tone: "var(--viz-3)", icon: "money", big: "£45 paid", x: 3, y: 25, w: 42, r: -4 },
+  { label: "Workouts", src: "/site/reel-lift.webp", pos: "50% 18%", x: 40, y: 27, w: 44, r: 2 },
+  { label: "Check-ins", tone: "var(--viz-4)", icon: "camera", big: "Week 6", x: 6, y: 44, w: 40, r: 3 },
+  { label: "Meal plans", src: "/recipes/r-berry-shake-480.webp", x: 50, y: 45, w: 42, r: -3 },
+  { label: "Progress", tone: "var(--viz-1)", icon: "progress", big: "New PB", x: 12, y: 61, w: 44, r: 1 },
+  { label: "Messages", tone: "#fff", icon: "chat", big: "Nice work!", x: 54, y: 64, w: 38, r: -2 },
+];
+
 export type WhyPanel = { id: string; title: [string, string]; body: string; facts: [string, string][]; side: string; still: string; film: string; alt: string };
 export const WHY: WhyPanel[] = [
   { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
     facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
-    still: "/site/why-coach.webp", film: "/site/why-coach.mp4", alt: "A porcelain bust of a personal trainer with a white COACH name badge on her blue jacket, wrapped in silk smoke" },
-  { id: "features", title: ["Every", "feature"], body: "Programmes, check-ins, nutrition and payments on every plan. Nothing is locked behind a tier.",
+    still: "/site/why-coach.webp", film: "", alt: "A blonde athlete in an APEX sports bra, cap and arm sleeves walking along a seafront promenade under a soft cloudy sky" },
+  { id: "features", title: ["Every", "feature"], body: "From the plan to the payment: programmes, workouts, food and meal plans, check-ins, progress, messages and payments, all in one app and on every plan. Nothing is locked behind a tier.",
     facts: [["Covers", "Plans to payments"], ["Start", "Free for 3 clients"], ["Clients", "App included"]], side: "Every feature",
-    still: "/site/why-features.webp", film: "/site/why-features.mp4", alt: "A faceted rose-gold kettlebell floating on rose coral, wrapped in soft smoke" },
+    still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
     facts: [["Control", "Coach approves"], ["AI", "Suggestions only"], ["Clients", "Train with you"]], side: "You decide",
-    still: "/site/why-decide.webp", film: "/site/why-decide.mp4", alt: "An athlete setting up a barbell deadlift in front of a large orange 01, with soft smoke" },
+    still: "/site/why-decide.webp", film: "", alt: "An athlete setting up a barbell deadlift in front of a large bright orange 01" },
 ];
