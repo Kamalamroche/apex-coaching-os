@@ -16,9 +16,9 @@ import type { IconName } from "@apex/ui";
    a closed gym under a ceiling of big square light boxes, black rubber tile floor, one orange wall timer: shot from
    low, an athlete in a black cap stands still, hands on hips, chin down, lifts her head to the camera as it glides in
    through a soft haze; quick flash cuts carry her to a real-time tuck jump against a softly blurred hall and to her
-   hang clean stepping onto a worn wooden plyo box, then a straight cut (as her foot lands) shows the swimmer's full
-   original take on the block; a final whip loops back to the boxer. Original Higgsfield footage (Kling 4.0 and
-   Cinema Studio 3.0, 1080p), 12.5 s seamless loop, shipped
+   hang clean stepping onto a worn wooden plyo box, then a straight cut (as her foot lands) shows the swimmer's racing
+   dive in a tight streamline, arms locked forward and legs together; a final whip loops back to the boxer. Original Higgsfield footage (Kling 4.0 and
+   Cinema Studio 3.0, 1080p), 13.7 s seamless loop, shipped
    with the site. */
 export const HERO_VIDEO = "/site/banner-v11.mp4";
 /* 720p cut for phones. */
