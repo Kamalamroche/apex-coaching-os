@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
 import { CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, HERO_POSTER, HERO_STILL, HERO_STILL_SMALL, HERO_VIDEO, HERO_VIDEO_SMALL, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY, FEATURE_CARDS } from "./content";
-import { BriefPoster, GrowPoster, NextPoster, ShapePoster, TrainPoster } from "./Posters";
+import { DECK, NextPoster, PosterDeck, ShapePoster } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
     shows bright athlete pictures. Every 3.2 s the next picture slides in and the word (COACHING, LIFTING, STRETCHING,
@@ -181,7 +181,67 @@ function WhyDeck() {
   );
 }
 
-const CHAPTER_ART = { brief: BriefPoster, train: TrainPoster, grow: GrowPoster };
+/** The chapters in one row (Kamal, 29 Nov): pictures turning on the left, the matching words on the right, changing
+    together. Keeps moving by itself; pauses only while a visitor rests the mouse on it or holds a finger on it to read,
+    and off screen. The numbers jump to a chapter.
+    Reduced motion shows the first chapter still. GrowPoster stays in Posters.tsx, unused. */
+const CHAPTER_MS = 4000;
+/* the first turn comes sooner: visitors already saw it while scrolling in */
+const FIRST_MS = 3000;
+function ChapterDeck() {
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  const n = Math.min(CHAPTERS.length, DECK.length);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== "function") { setSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => setSeen(!!e?.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!seen || held || stopped || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    const t = window.setTimeout(() => setAt((a) => (a + 1) % n), first.current ? FIRST_MS : CHAPTER_MS);
+    first.current = false;
+    return () => clearTimeout(t);
+  }, [at, seen, held, stopped, n]);
+  return (
+    <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${held || stopped ? "held" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setHeld(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setHeld(false); }}
+      onPointerDown={(e) => { if (e.pointerType !== "mouse") setHeld(true); }}
+      onPointerUp={(e) => { if (e.pointerType !== "mouse") setHeld(false); }}
+      onPointerCancel={() => setHeld(false)}>
+      <div className="lp-cdeck-art"><PosterDeck at={at} /></div>
+      <div className="lp-cdeck-side">
+        <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
+          {CHAPTERS.slice(0, n).map((c, i) => (
+            <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => setAt(i)}>
+              {String(i + 1).padStart(2, "0")}<i key={`${at}${held}${stopped}`} style={{ "--d": `${at === 0 && first.current ? FIRST_MS : CHAPTER_MS}ms` } as CSSProperties} />
+            </button>
+          ))}
+          <button type="button" className="lp-cdeck-play" onClick={() => setStopped((v) => !v)} aria-label={stopped ? "Play the chapters" : "Pause the chapters"}>
+            {stopped ? <Icons.play width={14} height={14} aria-hidden="true" /> : <Icons.pause width={14} height={14} aria-hidden="true" />}
+            <span>{stopped ? "Play" : "Pause"}</span>
+          </button>
+        </div>
+        <div className="lp-cdeck-copy" aria-live="polite">
+          {CHAPTERS.slice(0, n).map((c, i) => (
+            <div key={c.id} className={`lp-chapter-copy ${i === at ? "on" : ""}`} aria-hidden={i !== at}>
+              <span className="lp-kick"><i>{String(i + 1).padStart(2, "0")}</i>{c.kicker}</span>
+              <h3 className="lp-h2">{c.title}</h3>
+              <p>{c.body}</p>
+              <ul>{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* Public website at /. Sign-in and demos live at /start/, /coach/ and /client/.
    Ember look: black pages, deep maroon cards, one red-orange accent, and a full-screen banner video of the
@@ -317,9 +377,6 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ---------- reel banner ---------- */}
-        <Reel />
-
         {/* ---------- product cards ---------- */}
         <section className="lp-sec" id="product">
           <div className="lp-wrap">
@@ -328,20 +385,14 @@ export function Landing() {
               <p>Everything you do in a coaching week, from the first programme to the monthly invoice.</p>
             </header>
           </div>
-          {CHAPTERS.map((c, i) => {
-            const Art = CHAPTER_ART[c.id];
-            return (
-              <div key={c.id} className={`lp-wrap lp-chapter ${i % 2 ? "flip" : ""}`}>
-                <div data-reveal><Art /></div>
-                <div className="lp-chapter-copy" data-reveal>
-                  <span className="lp-kick"><i>{String(i + 1).padStart(2, "0")}</i>{c.kicker}</span>
-                  <h3 className="lp-h2">{c.title}</h3>
-                  <p>{c.body}</p>
-                  <ul>{c.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-                </div>
-              </div>
-            );
-          })}
+          <ChapterDeck />
+        </section>
+
+        {/* ---------- reel banner ---------- */}
+        <Reel />
+
+        {/* ---------- feature list (programme builder, clients, nutrition, business) ---------- */}
+        <section className="lp-sec lp-sec-index">
           <div className="lp-wrap">
             <ul className="lp-index" data-reveal>
               {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
@@ -354,6 +405,30 @@ export function Landing() {
                   </li>
                 );
               })}
+            </ul>
+          </div>
+        </section>
+
+        {/* ---------- pricing ---------- */}
+        <section className="lp-sec" id="pricing">
+          <div className="lp-wrap">
+            <header className="lp-head" data-reveal>
+              <h2 className="lp-h2">Every feature on every plan</h2>
+              <p>Pay for the number of clients you coach. Monthly, cancel any time.</p>
+            </header>
+            <ul className="lp-plans" data-reveal>
+              {PLANS.map((p) => (
+                <li key={p.name} className={p.featured ? "on" : ""}>
+                  <div className="lp-plan-top">
+                    <h3>{p.name}</h3>
+                    {p.featured && <em>Most popular</em>}
+                  </div>
+                  <p className="lp-price"><b>{p.price}</b><small>/month</small></p>
+                  <p className="lp-plan-clients">{p.clients}</p>
+                  <p className="lp-plan-note">{p.note}</p>
+                  <a className={`lp-btn ${p.featured ? "solid" : "ghost"}`} href="/coach/">{p.price === "£0" ? "Start free" : `Choose ${p.name}`}</a>
+                </li>
+              ))}
             </ul>
           </div>
         </section>
@@ -425,30 +500,6 @@ export function Landing() {
                 </ol>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* ---------- pricing ---------- */}
-        <section className="lp-sec" id="pricing">
-          <div className="lp-wrap">
-            <header className="lp-head" data-reveal>
-              <h2 className="lp-h2">Every feature on every plan</h2>
-              <p>Pay for the number of clients you coach. Monthly, cancel any time.</p>
-            </header>
-            <ul className="lp-plans" data-reveal>
-              {PLANS.map((p) => (
-                <li key={p.name} className={p.featured ? "on" : ""}>
-                  <div className="lp-plan-top">
-                    <h3>{p.name}</h3>
-                    {p.featured && <em>Most popular</em>}
-                  </div>
-                  <p className="lp-price"><b>{p.price}</b><small>/month</small></p>
-                  <p className="lp-plan-clients">{p.clients}</p>
-                  <p className="lp-plan-note">{p.note}</p>
-                  <a className={`lp-btn ${p.featured ? "solid" : "ghost"}`} href="/coach/">{p.price === "£0" ? "Start free" : `Choose ${p.name}`}</a>
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 

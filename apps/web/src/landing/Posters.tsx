@@ -4,111 +4,208 @@
    Ideas taken (not copied) from Kamal's references: giant condensed numbers behind a cut-out athlete,
    split colour blocks, type filled with the photo, an athlete resting on a big shape. */
 
+import type { CSSProperties } from "react";
+import { Icons } from "@apex/ui";
+
 const Grain = () => <i className="ps-grain" aria-hidden="true" />;
 
-/** Morning Brief: split colour block, a giant 07:30 that disappears into the lower half, the coach in front. */
+/** Morning Brief: one still picture, seen from above (Higgsfield). A red panel inside a light grey border with long
+    shadows, four trainers in black on white chairs with laptops and tablets, three clients training in white, lilac and
+    sand. APEX and the red date tag sit up on the grey; the headline sits on the red's top edge and behind the people
+    (a cut-out of the people is layered over it), ghost serif words below, and each trainer has a notification in a
+    different style, sized to the picture. Layout idea from Kamal's poster reference; scene, people and words are original. */
+const NOTES: { cls: string; side: "left" | "right"; x: string; y: string; k?: string; t: string; av?: string }[] = [
+  { cls: "n-card", side: "right", x: "6cqw", y: "10.4cqw", k: "Who needs you", t: "Amara missed 2 sessions" },
+  { cls: "n-dark", side: "left", x: "25.5cqw", y: "36cqw", k: "Check-in", t: "Priya sent her week" },
+  { cls: "n-chat", side: "left", x: "21.5cqw", y: "75cqw", av: "KT", t: "Kenji: can we move Thursday?" },
+  { cls: "n-pill", side: "right", x: "4.5cqw", y: "60.5cqw", t: "Session paid · £45" },
+];
+
 export function BriefPoster() {
   return (
-    <figure className="ps ps-split">
-      <i className="ps-block" aria-hidden="true" />
-      <span className="ps-num" aria-hidden="true">07:30</span>
-      <img className="ps-cut" src="/hero/coach-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX coach talking a client through her plan" />
-      <span className="ps-label" aria-hidden="true">Morning<br />Brief</span>
-      <span className="ps-meta tl" aria-hidden="true">Monday<br />3 clients need you</span>
-      <span className="ps-meta tr" aria-hidden="true">Coach OS // no. 02</span>
-      <span className="ps-meta br" aria-hidden="true">Ranked by urgency</span>
+    <figure className="ps ps-top">
+      <img className="ps-bg" src="/site/brief-top.webp" alt="Seen from above on a red floor: four trainers on white chairs with laptops and tablets, three clients training around them" loading="lazy" />
+      <span className="ps-ghost" aria-hidden="true"><span>Who</span><span>needs</span><span>you</span></span>
+      <span className="ps-head" aria-hidden="true"><span>Morning</span><span>brief</span></span>
+      <img className="ps-people" src="/site/brief-top-people.webp" alt="" aria-hidden="true" loading="lazy" />
+      <span className="ps-meta tl" aria-hidden="true">APEX</span>
+      <span className="ps-meta tr" aria-hidden="true"><b className="ps-tag">Monday</b>07:30</span>
+      {NOTES.map((n) => (
+        <span key={n.t} className={`ps-note ${n.cls}`} style={{ [n.side]: n.x, top: n.y } as CSSProperties} aria-hidden="true">
+          {n.av ? <i className="av">{n.av}</i> : <i className="dot" />}
+          <span>{n.k && <small>{n.k}</small>}<b>{n.t}</b></span>
+        </span>
+      ))}
       <Grain />
     </figure>
   );
 }
 
-/** Train: flat orange, the sprinter running through TRAIN: the letters (filled with the studio photo) sit behind him and
-    continue over him as fine outlines, with two speed echoes trailing behind. */
+/** Train (section 2, "Today's session, one tap away"): one still picture in the layout of Kamal's app-showcase
+    reference. Dark background with giant letters behind, the real client app (Today screen) on a phone in the
+    centre, a row of colour-graded Higgsfield athlete cards running through it, outline tags and dash labels.
+    Scene, photos and words are original. */
+const TRAIN_CARDS: { src: string; who: string; what: string; time: string }[] = [
+  { src: "/site/train-card-1.webp", who: "Amara", what: "Lower A", time: "48 min" },
+  { src: "/site/train-card-2.webp", who: "Dev", what: "Overhead press", time: "5 × 5" },
+  { src: "/site/train-card-3.webp", who: "Mei", what: "Rest 90 s", time: "1:30" },
+  { src: "/site/train-card-4.webp", who: "Tom", what: "Row 4 × 8", time: "32 kg" },
+  { src: "/site/train-card-5.webp", who: "Sofia", what: "Core finisher", time: "12 min" },
+];
+
+const TRAIN_DUO = [
+  { src: "/site/train-card-6.webp", time: "20 swings" },
+  { src: "/site/train-card-7.webp", time: "30 s on" },
+];
+
 export function TrainPoster() {
   return (
-    <figure className="ps ps-flat">
-      <span className="ps-fill" aria-hidden="true">Train</span>
-      {/* speed echoes: two fading silhouettes trail behind him */}
-      <img className="ps-echo e2" src="/hero/run-cut.webp" width={1080} height={1350} loading="lazy" alt="" aria-hidden="true" />
-      <img className="ps-echo e1" src="/hero/run-cut.webp" width={1080} height={1350} loading="lazy" alt="" aria-hidden="true" />
-      <img className="ps-cut" src="/hero/run-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete sprinting" />
-      {/* the letters carry on over him as fine outlines, so he runs through TRAIN instead of hiding it */}
-      <span className="ps-fill ps-fill-line" aria-hidden="true">Train</span>
-      <span className="ps-meta tl" aria-hidden="true">Client app<br />Today's session</span>
-      <span className="ps-meta bl" aria-hidden="true">Cues · rest timer · last time's kg</span>
+    <figure className="ps ps-tr">
+      <span className="tr-ghost" aria-hidden="true">Train</span>
+      <span className="tr-tags" aria-hidden="true"><i>Client app</i><i>Workout</i><i>Timer</i><br /><i>Cues</i><i>Habits</i><i>Check-ins</i></span>
+      <span className="tr-tags tr-tags-r" aria-hidden="true"><i>Today</i><i>One tap</i></span>
+      <span className="tr-dash" style={{ left: "6cqw", top: "36cqw" }} aria-hidden="true">Today’s session</span>
+      <span className="tr-dash" style={{ right: "6cqw", top: "36cqw" }} aria-hidden="true">Cues on every set</span>
+      <span className="tr-dash" style={{ left: "6cqw", top: "90cqw" }} aria-hidden="true">Rest timer</span>
+      <span className="tr-dash" style={{ left: "6cqw", top: "98cqw" }} aria-hidden="true">Last time’s kg</span>
+      <span className="tr-phone">
+        <span className="tr-screen">
+          <img className="tr-shot" src="/site/client-today-light.webp" width={780} height={1688} loading="lazy" alt="The APEX client app: today's session, Lower A, week 4 of 8" />
+          <span className="tr-duo" aria-hidden="true">
+            {TRAIN_DUO.map((d) => (
+              <span key={d.src} className="tr-mini">
+                <img src={d.src} alt="" loading="lazy" />
+                <b className="tr-chip">▷ {d.time}</b>
+                <i className="tr-star" />
+              </span>
+            ))}
+          </span>
+          <span className="tr-nav" aria-hidden="true">
+            <b><Icons.today />Today</b><Icons.train /><Icons.progress /><Icons.chat /><Icons.more />
+          </span>
+        </span>
+      </span>
+      {TRAIN_CARDS.map((c, i) => (
+        <span key={c.who} className={`tr-card c${i}`} aria-hidden="true">
+          <img src={c.src} alt="" loading="lazy" />
+          <b className="tr-chip">▷ {c.time}</b>
+          <i className="tr-star" />
+          <span className="tr-who"><i>{c.who[0]}</i><span><b>{c.who}</b><small>{c.what}</small></span></span>
+        </span>
+      ))}
+      <span className="tr-say" aria-hidden="true">Today’s session<br />one tap away</span>
+      <span className="tr-cap" aria-hidden="true">Clients open straight onto the workout you wrote.<br />No download needed.</span>
       <Grain />
     </figure>
   );
 }
 
-/** Progress: the same overhead press photo, redrawn in the Ember style. A fine line pyramid rises behind her with
-    its tip at the dumbbells (she reaches the apex), the two inner peaks of the logo sit inside it, and six week
-    markers climb its left edge with light pulsing up the lines, like the banner video. */
-const LEG = (y: number) => -5.3 + (112 - y) / 1.39; // left edge of the big pyramid, same slope as the banner beams
-const WEEKS = [82, 72.6, 63.2, 53.8, 44.4, 35];
-const PYRAMID = "M-5.3 112 L71 6 L147.3 112";
-const PEAKS = "M22 100 L52 58 L82 100 M44 108 L64 80 L84 108";
+/** Progress (section 3, "Progress they can see"): one still picture in the layout of Kamal's studio reference. The same
+    HELIX athlete pressing overhead, recoloured into a blue studio (Higgsfield), with a tilted smoked-glass panel in front
+    that lists her progress the way a playlist lists songs (personal bests, measurements, check-in photos) and a player
+    for the block she is in at the bottom. Scene, photo and words are original. */
+const GROW_ROWS: { th: string; t: string; s: string; pb?: boolean }[] = [
+  { th: "hinge", t: "Deadlift", s: "120 kg · new personal best", pb: true },
+  { th: "squat", t: "Back squat", s: "95 kg × 5 · +7.5 kg" },
+  { th: "upper", t: "Overhead press", s: "42.5 kg · +5 kg in 6 weeks", pb: true },
+  { th: "bench", t: "Bench press", s: "62.5 kg × 3 · RPE 8" },
+  { th: "core", t: "Waist", s: "−4 cm since week 1" },
+  { th: "lower", t: "Body weight", s: "63.2 kg · steady 4 weeks" },
+  { th: "mobility", t: "Check-in photos", s: "Week 1 next to week 6" },
+  { th: "dumbbell", t: "Lower A", s: "Logged today · 14 sets", pb: true },
+];
 
 export function GrowPoster() {
   return (
-    <figure className="ps ps-grow">
-      <img className="ps-photo" src="/hero/upper.webp" width={1080} height={1350} loading="lazy" alt="" />
-      <svg className="ps-lines" viewBox="0 0 100 125" aria-hidden="true">
-        <defs>
-          <filter id="ps-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".9" /></filter>
-        </defs>
-        <g className="ps-glowlines" filter="url(#ps-glow)">
-          <path d={PYRAMID} />
-          <path d={PEAKS} />
-        </g>
-        <path className="ps-pyr" d={PYRAMID} />
-        <path className="ps-peak" d={PEAKS} />
-        <path className="ps-pulse" pathLength={100} d="M-5.3 112 L71 6" />
-        <path className="ps-pulse b" pathLength={100} d="M147.3 112 L71 6" />
-        <path className="ps-scan" d="M8 112 H96" />
-        {WEEKS.map((y, i) => (
-          <g key={y} className="ps-week" style={{ animationDelay: `${i * 0.35}s` }}>
-            <circle cx={LEG(y)} cy={y} r={i === WEEKS.length - 1 ? 1.5 : 1} />
-            <text x={LEG(y) - 2.6} y={y + 0.9}>{`W${i + 1}`}</text>
-          </g>
-        ))}
-      </svg>
-      <img className="ps-cut" src="/hero/upper-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete pressing dumbbells overhead" />
-      <span className="ps-grow-head" aria-hidden="true"><b>Stronger</b>every week.</span>
-      <span className="ps-grow-stat" aria-hidden="true">
-        <small>Overhead press</small>
-        <b>+7.5<i>kg</i></b>
-        <small>in 6 weeks</small>
+    <figure className="ps ps-gr">
+      <img className="ps-bg" src="/site/grow-blue.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete pressing two dumbbells overhead in a blue studio" />
+      <span className="gw-panel" aria-hidden="true">
+        <span className="gw-status"><Icons.back /><span>07:30<i className="gw-batt" /></span></span>
+        <span className="gw-head">
+          <small>Progress</small>
+          <b>Priya <Icons.trophy /></b>
+          <span>Every logged set, in one timeline.</span>
+        </span>
+        <span className="gw-list">
+          {GROW_ROWS.map((r) => (
+            <span key={r.t} className="gw-row">
+              <img src={`/site/grow-th-${r.th}.webp`} alt="" loading="lazy" />
+              <span className="gw-txt"><b>{r.t}</b><small><i><Icons.play /></i>{r.s}</small></span>
+              {r.pb ? <em>PB</em> : <span />}
+              <span className="gw-dots">···</span>
+            </span>
+          ))}
+        </span>
+        <span className="gw-player">
+          <span className="gw-now">
+            <img src="/site/grow-th-upper.webp" alt="" loading="lazy" />
+            <span><b>Overhead press</b><small>Strength block · set 3 of 4</small></span>
+            <span className="gw-rest"><Icons.clock />1:30</span>
+          </span>
+          <span className="gw-sets">
+            <i className="done">40 × 8</i><i className="done">42.5 × 6</i><i className="on">42.5 × 6</i><i>42.5 × 5</i>
+          </span>
+          <span className="gw-ctrl">
+            <span className="gw-step"><i>−</i><b>42.5<small>kg</small></b><i>+</i></span>
+            <span className="gw-step"><b>6<small>reps</small></b></span>
+            <b className="gw-log"><Icons.check />Log set</b>
+          </span>
+        </span>
       </span>
       <Grain />
     </figure>
   );
 }
 
-/** Built by a coach: an athlete leaping off a big rounded triangle. */
+/** Form check (how it works, "Coach from one place"): one still picture in the split layout of Kamal's technique
+    reference. The same HELIX athlete twice, wrong on the left (red circle on the fault, cross) and right on the right
+    (tick, drill), a play button between, the coach's reply and a video bar along the bottom. Photos and words are
+    original; the earlier medicine-ball picture stays in git history. */
 export function ShapePoster() {
   return (
-    <figure className="ps ps-shape">
-      <svg className="ps-tri" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M22 18 Q18 14 22 12 L86 30 Q91 32 88 37 L44 92 Q40 96 37 91 Z" />
-      </svg>
-      <img className="ps-cut" src="/hero/wall-ball-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete throwing a medicine ball" />
-      <span className="ps-meta tl" aria-hidden="true">Built at HELIX</span>
-      <span className="ps-meta br" aria-hidden="true">By a coach // for coaches</span>
+    <figure className="ps ps-fc">
+      <span className="fk-half l"><img src="/site/form-wrong.webp" width={540} height={1350} loading="lazy" alt="A HELIX athlete squatting with his knees caving in and heels lifting" /></span>
+      <span className="fk-half r"><img src="/site/form-right.webp" width={540} height={1350} loading="lazy" alt="The same athlete squatting well with a dowel overhead, knees out and heels down" /></span>
+      <i className="fk-badge no" aria-hidden="true"><Icons.close /></i>
+      <i className="fk-badge ok" aria-hidden="true"><Icons.check /></i>
+      <span className="fk-ring" aria-hidden="true" />
+      <span className="fk-play" aria-hidden="true"><Icons.play /></span>
+      <span className="fk-reply" aria-hidden="true"><i>K</i><span><small>Coach · form check</small><b>Knees out, heels down. Try it with the dowel.</b></span></span>
+      <span className="fk-title" aria-hidden="true">Squat</span>
+      <span className="fk-bar" aria-hidden="true">
+        <Icons.play /><small>0:03 / 0:08</small><span><i /></span>
+      </span>
       <Grain />
     </figure>
   );
 }
 
-/** Final call: the rings photo with NEXT stacked vertically in outline behind the athlete. */
+/** On the plan (FAQ, "Good to know"): one still picture in the style of Kamal's calendar-track reference. A HELIX
+    runner seen from above on a dark track painted as a calendar (Higgsfield), today's square in red under his feet,
+    his long shadow across the week and the trainer's promise written on today. Photo and words are original. */
 export function NextPoster() {
   return (
-    <figure className="ps ps-next">
-      <img className="ps-photo" src="/hero/rings.webp" width={1080} height={1350} loading="lazy" alt="" />
-      <span className="ps-vert" aria-hidden="true">Next</span>
-      <img className="ps-cut" src="/hero/rings-cut.webp" width={1080} height={1350} loading="lazy" alt="A HELIX athlete holding an L-sit on gymnastic rings" />
-      <span className="ps-meta br" aria-hidden="true">Start free // 3 clients</span>
+    <figure className="ps ps-plan">
+      <img className="ps-bg" src="/site/plan-run.webp" width={1080} height={1350} loading="lazy" alt="Seen from above: a HELIX runner on a dark track painted as a calendar, today's square in red" />
+      <span className="pl-say" aria-hidden="true">You plan the week.<br />They show up today.</span>
+      <span className="ps-meta br pl-meta" aria-hidden="true">APEX · Today 29</span>
       <Grain />
     </figure>
+  );
+}
+
+/** The chapter pictures on a black stage, turning like Kamal's card-carousel reference: one card in front, its
+    neighbours peeking out behind on each side. The chapter row (ChapterDeck in Landing.tsx) sets which card leads. */
+export const DECK = [BriefPoster, TrainPoster, ShapePoster, NextPoster];
+export function PosterDeck({ at }: { at: number }) {
+  const n = DECK.length;
+  return (
+    <div className="pdk" role="img" aria-label="The APEX pictures turning one by one: morning brief, today's session, form check and the weekly plan">
+      {DECK.map((Card, i) => {
+        const d = (i - at + n) % n;
+        const pos = d === 0 ? "mid" : d === 1 ? "next" : d === n - 1 ? "prev" : "back";
+        return <div key={i} className={`pdk-card ${pos}`} aria-hidden="true"><Card /></div>;
+      })}
+    </div>
   );
 }
