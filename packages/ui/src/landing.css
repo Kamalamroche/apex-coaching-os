@@ -103,7 +103,21 @@
   .lp-statement .lp-why.s1 .lp-why-p.on:first-child .lp-why-media{transform:translateX(-50%) scale(.86);transform-origin:50% 50%}
   /* once open, the art steps a little past the right edge so the whole title can be read, as in the reference */
   .lp-statement .lp-why:not(.s1) .lp-why-p.on .lp-why-media,.lp-statement .lp-why.s1 .lp-why-p.on:not(:first-child) .lp-why-media{transform:translateX(-100%) translateX(-18px) scale(.76)}
-  .lp-statement .lp-why-p::after{opacity:0}.lp-statement .lp-why-p:not(.on)::after{opacity:1}}
+  .lp-statement .lp-why-p::after{opacity:0}.lp-statement .lp-why-p:not(.on)::after{opacity:1}
+  /* the first panel is a seafront photograph, so it fills the panel's full height like a panorama: full bleed while it
+     waits over the title, then it glides right (no shrink) and feathers into the violet behind the words */
+  .lp-statement .lp-why-p.coach .lp-why-media{top:0;height:100%;--why-soft:linear-gradient(90deg,rgba(0,0,0,0.000) 0.0%,rgba(0,0,0,0.020) 2.6%,rgba(0,0,0,0.074) 5.2%,rgba(0,0,0,0.156) 7.8%,rgba(0,0,0,0.259) 10.3%,rgba(0,0,0,0.376) 12.9%,rgba(0,0,0,0.500) 15.5%,rgba(0,0,0,0.624) 18.1%,rgba(0,0,0,0.741) 20.7%,rgba(0,0,0,0.844) 23.2%,rgba(0,0,0,0.926) 25.8%,rgba(0,0,0,0.980) 28.4%,rgba(0,0,0,1.000) 31.0%);
+    -webkit-mask-image:var(--why-soft);mask-image:var(--why-soft);-webkit-mask-size:200% 100%;mask-size:200% 100%;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:0 0;mask-position:0 0;
+    transition:left var(--why-dur) var(--why-ease),transform var(--why-dur) var(--why-ease),-webkit-mask-position var(--why-dur) var(--why-ease),mask-position var(--why-dur) var(--why-ease)}
+  /* while the photo waits full bleed the soft fade is slid off its left edge, so she is shown whole; it glides in as the photo moves */
+  .lp-statement .lp-why.s1 .lp-why-p.coach.on .lp-why-media{-webkit-mask-position:100% 0;mask-position:100% 0}
+
+  .lp-statement .lp-why.s1 .lp-why-p.coach.on .lp-why-media{transform:translateX(-50%)}
+  .lp-statement .lp-why:not(.s1) .lp-why-p.coach.on .lp-why-media{left:10%;transform:none}
+  /* while the photo waits full bleed, the words behind its soft left edge stay hidden, then wipe in as it glides right */
+  .lp-statement .lp-why-p.coach .lp-why-body{clip-path:inset(0 0 0 0);transition:clip-path var(--why-dur) var(--why-ease),visibility 0s}
+  .lp-statement .lp-why.s1 .lp-why-p.coach.on .lp-why-body{clip-path:inset(0 100% 0 0)}}
 /* ---------- Why APEX sliding panels: three colour panels, one open; the open one widens on a slow ease while the others fold
    to slim strips, its picture glides from centred to the right, and its title rises line by line ---------- */
 .lp-why{--why-ease:cubic-bezier(.65,0,.3,1);--why-dur:.62s;--why-h:clamp(520px,50vw,700px);--strip:clamp(84px,11vw,168px);
@@ -175,6 +189,43 @@
   .lp-why-facts{position:static;gap:22px;flex-wrap:wrap}
   .lp-why-p:not(.on) .lp-why-top{top:26px}
 }
+/* "Every feature": a black phone in front of the kettlebell. Seven real screens drop in one after another (a quarter
+   second apart) into a loose stack, hold, then stream down into the APEX mark and the screen rests dark before they come
+   back out. One 5.4 s cycle, started each time the panel opens. */
+.lp-fs{position:absolute;z-index:2;top:3%;left:0;right:0;margin-inline:auto;height:94%;aspect-ratio:9/19;border-radius:9% / 4.3%;padding:2.2%;
+  background:#0b0b0d;box-shadow:0 30px 60px -20px rgba(70,10,20,.55),0 0 0 1px rgba(255,255,255,.08) inset;opacity:0;
+  transform:translateY(14px) scale(.97);transition:opacity .5s var(--why-ease) .25s,transform .6s var(--why-ease) .25s}
+.lp-why-p.on .lp-fs{opacity:1;transform:none}
+.lp-fs-screen{position:relative;width:100%;height:100%;border-radius:7.5% / 3.6%;overflow:hidden;background:#050506}
+.lp-fs-card{position:absolute;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);width:calc(var(--w) * 1%);
+  --to-x:calc((50 - var(--x) - var(--w) / 2) * 1cqw);--to-y:calc((95.5 - var(--y)) * 1cqh - var(--w) * .5cqw);aspect-ratio:1;margin:0;border-radius:12%;overflow:hidden;
+  background:#111;box-shadow:0 8px 18px rgba(0,0,0,.45);transform:rotate(var(--r));opacity:0}
+.lp-fs-card img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+/* drawn app cards: a panel tone, the feature's icon and one big line, like a tile in the app */
+.lp-fs-ui{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;gap:6%;padding:11% 10%;color:#fff}
+.lp-fs-ui svg{width:8cqw;height:8cqw}
+.lp-fs-ui b{font:800 clamp(8px,5.2cqw,14px)/1.05 var(--h);letter-spacing:.01em}
+.lp-fs-ui.light{color:#111}
+.lp-fs-card figcaption{position:absolute;left:6%;bottom:6%;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.92);color:#111;
+  font:800 clamp(6.5px,3.4cqw,10px)/1.2 var(--h);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.lp-fs-mark{position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);display:grid;place-items:center;width:15%;aspect-ratio:1;
+  border-radius:28%;background:#fff;opacity:0}
+.lp-fs-mark svg{width:70%;height:70%}
+.lp-why-p.on .lp-fs-card{animation:fs-card 5.4s var(--why-ease) both;animation-delay:calc(.55s + var(--i) * .24s)}
+.lp-why-p.on .lp-fs-mark{animation:fs-mark 5.4s ease both .55s}
+/* each card: drop in from above, sit in the stack, then stretch and stream into the mark; the timeline is the same for
+   every card, offset by its delay, so they arrive and leave one after another */
+@keyframes fs-card{
+  0%{opacity:0;transform:translateY(-40%) rotate(calc(var(--r) * 3)) scale(.7);filter:blur(4px)}
+  7%{opacity:1;transform:rotate(var(--r));filter:none}
+  48%{opacity:1;transform:rotate(var(--r));filter:none}
+  58%{opacity:.9;transform:translate(calc(var(--to-x) * .7),calc(var(--to-y) * .6)) scale(.5,1.8);filter:blur(5px)}
+  64%{opacity:0;transform:translate(var(--to-x),var(--to-y)) scale(.08,.3);filter:blur(6px)}
+  100%{opacity:0;transform:translate(var(--to-x),var(--to-y)) scale(.08,.3)}}
+@keyframes fs-mark{0%,4%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%)}
+  62%{transform:translateX(-50%) scale(1)}70%{transform:translateX(-50%) scale(1.18)}78%,92%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0}}
+.lp-fs-screen{container-type:size}
+@media (prefers-reduced-motion:reduce){.lp-fs-card,.lp-fs-mark{animation:none!important;opacity:1!important}}
 @media (prefers-reduced-motion:reduce){.lp-why-p,.lp-why-media,.lp-why-body{transition:none!important;animation:none!important}}
 
 
@@ -426,3 +477,12 @@
 @media (prefers-reduced-motion:reduce){
   [data-reveal]{opacity:1;transform:none;transition:none}
 }
+/* the "Every feature" art is a phone, not a photo, so it keeps crisp edges instead of feathering into the panel */
+.lp-why-p.features .lp-why-media,.lp-statement .lp-why-p.features .lp-why-media{-webkit-mask-image:none;mask-image:none}
+/* on phones the open "Every feature" panel is a little taller so the phone sits clear above the words */
+@media (max-width:899px){.lp-why-p.features.on{flex-basis:790px}.lp-why-p.features .lp-fs{top:58px;height:330px}
+  .lp-why-p.features .lp-why-media{left:50%!important;transform:translateX(-50%)!important;width:100%}}
+/* first panel photo (seafront): on phones the photo is centred on the athlete and its foot fades into the violet */
+@media (max-width:899px){
+  .lp-why-p.coach .lp-why-media,.lp-why-p.coach.on .lp-why-media{left:50%;transform:translateX(-50%);
+    -webkit-mask-image:linear-gradient(180deg,#000 66%,transparent);mask-image:linear-gradient(180deg,#000 66%,transparent)}}
