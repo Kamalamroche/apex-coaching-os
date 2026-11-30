@@ -153,7 +153,7 @@ function WhyDeck() {
     const t = window.setTimeout(() => {
       if (first) setStep(2);
       else { const n = (on + 1) % WHY.length; setOn(n); setStep(n === 0 ? 1 : 2); }
-    }, first ? 1900 : on === 0 ? 2500 : WHY[on]?.id === "features" ? 5600 : 2100);
+    }, first ? 1900 : on === 0 ? 2500 : WHY[on]?.id === "features" ? 7400 : 2100);
     return () => window.clearTimeout(t);
   }, [seen, paused, still, on, step]);
   useEffect(() => {
