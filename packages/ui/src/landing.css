@@ -189,6 +189,42 @@
   .lp-why-facts{position:static;gap:22px;flex-wrap:wrap}
   .lp-why-p:not(.on) .lp-why-top{top:26px}
 }
+/* "Every feature": a black phone in front of the kettlebell. Seven real screens drop in one after another (a quarter
+   second apart) into a loose stack, hold, then stream down into the APEX mark and the screen rests dark before they come
+   back out. One 5.4 s cycle, started each time the panel opens. */
+.lp-fs{position:absolute;z-index:2;top:14%;right:24%;height:74%;aspect-ratio:9/19;border-radius:9% / 4.3%;padding:2.2%;
+  background:#0b0b0d;box-shadow:0 30px 60px -20px rgba(70,10,20,.55),0 0 0 1px rgba(255,255,255,.08) inset;opacity:0;
+  transform:translateY(14px) scale(.97);transition:opacity .5s var(--why-ease) .25s,transform .6s var(--why-ease) .25s}
+.lp-why-p.on .lp-fs{opacity:1;transform:none}
+.lp-fs-screen{position:relative;width:100%;height:100%;border-radius:7.5% / 3.6%;overflow:hidden;background:#050506}
+.lp-fs-card{position:absolute;left:calc(var(--x) * 1%);top:calc(var(--y) * 1%);width:calc(var(--w) * 1%);
+  --to-x:calc((50 - var(--x) - var(--w) / 2) * 1cqw);--to-y:calc((95.5 - var(--y)) * 1cqh - var(--w) * .5cqw);aspect-ratio:1;margin:0;border-radius:12%;overflow:hidden;
+  background:#111;box-shadow:0 8px 18px rgba(0,0,0,.45);transform:rotate(var(--r));opacity:0}
+.lp-fs-card img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+.lp-fs-card figcaption{position:absolute;left:6%;bottom:6%;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.92);color:#111;
+  font:800 clamp(6.5px,3.4cqw,10px)/1.2 var(--h);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.lp-fs-mark{position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);display:grid;place-items:center;width:15%;aspect-ratio:1;
+  border-radius:28%;background:#fff;opacity:0}
+.lp-fs-mark svg{width:70%;height:70%}
+.lp-why-p.on .lp-fs-card{animation:fs-card 5.4s var(--why-ease) both;animation-delay:calc(.55s + var(--i) * .24s)}
+.lp-why-p.on .lp-fs-mark{animation:fs-mark 5.4s ease both .55s}
+/* each card: drop in from above, sit in the stack, then stretch and stream into the mark; the timeline is the same for
+   every card, offset by its delay, so they arrive and leave one after another */
+@keyframes fs-card{
+  0%{opacity:0;transform:translateY(-40%) rotate(calc(var(--r) * 3)) scale(.7);filter:blur(4px)}
+  7%{opacity:1;transform:rotate(var(--r));filter:none}
+  48%{opacity:1;transform:rotate(var(--r));filter:none}
+  58%{opacity:.9;transform:translate(calc(var(--to-x) * .7),calc(var(--to-y) * .6)) scale(.5,1.8);filter:blur(5px)}
+  64%{opacity:0;transform:translate(var(--to-x),var(--to-y)) scale(.08,.3);filter:blur(6px)}
+  100%{opacity:0;transform:translate(var(--to-x),var(--to-y)) scale(.08,.3)}}
+@keyframes fs-mark{0%,4%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%)}
+  62%{transform:translateX(-50%) scale(1)}70%{transform:translateX(-50%) scale(1.18)}78%,92%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0}}
+.lp-fs-screen{container-type:size}
+@media (min-width:960px){.lp-statement .lp-fs{right:20%}
+  /* the kettlebell and its smoke float up and to the right of the phone, as if lifting out of the screen */
+  .lp-statement .lp-why:not(.s1) .lp-why-p.features.on .lp-why-media{transform:translateX(-100%) translate(2%,-16%) scale(.6)}}
+@media (max-width:899px){.lp-fs{top:64px;height:300px;right:22px}}
+@media (prefers-reduced-motion:reduce){.lp-fs-card,.lp-fs-mark{animation:none!important;opacity:1!important}}
 @media (prefers-reduced-motion:reduce){.lp-why-p,.lp-why-media,.lp-why-body{transition:none!important;animation:none!important}}
 
 

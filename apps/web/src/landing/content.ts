@@ -158,12 +158,26 @@ export const FAQ = [
 
 /* "Why APEX" sliding panels: three colour panels, one open at a time, each with a Higgsfield art piece that
    moves gently (a short silent loop). Facts are real: 654 exercises, free for 3 clients, coach approves. */
+/* "Every feature" panel: bright APEX pictures stack up on a phone one by one, are pulled into the APEX mark, then come
+   back out. Each card names one feature that is live in the app today. x, y and w are % of the phone screen. */
+export type FeatureCard = { src: string; label: string; x: number; y: number; w: number; r: number; pos?: string };
+export const FEATURE_CARDS: FeatureCard[] = [
+  { src: "/site/reel-lift.webp", label: "Programmes", x: 28, y: 1, w: 32, r: -3, pos: "50% 18%" },
+  { src: "/recipes/r-berry-shake-480.webp", label: "Nutrition", x: 46, y: 14, w: 30, r: 4 },
+  { src: "/site/reel-coach.webp", label: "Check-ins", x: 3, y: 27, w: 42, r: -4, pos: "50% 15%" },
+  { src: "/site/reel-box.webp", label: "Workouts", x: 36, y: 26, w: 46, r: 2, pos: "50% 25%" },
+  { src: "/site/reel-stretch.webp", label: "Habits", x: 5, y: 45, w: 40, r: 3, pos: "50% 25%" },
+  { src: "/site/reel-sprint.webp", label: "Cardio", x: 50, y: 44, w: 44, r: -3, pos: "50% 25%" },
+  { src: "/landing/train-anywhere-900.webp", label: "Progress", x: 14, y: 61, w: 46, r: 1 },
+  { src: "/landing/online-coaching-900.webp", label: "Messages", x: 56, y: 64, w: 36, r: -2 },
+];
+
 export type WhyPanel = { id: string; title: [string, string]; body: string; facts: [string, string][]; side: string; still: string; film: string; alt: string };
 export const WHY: WhyPanel[] = [
   { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
     facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
     still: "/site/why-coach.webp", film: "/site/why-coach.mp4", alt: "A blonde athlete in an APEX sports bra, cap and arm sleeves walking along a seafront promenade under a soft cloudy sky" },
-  { id: "features", title: ["Every", "feature"], body: "Programmes, check-ins, nutrition and payments on every plan. Nothing is locked behind a tier.",
+  { id: "features", title: ["Every", "feature"], body: "Programmes, workouts, check-ins, nutrition, habits, cardio, progress and messages, all in one app and on every plan. Nothing is locked behind a tier.",
     facts: [["Covers", "Plans to payments"], ["Start", "Free for 3 clients"], ["Clients", "App included"]], side: "Every feature",
     still: "/site/why-features.webp", film: "/site/why-features.mp4", alt: "A faceted rose-gold kettlebell floating on rose coral, wrapped in soft smoke" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
