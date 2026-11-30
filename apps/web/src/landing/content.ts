@@ -195,7 +195,7 @@ export type WhyPanel = { id: string; title: [string, string]; body: string; fact
 export const WHY: WhyPanel[] = [
   { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
     facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
-    still: "/site/why-coach.webp", film: "/site/why-coach.mp4", alt: "A blonde athlete in an APEX sports bra, cap and arm sleeves walking along a seafront promenade under a soft cloudy sky" },
+    still: "/site/why-coach.webp", film: "", alt: "A blonde athlete in an APEX sports bra, cap and arm sleeves walking along a seafront promenade under a soft cloudy sky" },
   { id: "features", title: ["Every", "feature"], body: "From the plan to the payment: programmes, workouts, food and meal plans, check-ins, progress, messages and payments, all in one app and on every plan. Nothing is locked behind a tier.",
     facts: [["Covers", "Plans to payments"], ["Start", "Free for 3 clients"], ["Clients", "App included"]], side: "Every feature",
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
