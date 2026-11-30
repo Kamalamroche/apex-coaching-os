@@ -101,7 +101,7 @@ function Reel() {
     Timed like the reference: each slide takes about half a second. The first panel opens in two beats: it opens with
     its picture over the title, holds, then the picture glides right to show the words. The others open in one beat.
     A click or tap opens a panel; tapping the open first panel plays its second beat. The open panel's film plays. */
-/** "Every feature": a phone over the kettlebell where real APEX screens drop in one by one into a loose stack, then are
+/** "Every feature": a phone (in place of a picture, moving like the other panels' art) where real APEX screens drop in one by one into a loose stack, then are
     pulled down into the APEX mark at the foot of the screen and come back out. Pure CSS keyframes, so it restarts each
     time the panel opens and stays a still stack for reduced motion. */
 function FeatureStack() {
@@ -110,7 +110,9 @@ function FeatureStack() {
       <div className="lp-fs-screen">
         {FEATURE_CARDS.map((c, i) => (
           <figure key={c.label} className="lp-fs-card" style={{ "--i": i, "--x": c.x, "--y": c.y, "--w": c.w, "--r": `${c.r}deg` } as CSSProperties}>
-            <img src={c.src} alt="" loading="lazy" style={c.pos ? { objectPosition: c.pos } : undefined} />
+            {c.src ? <img src={c.src} alt="" loading="lazy" style={c.pos ? { objectPosition: c.pos } : undefined} />
+              : <span className={`lp-fs-ui${c.tone === "#fff" ? " light" : ""}`} style={{ background: c.tone }}>
+                  {c.icon && (() => { const I = Icons[c.icon]; return <I width={16} height={16} />; })()}<b>{c.big}</b></span>}
             <figcaption>{c.label}</figcaption>
           </figure>
         ))}
@@ -160,10 +162,9 @@ function WhyDeck() {
       {WHY.map((w, k) => (
         <article key={w.id} className={`lp-why-p ${w.id} ${k === on ? "on" : k === off ? "off" : ""}`} aria-label={`${w.title.join(" ")}`}>
           <div className="lp-why-media" aria-hidden="true">
-            <img src={w.still} width={1200} height={1200} alt="" loading="lazy" />
-            {!still && <video ref={(v) => { films.current[k] = v; }} src={w.film} muted loop playsInline preload={seen ? "auto" : "none"} />}
+            {w.id === "features" ? <FeatureStack /> : <img src={w.still} width={1200} height={1200} alt="" loading="lazy" />}
+            {!still && w.film && <video ref={(v) => { films.current[k] = v; }} src={w.film} muted loop playsInline preload={seen ? "auto" : "none"} />}
           </div>
-          {w.id === "features" && <FeatureStack />}
           <button type="button" className="lp-why-open" onClick={() => open(k)} aria-expanded={k === on} aria-label={`Open ${w.side}`}>
             <span className="lp-why-dot"><Icons.play width={13} height={13} /></span>
           </button>
