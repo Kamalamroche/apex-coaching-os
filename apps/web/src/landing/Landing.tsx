@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, HERO_POSTER, HERO_STILL, HERO_STILL_SMALL, HERO_VIDEO, HERO_VIDEO_SMALL, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { BANNER, CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
 import { DECK, NextPoster, PosterDeck, ShapePoster } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
@@ -275,6 +275,67 @@ function PyramidVideo({ className, src, small, poster, still: stillSrc, stillSma
   );
 }
 
+/** Banner v3: the grey studio film with live words. The film scrolls DOWN from scene to scene; the number, title
+    and words follow it, read from the video clock so they never drift. Reduced motion: the first scene, still. */
+function StudioBanner() {
+  const vid = useRef<HTMLVideoElement>(null);
+  const [still] = useState(() => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [at, setAt] = useState(0);
+  const S = BANNER.scenes;
+  useEffect(() => {
+    const v = vid.current;
+    if (!v || still) return;
+    let raf = 0;
+    const tick = () => {
+      const t = v.currentTime % BANNER.length;
+      let i = 0;
+      /* each scene's words leave .5 s before the next scene settles, and arrive as it lands */
+      for (let k = 0; k < S.length; k++) if (t >= S[k]!.at - 0.15) i = k;
+      const next = S[(i + 1) % S.length]!.at || BANNER.length;
+      setAt(t > next - 1.6 ? -1 - i : i);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const io = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([e]) => { if (e?.isIntersecting) void v.play().catch(() => {}); else v.pause(); })
+      : null;
+    io?.observe(v);
+    return () => { cancelAnimationFrame(raf); io?.disconnect(); };
+  }, [still, S]);
+  const cur = at < 0 ? -1 - at : at;
+  return (
+    <section className="lp-hero lp-studio" id="top">
+      <div className="lp-studio-media">
+        {still ? <img src={BANNER.poster} alt="" aria-hidden="true" />
+          : <video ref={vid} poster={BANNER.poster} autoPlay muted loop playsInline preload="auto" aria-hidden="true">
+              <source src={BANNER.small} type="video/mp4" media="(max-width: 760px)" />
+              <source src={BANNER.video} type="video/mp4" />
+            </video>}
+      </div>
+      <h1 className="lp-sr">Coaching software for trainers who design the training</h1>
+      <div className="lp-wrap lp-studio-stage">
+        {S.map((s, i) => (
+          <div key={s.n} className={`lp-studio-copy ${s.side} ${i === cur ? (at < 0 ? "out" : "on") : ""}`} aria-hidden={i !== cur}>
+            <span className="lp-studio-n">{s.n}</span>
+            <h2 className="lp-studio-t">{s.title}</h2>
+            <p>{s.body}</p>
+          </div>
+        ))}
+      </div>
+      <div className="lp-wrap lp-studio-foot">
+        <ul className="lp-studio-pts" key={cur}>
+          {S[cur]!.points.map((p, k) => <li key={p} style={{ animationDelay: `${0.12 + k * 0.07}s` }}><i>0{k + 1}</i>{p}</li>)}
+        </ul>
+        <div className="lp-ctas">
+          <a className="lp-link" href="/coach/?demo">Try the demo</a>
+          <Cta href="/coach/">Start free</Cta>
+        </div>
+      </div>
+      <ol className="lp-studio-dots" aria-hidden="true">{S.map((s, i) => <li key={s.n} className={i === cur ? "on" : ""} />)}</ol>
+    </section>
+  );
+}
+
 /** Fade sections in once as they scroll into view. Off for reduced motion (handled in CSS). */
 function useReveal() {
   useEffect(() => {
@@ -328,7 +389,7 @@ export function Landing() {
 
   return (
     <div className="lp">
-      <header className={`lp-top ${scrolled || menu ? "solid" : ""}`}>
+      <header className={`lp-top ${scrolled || menu ? "solid" : "on-studio"}`}>
         <div className="lp-wrap lp-bar">
           <a href="/" className="lp-logo" aria-label="APEX home"><ApexLogo height={26} /></a>
           <nav className="lp-nav" aria-label="Sections">
@@ -352,19 +413,7 @@ export function Landing() {
 
       <main>
         {/* ---------- banner ---------- */}
-        <section className="lp-hero" id="top">
-          <PyramidVideo className="lp-media" src={HERO_VIDEO} small={HERO_VIDEO_SMALL} poster={HERO_POSTER} still={HERO_STILL} stillSmall={HERO_STILL_SMALL} />
-          <div className="lp-wrap lp-hero-grid">
-            <h1 className="lp-h1"><b>Coaching software</b> for trainers who design the training.</h1>
-            <div className="lp-hero-side">
-              <p>Write the programmes, see who needs you each morning, and give every client an app that opens on today's session. Free for your first 3 clients.</p>
-              <div className="lp-ctas">
-                <Cta href="/coach/">Start free</Cta>
-                <a className="lp-link" href="/coach/?demo">Try the demo</a>
-              </div>
-            </div>
-          </div>
-        </section>
+        <StudioBanner />
 
         {/* ---------- statement ---------- */}
         <section className="lp-sec" id="about">
