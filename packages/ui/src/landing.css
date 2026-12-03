@@ -6,7 +6,7 @@
   --h:"Archivo",system-ui,sans-serif;
   --maxw:1200px; --rad:18px;
   min-height:100vh;overflow-x:clip;background:var(--site-paper);color:var(--site-ink);
-  font:400 16px/1.6 var(--f);-webkit-font-smoothing:antialiased;color-scheme:dark;
+  font:400 16px/1.6 var(--f);-webkit-font-smoothing:antialiased;color-scheme:light;
 }
 .lp a{color:inherit}
 /* resets at zero specificity, so every component rule below wins */
@@ -537,6 +537,9 @@
 .lp-end::after{background:linear-gradient(180deg,var(--site-paper) 0%,rgba(5,4,4,0) 26%,rgba(5,4,4,.2) 60%,rgba(5,4,4,.85) 100%)}
 .lp-end-copy{display:grid;justify-items:center;text-align:center;gap:28px}
 .lp-end .lp-h2{max-width:14em;text-shadow:0 2px 30px rgba(0,0,0,.5)}
+/* light site (3 Dec 2026): the closing film stays dark, so its words and tiles switch to the night inks */
+.lp-end{color:var(--site-on-night);--site-ink:var(--site-on-night);--site-ink2:var(--site-on-night2)}
+.lp-end .lp-cta-tile{background:var(--site-on-night);color:var(--site-night)}
 
 /* ---------- footer ---------- */
 .lp-foot{background:var(--site-paper);border-top:1px solid var(--site-line);padding:64px 0 calc(28px + env(safe-area-inset-bottom,0px))}

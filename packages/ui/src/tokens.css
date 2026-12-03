@@ -58,14 +58,15 @@
   --card-shadow:0 1px 2px rgba(30,24,16,.05),0 14px 30px -22px rgba(30,24,16,.35);
   color-scheme:light}
 
-/* Website (Ember): the public marketing site at /. Black pages, deep maroon cards, one red-orange accent,
-   a red particle pyramid video in the banner. Always dark, in both themes. Kamal's reference, 26 Nov 2026.
-   (Replaced the Midnight blue look the same day.) */
+/* Website: the public marketing site at /. Light since 3 Dec 2026 (Kamal: "put the website to the white mode"):
+   warm off-white pages, white cards, near-black ink, one red-orange accent, a grey 3D studio banner.
+   Same in both themes. --site-night stays dark for the sections built on dark films (closing pyramid video).
+   (Was Ember black/maroon 26 Nov to 3 Dec; Midnight blue before that.) */
 :root{
   --site-night:#050404; --site-on-night:#F6F2F0; --site-on-night2:rgba(246,242,240,.66);
-  --site-paper:#080606; --site-paper2:#0E0A0A; --site-card:#1C1314; --site-card2:#261A1B; --site-panel:#2E1C1D;
-  --site-ink:#F6F2F0; --site-ink2:#B5A9A7; --site-ink3:#7E7371;
-  --site-line:#241A1A; --site-line2:#36282A;
+  --site-paper:#F4F3F0; --site-paper2:#ECEAE6; --site-card:#FFFFFF; --site-card2:#F7F6F3; --site-panel:#E4E2DE;
+  --site-ink:#1F1D1B; --site-ink2:#5E5A55; --site-ink3:#8C8780;
+  --site-line:#E2DFDA; --site-line2:#D2CEC8;
   --site-accent:#EE3F1E; --site-accent-ink:#FFFFFF; --site-accent-soft:rgba(238,63,30,.14);
   /* Why APEX deck panels: sampled from Kamal's reference video (27 Nov 2026), he asked for exactly these */
   --site-why-violet:#8C80F8; --site-why-violet2:#9670F2; --site-why-rose:#EE9AA0; --site-why-rose2:#E2707F; --site-why-black:#0E0D10;
