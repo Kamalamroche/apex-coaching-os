@@ -153,7 +153,8 @@ function WhyDeck() {
     const t = window.setTimeout(() => {
       if (first) setStep(2);
       else { const n = (on + 1) % WHY.length; setOn(n); setStep(n === 0 ? 1 : 2); }
-    }, first ? 1900 : on === 0 ? 2500 : WHY[on]?.id === "features" ? 8100 : 2100);
+    /* the phone film runs about 8 s: the first panel's two beats share that time (1.9 s over the title, then the rest) */
+    }, WHY[on]?.id === "features" ? (first ? 1900 : on === 0 ? 6200 : 8100) : first ? 1900 : on === 0 ? 2500 : 2100);
     return () => window.clearTimeout(t);
   }, [seen, paused, still, on, step]);
   useEffect(() => {
