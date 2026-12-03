@@ -21,6 +21,27 @@ import type { IconName } from "@apex/ui";
    the cut back to the boxer. Original Higgsfield footage (Kling 4.0 and
    Cinema Studio 3.0, 1080p), 15 s seamless loop, shipped
    with the site. */
+/* Banner v3 (3 Dec 2026): Kamal's grey 3D studio from his reference (IMG_7834, a ball rolling down through
+   sculptures while the camera scrolls DOWN from one scene to the next). Four scenes, each one reason to pick APEX.
+   One clear glass tube carries the ball all the way down: a PDF plan curling into the tube (Import), a round glass
+   helix onto an electronic clock whose red digits tick past 07:30 (Save time), gated glass paths where only the
+   coach's gate opens (You decide), four tidy tubes meeting on the APEX pyramid (All in one). Original Higgsfield
+   pictures (gpt_image_2_6) and moves (Kling 4.0, 1080p), 30 s loop; the clock digits are drawn on in post, tracked
+   to the display. The words are live text that change with the film (`at` = second in the loop when the scene settles). */
+export type BannerScene = { n: string; title: string; body: string; points: string[]; side: "l" | "r"; at: number };
+export const BANNER = {
+  video: "/site/banner-v3.mp4",
+  small: "/site/banner-v3-phone.mp4",
+  poster: "/site/banner-v3-poster.webp",
+  scenes: [
+    { n: "01", title: "Import", body: "Drop in your PDF or spreadsheet programmes. APEX reads them, and your clients move across in minutes.", points: ["PDF", "Spreadsheets", "Other apps"], side: "l", at: 0 },
+    { n: "02", title: "Save time", body: "Templates, a drag-and-drop builder and a 07:30 Morning Brief that shows who needs you today.", points: ["Templates", "Builder", "Morning Brief"], side: "r", at: 7.58 },
+    { n: "03", title: "You decide", body: "Smart suggestions, never surprises. Nothing reaches a client until you approve it.", points: ["Your plans", "Your rules", "Your clients"], side: "l", at: 15.17 },
+    { n: "04", title: "All in one", body: "Programmes, food, check-ins, messages and payments in one app. Free for your first 3 clients.", points: ["Train", "Eat", "Get paid"], side: "r", at: 22.75 },
+  ] as BannerScene[],
+  /* loop length in seconds */
+  length: 30.33,
+};
 export const HERO_VIDEO = "/site/banner-v11.mp4";
 /* 720p cut for phones. */
 export const HERO_VIDEO_SMALL = "/site/banner-v11-phone.mp4";

@@ -69,4 +69,6 @@
   --site-accent:#EE3F1E; --site-accent-ink:#FFFFFF; --site-accent-soft:rgba(238,63,30,.14);
   /* Why APEX deck panels: sampled from Kamal's reference video (27 Nov 2026), he asked for exactly these */
   --site-why-violet:#8C80F8; --site-why-violet2:#9670F2; --site-why-rose:#EE9AA0; --site-why-rose2:#E2707F; --site-why-black:#0E0D10;
+  /* Banner v3 studio (3 Dec 2026, Kamal's grey pick): warm light grey 3D studio, dark ink, the same accent for ball and bar */
+  --site-studio:#D9D8D5; --site-studio-ink:#1F1D1B; --site-studio-ink2:#5E5A55; --site-studio-line:rgba(31,29,27,.14);
 }
