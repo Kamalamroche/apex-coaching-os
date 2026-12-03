@@ -194,7 +194,7 @@ export const FAQ = [
   { q: "Who is behind APEX?", a: "APEX is built by a working personal trainer at HELIX, for coaches who would rather spend their time coaching than on admin." },
 ];
 
-/* "Why APEX" sliding panels: three colour panels, one open at a time, each with a Higgsfield art piece that
+/* "Why APEX" sliding panels (order since 3 Dec 2026: the phone film first, then the boxer photo, then You decide): three colour panels, one open at a time, each with a Higgsfield art piece that
    moves gently (a short silent loop). Facts are real: 654 exercises, free for 3 clients, coach approves. */
 /* "Every feature" panel: bright APEX pictures stack up on a phone one by one, are pulled into the APEX mark, then come
    back out. Each card names one feature that is live in the app today. x, y and w are % of the phone screen. */
@@ -214,12 +214,12 @@ export const FEATURE_CARDS: FeatureCard[] = [
 
 export type WhyPanel = { id: string; title: [string, string]; body: string; facts: [string, string][]; side: string; still: string; film: string; alt: string };
 export const WHY: WhyPanel[] = [
-  { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
-    facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
-    still: "/site/why-coach.webp", film: "", alt: "A blonde athlete in an APEX sports bra, cap and arm sleeves walking along a seafront promenade under a soft cloudy sky" },
   { id: "features", title: ["Every", "feature"], body: "From the plan to the payment: programmes, workouts, food and meal plans, check-ins, progress, messages and payments, all in one app and on every plan. Nothing is locked behind a tier.",
     facts: [["Covers", "Plans to payments"], ["Start", "Free for 3 clients"], ["Clients", "App included"]], side: "Every feature",
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
+  { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
+    facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
+    still: "/site/why-boxer.webp", film: "", alt: "A smiling blonde boxer in an APEX top, fluorescent shorts and white APEX gloves in front of a sunlit concrete wall" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
     facts: [["Control", "Coach approves"], ["AI", "Suggestions only"], ["Clients", "Train with you"]], side: "You decide",
     still: "/site/why-decide.webp", film: "/site/why-decide.mp4", alt: "An athlete setting up a barbell deadlift in front of a large bright orange 01" },
