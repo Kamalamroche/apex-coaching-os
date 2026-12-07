@@ -381,6 +381,14 @@ function PriceShop() {
   const p = PLANS[pick] ?? (PLANS[0] as (typeof PLANS)[number]);
   const free = p.price === "£0";
   return (
+    <div className="lp-shop-wrap">
+    <div className="lp-shop-tabs" role="tablist" aria-label="Plans">
+      {PLANS.map((q, i) => (
+        <button key={q.name} type="button" role="tab" aria-selected={i === pick} className={i === pick ? "on" : ""} onClick={() => setPick(i)}>
+          {q.name}<small>{q.price === "£0" ? "Free" : `${q.price}/mo`}</small>
+        </button>
+      ))}
+    </div>
     <div className="lp-shop">
       <div className="lp-shop-card" aria-hidden="true">
         <div className="lp-shop-top">
@@ -388,8 +396,9 @@ function PriceShop() {
           <p>Programmes, clients, food, check-ins and payments. Every feature on every plan.</p>
           <span key={p.tag}>{p.tag}</span>
         </div>
-        <h3 className="lp-shop-name" key={p.name}><span>{p.name} plan</span><span>{p.clients.replace("Up to ", "")}</span></h3>
-        <ul className="lp-shop-grid" key={p.name}>
+        <ol className="lp-shop-dots">{PLANS.map((q, i) => <li key={q.name} className={i === pick ? "on" : ""}>{String(i + 1).padStart(2, "0")} {q.name}</li>)}</ol>
+        <h3 className="lp-shop-name" key={`n-${p.name}`}><span>{p.name} plan</span><span>{p.clients.replace("Up to ", "")}</span></h3>
+        <ul className="lp-shop-grid" key={`g-${p.name}`}>
           {Array.from({ length: 50 }, (_, i) => (
             <li key={i} className={i < p.lit ? "on" : ""} style={{ "--x": i % 5, "--y": Math.floor(i / 5), "--d": `${(i % 5) * 18 + Math.floor(i / 5) * 26}ms` } as CSSProperties} />
           ))}
@@ -398,13 +407,16 @@ function PriceShop() {
       <div className="lp-shop-buy">
         <h2 className="lp-shop-title">APEX {p.name} plan ({p.clients.toLowerCase()})</h2>
         <p className="lp-shop-price"><b>{p.price}.00</b> <small>a month</small></p>
-        <label className="lp-shop-pick">
-          <span className="sr-only">Plan</span>
-          <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>
-            {PLANS.map((q, i) => <option key={q.name} value={i}>{q.name}: {q.clients.toLowerCase()}, {q.price}</option>)}
-          </select>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-        </label>
+        <div className="lp-shop-plans" role="radiogroup" aria-label="Plans">
+          {PLANS.map((q, i) => (
+            <button key={q.name} type="button" role="radio" aria-checked={i === pick} className={i === pick ? "on" : ""} onClick={() => setPick(i)}>
+              <i aria-hidden="true" />
+              <span><b>{q.name}</b><small>{q.clients}</small></span>
+              <em>{q.price}<small>/mo</small></em>
+              {q.featured && <u>Most popular</u>}
+            </button>
+          ))}
+        </div>
         <a className="lp-shop-go" href="/coach/">{free ? "Start free" : `Choose ${p.name}`}</a>
         <div className="lp-shop-note">
           <b>Free to start. Every feature on every plan.</b>
@@ -443,6 +455,7 @@ function PriceShop() {
           ))}
         </ul>
       </div>
+    </div>
     </div>
   );
 }

@@ -680,9 +680,6 @@
 .lp-shop-price{display:flex;align-items:baseline;gap:8px;margin-top:-8px}
 .lp-shop-price b{font:600 22px/1 var(--f);color:var(--site-ink)}
 .lp-shop-price small{font-size:14px;color:var(--site-ink3)}
-.lp-shop-pick{position:relative;display:block}
-.lp-shop-pick select{appearance:none;-webkit-appearance:none;width:100%;height:54px;padding:0 48px 0 24px;border-radius:999px;border:1px solid var(--site-line2);background:var(--site-card);color:var(--site-ink2);font:400 16px/1 var(--f);cursor:pointer}
-.lp-shop-pick svg{position:absolute;right:22px;top:50%;translate:0 -50%;pointer-events:none;color:var(--site-ink3)}
 .lp a.lp-shop-go,.lp-shop-go{display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:var(--site-why-black);color:var(--site-on-night);font:600 17px/1 var(--f);text-decoration:none;transition:background .2s}
 .lp a.lp-shop-go:hover,.lp-shop-go:hover{background:var(--site-accent)}
 .lp-shop-note{margin-top:14px;font-size:16px;line-height:1.6;color:var(--site-ink3)}
@@ -717,3 +714,28 @@
 @media (prefers-reduced-motion:reduce){.lp-shop-name span,.lp-shop-top span{animation:none}.lp-shop-grid li{transition:none}}
 @media (prefers-reduced-motion:reduce){.lp-shop-grid{animation:none}}
 .lp-shop-block .lp-shop-h{margin:0}
+
+/* all four plans on show (Kamal, 7 Dec 20:08): a dark tab bar like the reference's menu, plan rows in the buying column, numbered plan list on the card */
+.lp-shop-wrap{display:grid;gap:22px}
+.lp-shop-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--site-why-black);border-radius:6px;padding:6px;gap:4px}
+.lp-shop-tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border:0;border-radius:4px;background:transparent;color:var(--site-on-night2);font:600 clamp(14px,1.3vw,18px)/1 var(--f);cursor:pointer;transition:background .25s,color .25s}
+.lp-shop-tabs button small{font:500 12px/1 var(--f);opacity:.75}
+.lp-shop-tabs button:hover{color:var(--site-on-night)}
+.lp-shop-tabs button.on{background:var(--site-on-night);color:var(--site-why-black)}
+.lp-shop-plans{display:grid;gap:8px}
+.lp-shop-plans button{position:relative;display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:14px;padding:14px 20px;border-radius:16px;border:1px solid var(--site-line2);background:var(--site-card);text-align:left;cursor:pointer;font:inherit;color:var(--site-ink);transition:border-color .2s,box-shadow .2s}
+.lp-shop-plans button:hover{border-color:var(--site-ink3)}
+.lp-shop-plans button.on{border-color:var(--site-why-black);box-shadow:0 0 0 1px var(--site-why-black)}
+.lp-shop-plans i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--site-line2);display:grid;place-items:center}
+.lp-shop-plans .on i{border-color:var(--site-why-black)}
+.lp-shop-plans .on i::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--site-why-black)}
+.lp-shop-plans span{display:grid;gap:2px}
+.lp-shop-plans b{font-weight:600;font-size:16px}
+.lp-shop-plans span small{font-size:13.5px;color:var(--site-ink3)}
+.lp-shop-plans em{font-style:normal;font:600 18px/1 var(--f)}
+.lp-shop-plans em small{font-size:12.5px;font-weight:400;color:var(--site-ink3);margin-left:2px}
+.lp-shop-plans u{position:absolute;top:-9px;right:18px;text-decoration:none;font:600 11px/1 var(--f);padding:4px 8px;border-radius:999px;background:var(--site-accent);color:var(--site-accent-ink)}
+.lp-shop-dots{position:absolute;left:clamp(18px,2.4vw,30px);top:calc(58% - 84px);display:grid;gap:4px;font:700 clamp(9px,.85vw,11.5px)/1.2 var(--h);text-transform:uppercase;letter-spacing:.04em;z-index:1}
+.lp-shop-dots li{color:rgba(246,242,240,.32);transition:color .3s}
+.lp-shop-dots li.on{color:var(--site-on-night)}
+@media (max-width:599px){.lp-shop-tabs button{padding:11px 4px;font-size:13px}.lp-shop-dots{display:none}}
