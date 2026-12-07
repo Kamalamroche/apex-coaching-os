@@ -740,8 +740,8 @@
 .lp-shop-dots li.on{color:var(--site-on-night)}
 @media (max-width:599px){.lp-shop-tabs button{padding:11px 4px;font-size:13px}.lp-shop-dots{display:none}}
 
-/* 3D icon tiles (Kamal's icon-set picture, 7 Dec 2026) */
-.lp-tile3d{display:block;flex:none;border-radius:23.5%;filter:drop-shadow(0 6px 10px rgba(60,50,40,.16)) drop-shadow(0 1px 2px rgba(60,50,40,.12))}
-.lp-index .lp-tile3d,.lp-grid4 .lp-tile3d{margin-bottom:6px}
-.lp-shop-inside li{grid-template-columns:34px 1fr;gap:14px;align-items:center}
-.lp-shop-h{gap:12px}
+/* Client-point icon tiles: dark ink square, white line icon, quiet shadow (7 Dec 2026) */
+.lp-itile{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;margin-bottom:8px;
+  background:var(--site-ink);color:var(--site-card);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(31,29,27,.18),0 8px 18px -8px rgba(31,29,27,.35)}
+.lp-grid4 .lp-itile svg{color:var(--site-card)}
