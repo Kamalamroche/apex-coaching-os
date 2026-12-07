@@ -777,3 +777,24 @@
 /* Photos for "Up and running" and "Good to know" (match the deck's rounded frames) */
 .lp-photo{margin:0;width:100%;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:var(--site-card);box-shadow:0 18px 40px -24px rgba(0,0,0,.35)}
 .lp-photo img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* ---------- Why APEX, 7 Dec 2026 (late): one family of colours and one picture size ----------
+   Panel 01 drops the rose for a warm graphite that sits with the stone of 02 and the black of 03 and the page's own ink.
+   Every picture now fills the panel's full height in the same 3:4 frame at the right edge, with no shrinking or
+   bobbing between steps, so the swap from panel to panel only slides sideways. */
+.lp-why-p.features{background:linear-gradient(180deg,var(--site-why-ash2) 0%,var(--site-why-ash) 100%)}
+.lp-why-p.features .lp-fs{box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.18),inset 0 0 0 4px #0a0a0b,0 40px 70px -28px rgba(0,0,0,.6),0 18px 30px -18px rgba(0,0,0,.5)}
+@media (min-width:960px){
+  .lp-statement .lp-why-p .lp-why-media,
+  .lp-statement .lp-why-p.coach .lp-why-media,
+  .lp-statement .lp-why-p.decide .lp-why-media{top:0;bottom:auto;height:100%;aspect-ratio:3/4;transform-origin:50% 50%}
+  .lp-statement .lp-why.s1 .lp-why-p.on:first-child .lp-why-media{left:50%;transform:translateX(-50%)}
+  .lp-statement .lp-why:not(.s1) .lp-why-p.on .lp-why-media,
+  .lp-statement .lp-why.s1 .lp-why-p.on:not(:first-child) .lp-why-media,
+  .lp-statement .lp-why:not(.s1) .lp-why-p.coach.on .lp-why-media{left:100%;transform:translateX(-100%)}
+  /* the before/after photo is wider so it blends into its stone panel with no visible edge; same full height as the others */
+  .lp-statement .lp-why-p.coach .lp-why-media{aspect-ratio:15/16}
+  .lp-statement .lp-why-p.coach .lp-why-media img{object-position:100% 50%}
+  /* the phone sits in the same full-height frame, with room above the facts line */
+  .lp-statement .lp-why-p.features .lp-fs{top:7%;height:78%}
+}
