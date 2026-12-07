@@ -757,3 +757,19 @@
 /* Why APEX 02 (Kamal, 7 Dec 2026): the panel takes the picture's own studio grey, so no colour fade over the picture */
 .lp-why-p.coach .lp-why-media,.lp-statement .lp-why-p.coach .lp-why-media{-webkit-mask-image:none;mask-image:none}
 @media (max-width:899px){.lp-why-p.coach .lp-why-media,.lp-statement .lp-why-p.coach .lp-why-media{-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);mask-image:linear-gradient(180deg,#000 78%,transparent)}}
+
+/* "One place for the whole job" (Kamal, 7 Dec 2026): white stage instead of black, the same size as the Why APEX deck
+   (art 2fr beside the words 1fr, 48px apart, same height), and the pictures inside the cards drift slowly so they move */
+.pdk{background:var(--site-card);border:1px solid var(--site-line)}
+.pdk-card .ps{box-shadow:0 18px 40px -12px rgba(31,29,27,.28),0 2px 6px rgba(31,29,27,.10)}
+@media (min-width:960px){
+  .lp-chapter.lp-cdeck{grid-template-columns:2fr 1fr;gap:48px}
+  .lp-cdeck .pdk{aspect-ratio:auto;height:clamp(540px,44vw,640px)}
+  .lp-cdeck .pdk-card.next{--x:34%;--s:.8}.lp-cdeck .pdk-card.prev{--x:-34%;--s:.8}
+  }
+.pdk-card .ps img{animation:pdk-drift 9s ease-in-out infinite alternate;transform-origin:50% 40%}
+.pdk-card .ps .tr-shot{animation:none}
+.pdk-card.mid .ps{animation:pdk-float 6s ease-in-out infinite alternate}
+@keyframes pdk-drift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.07) translate3d(-1.2%,-1%,0)}}
+@keyframes pdk-float{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.pdk-card .ps img,.pdk-card.mid .ps{animation:none}}
