@@ -126,7 +126,7 @@
 .lp-why-p{position:relative;overflow:hidden;flex:0 0 76px;transition:flex-basis var(--why-dur) var(--why-ease),flex-grow var(--why-dur) var(--why-ease);container-type:size;contain:paint}
 .lp-why-p.on{flex:1 1 520px}
 @media (min-width:900px){.lp-why-p{flex:0 0 var(--strip)}.lp-why-p.on{flex:1 1 0}}
-.lp-why-p.coach{background:linear-gradient(180deg,var(--site-why-violet),var(--site-why-violet2))}
+.lp-why-p.coach{background:linear-gradient(180deg,var(--site-why-stone) 0%,var(--site-why-stone2) 25%,var(--site-why-stone2) 75%,var(--site-why-stone) 100%)}
 /* panel colours come from the reference video; the art backdrops are recoloured to the same gradients */
 .lp-why-p.features{background:linear-gradient(180deg,var(--site-why-rose),var(--site-why-rose2))}
 .lp-why-p.decide{background:var(--site-why-black)}
@@ -754,3 +754,6 @@
 @media (min-width:900px){
   .lp-statement .lp-why-p.coach .lp-why-media{aspect-ratio:15/16}
   .lp-statement .lp-why-p.coach .lp-why-media img{object-position:100% 50%}}
+/* Why APEX 02 (Kamal, 7 Dec 2026): the panel takes the picture's own studio grey, so no colour fade over the picture */
+.lp-why-p.coach .lp-why-media,.lp-statement .lp-why-p.coach .lp-why-media{-webkit-mask-image:none;mask-image:none}
+@media (max-width:899px){.lp-why-p.coach .lp-why-media,.lp-statement .lp-why-p.coach .lp-why-media{-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent);mask-image:linear-gradient(180deg,#000 78%,transparent)}}
