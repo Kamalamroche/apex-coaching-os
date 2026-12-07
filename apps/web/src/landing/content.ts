@@ -236,7 +236,7 @@ export const WHY: WhyPanel[] = [
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
   { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
     facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
-    still: "/site/why-boxer.webp", film: "", alt: "A smiling blonde boxer in an APEX top, fluorescent shorts and white APEX gloves in front of a sunlit concrete wall" },
+    still: "/site/why-pair.webp", film: "", alt: "Two men in side profile in a soft grey studio: one heavier with his head down, one lean standing tall" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
     facts: [["Control", "Coach approves"], ["AI", "Suggestions only"], ["Clients", "Train with you"]], side: "You decide",
     still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a walking lunge with two white kettlebells while a woman in coral behind him reaches down to hers, arm stretched back" },
