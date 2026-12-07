@@ -644,3 +644,13 @@
   .lp-studio-dots{top:calc(68px + env(safe-area-inset-top,0px) + 12px);transform:none}
 }
 @media (prefers-reduced-motion:reduce){.lp-studio-copy,.lp-studio-copy.out{transition:none}.lp-studio-pts li{animation:none;opacity:1}}
+
+/* ---------- Why APEX, 3 Dec 2026: the phone film is panel 01, the boxer photo panel 02 ----------
+   Titles use the site's own lettering (Archivo caps, like every other heading on the page) instead of the serif.
+   The boxer photo is portrait, so its frame is 9:16 and sits whole at the panel's right edge, feathered on its left. */
+.lp-why-h{font:800 clamp(40px,8.4cqh,96px)/.95 var(--h);letter-spacing:-.02em}
+.lp-why-top b{font:800 28px/1 var(--h);letter-spacing:-.01em}
+@media (min-width:960px){.lp-statement .lp-why-h{font-size:clamp(30px,5.8cqh,46px)}}
+.lp-why-p.coach .lp-why-media{aspect-ratio:9/16}
+@media (min-width:960px){.lp-statement .lp-why:not(.s1) .lp-why-p.coach.on .lp-why-media{left:100%;transform:translateX(-100%)}}
+@media (max-width:899px){.lp-why-p.coach .lp-why-media{aspect-ratio:auto;width:100%}.lp-why-p.coach .lp-why-media img{object-position:50% 12%}}
