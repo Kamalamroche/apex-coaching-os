@@ -376,6 +376,18 @@ const NAV = [
 /** Red call to action with the arrow tile, used across the page. */
 /* Pricing as a product page (Kamal's video IMG_7943, 7 Dec 2026): a dark card with a picture grid and the plan name,
    then the buying column. Picking a plan relights the grid (one tile per client, 50 max) and slides the name in. */
+/* 3D icon tiles (7 Dec 2026, from Kamal's icon-set picture IMG_8001): matte off-white clay tiles with one small
+   black object each, rendered once by Higgsfield (job 23d24e57) and cut out to /site/icons/ic-*.webp. Map from the
+   Lucide icon names used in content.ts to the tile pictures. */
+const TILE: Record<string, string> = {
+  build: "plan", plan: "plan", clients: "phone", phone: "phone", today: "calendar", calendar: "calendar", food: "food",
+  money: "pay", pay: "pay", train: "train", progress: "progress", chat: "chat", apex: "apex",
+};
+function Tile3D({ icon, size }: { icon: string; size: number }) {
+  const f = TILE[icon] ?? "apex";
+  return <img className="lp-tile3d" src={`/site/icons/ic-${f}.webp`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" />;
+}
+
 function PriceShop() {
   const [pick, setPick] = useState(() => Math.max(0, PLANS.findIndex((p) => p.featured)));
   const p = PLANS[pick] ?? (PLANS[0] as (typeof PLANS)[number]);
@@ -423,15 +435,15 @@ function PriceShop() {
           <p>{p.note} Plans only differ in how many active clients you coach.</p>
         </div>
         <div className="lp-shop-block">
-          <h4 className="lp-shop-h"><Icons.plates width={16} height={16} /> What's inside</h4>
+          <h4 className="lp-shop-h"><Tile3D icon="apex" size={34} /> What's inside</h4>
           <p>Everything a personal trainer needs to coach in person and online: programmes, clients, food, check-ins, messages and payments, in one calm app.</p>
         </div>
         <div className="lp-shop-block">
-          <h4 className="lp-shop-h"><Icons.clients width={16} height={16} /> Built by a working coach</h4>
+          <h4 className="lp-shop-h"><Tile3D icon="train" size={34} /> Built by a working coach</h4>
           <p>Designed around how trainers really write plans and run their week, so you spend your time coaching instead of on admin.</p>
         </div>
         <ul className="lp-shop-inside">
-          {SHOP_INSIDE.map((x) => <li key={x.title}><Icons.check width={13} height={13} /><span><b>{x.title}</b> – {x.body}</span></li>)}
+          {SHOP_INSIDE.map((x) => <li key={x.title}><Tile3D icon={x.icon} size={34} /><span><b>{x.title}</b> – {x.body}</span></li>)}
         </ul>
         <dl className="lp-shop-meta">
           <div><dt><Icons.clients width={15} height={15} /> Clients:</dt><dd>{p.clients}</dd></div>
@@ -534,10 +546,9 @@ export function Landing() {
           <div className="lp-wrap">
             <ul className="lp-index" data-reveal>
               {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
-                const I = Icons[t.icon];
                 return (
                   <li key={t.id}>
-                    <I width={20} height={20} aria-hidden="true" />
+                    <Tile3D icon={t.icon} size={64} />
                     <h3>{t.tab}</h3>
                     <p>{t.body}</p>
                   </li>
@@ -571,10 +582,9 @@ export function Landing() {
             </ul>
             <ul className="lp-grid4" data-reveal>
               {CLIENT_POINTS.map((p) => {
-                const I = Icons[p.icon];
                 return (
                   <li key={p.title}>
-                    <I width={20} height={20} aria-hidden="true" />
+                    <Tile3D icon={p.icon} size={64} />
                     <h3>{p.title}</h3>
                     <p>{p.body}</p>
                   </li>
