@@ -236,7 +236,7 @@ export const WHY: WhyPanel[] = [
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
   { id: "coach", title: ["Results", "you can prove"], body: "Every session, check-in, photo and measurement lands in one timeline, so you show clients the change you coached and give them a reason to keep training with you.",
     facts: [["Track", "Every session"], ["Prove", "Photos and PBs"], ["Keep", "Clients longer"]], side: "Results you can prove",
-    still: "/site/why-pair.webp", film: "", alt: "Two men in side profile in a soft grey studio: one heavier with his head down, one lean standing tall" },
+    still: "/site/why-pair.webp", film: "", alt: "The same man before and after in side profile: his heavier self faded behind, his lean self standing tall in side light" },
   { id: "decide", title: ["Coach", "more clients"], body: "Run one-to-ones, online plans, group classes and session packs from one app. Reuse your best weeks as templates and take on more clients without more admin, while nothing reaches a client until you approve it.",
     facts: [["Coach", "In person, online"], ["Sell", "Packs, classes"], ["Start", "Free, 3 clients"]], side: "Coach more clients",
     still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a walking lunge with two white kettlebells while a woman in coral behind him reaches down to hers, arm stretched back" },
