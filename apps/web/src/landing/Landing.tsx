@@ -454,12 +454,9 @@ function PriceShop() {
           </ul>
         </details>
         <ul className="lp-shop-media">
-          {SHOP_MEDIA.map((m, i) => (
+          {SHOP_MEDIA.map((m) => (
             <li key={m.src}>
-              {i === 0
-                ? <video src="/site/why-features-phone.mp4" poster={m.src} muted loop autoPlay playsInline preload="none" aria-label={m.alt} />
-                : <img src={m.src} alt={m.alt} loading="lazy" />}
-              {i === 0 && <span className="lp-shop-play" aria-hidden="true"><Icons.play width={16} height={16} /></span>}
+              <img src={m.src} alt={m.alt} loading="lazy" />
             </li>
           ))}
         </ul>

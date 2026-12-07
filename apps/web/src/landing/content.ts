@@ -197,9 +197,9 @@ export const SHOP_INSIDE: { icon: "plan" | "food" | "progress" | "chat" | "pay" 
   { icon: "phone", title: "Client app", body: "Included. Runs in the browser, no download." },
 ];
 export const SHOP_MEDIA = [
-  { src: "/site/why-features-phone.webp", alt: "The APEX logo at the centre of a phone" },
-  { src: "/site/why-duo.webp", alt: "Two athletes training with kettlebells" },
-  { src: "/site/why-boxer.webp", alt: "A smiling boxer in an APEX top" },
+  { src: "/site/shop-stretch.webp", alt: "A woman in a cream long-sleeve top in a deep side lunge stretch against a grey concrete wall" },
+  { src: "/site/shop-medball.webp", alt: "A man in a white long-sleeve top rotating with a black medicine ball by a bright gym window" },
+  { src: "/site/shop-yoga.webp", alt: "A woman seen from behind meditating on a wooden deck above misty mountains at sunrise" },
 ];
 
 export const FAQ = [
