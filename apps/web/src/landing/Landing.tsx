@@ -543,10 +543,9 @@ export function Landing() {
           <div className="lp-wrap">
             <ul className="lp-index" data-reveal>
               {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
-                const I = Icons[t.icon];
                 return (
                   <li key={t.id}>
-                    <I width={20} height={20} aria-hidden="true" />
+                    <IconTile icon={t.icon} />
                     <h3>{t.tab}</h3>
                     <p>{t.body}</p>
                   </li>
