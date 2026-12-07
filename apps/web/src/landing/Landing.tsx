@@ -611,7 +611,7 @@ export function Landing() {
         <section className="lp-sec" id="how">
           <div className="lp-wrap">
             <div className="lp-chapter flip">
-              <div data-reveal><figure className="lp-photo"><img src="/site/how-setup.webp" alt="A personal trainer sets up his client plans on a laptop by a plyo box while a client skips in the background" loading="lazy" /></figure></div>
+              <div data-reveal><figure className="lp-photo"><img src="/site/how-setup.webp" alt="A personal trainer in headphones sets up his client plans on a laptop in a sunlit gym" loading="lazy" /></figure></div>
               <div className="lp-chapter-copy" data-reveal>
                 <span className="lp-kick">Built at HELIX</span>
                 <h2 className="lp-h2">Up and running in an afternoon</h2>
