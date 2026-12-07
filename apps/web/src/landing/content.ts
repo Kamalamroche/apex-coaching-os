@@ -187,7 +187,7 @@ export const PLANS = [
 ];
 
 /* Pricing "shop" (7 Dec 2026, from Kamal's product-page video IMG_7943): a dark card on the left with a grid of APEX
-   pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles: bright athletes and sunlit food on colour, Higgsfield sheets c09b05f2 + 0196512f) and the plan name, the buying column on the right. */
+   pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles: dark, white and colour tiles spread evenly: studio athletes, daylight athletes, food from Higgsfield sheets c09b05f2, 0196512f, 74e4be02) and the plan name, the buying column on the right. */
 export const SHOP_INSIDE: { title: string; body: string }[] = [
   { title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
   { title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
