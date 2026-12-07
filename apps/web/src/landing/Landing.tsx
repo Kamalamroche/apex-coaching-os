@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
 import { BANNER, CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
-import { DECK, NextPoster, PosterDeck, ShapePoster } from "./Posters";
+import { DECK, PosterDeck } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
     shows bright athlete pictures. Every 3.2 s the next picture slides in and the word (COACHING, LIFTING, STRETCHING,
@@ -611,7 +611,7 @@ export function Landing() {
         <section className="lp-sec" id="how">
           <div className="lp-wrap">
             <div className="lp-chapter flip">
-              <div data-reveal><ShapePoster /></div>
+              <div data-reveal><figure className="lp-photo"><img src="/site/how-setup.webp" alt="A personal trainer sets up his client plans on a laptop by a plyo box while a client skips in the background" loading="lazy" /></figure></div>
               <div className="lp-chapter-copy" data-reveal>
                 <span className="lp-kick">Built at HELIX</span>
                 <h2 className="lp-h2">Up and running in an afternoon</h2>
@@ -634,7 +634,7 @@ export function Landing() {
             <header className="lp-head left" data-reveal>
               <span className="lp-chip">Questions</span>
               <h2 className="lp-h2">Good to know</h2>
-              <div className="lp-faq-pic"><NextPoster /></div>
+              <div className="lp-faq-pic"><figure className="lp-photo"><img src="/site/faq-client.webp" alt="A client rests against a concrete wall and smiles at her coach's message on her phone" loading="lazy" /></figure></div>
             </header>
             <div className="lp-faq">
               {FAQ.map((f) => (
