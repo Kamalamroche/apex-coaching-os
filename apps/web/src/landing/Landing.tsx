@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { BANNER, CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { BANNER, CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
 import { DECK, NextPoster, PosterDeck, ShapePoster } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
@@ -374,6 +374,68 @@ const NAV = [
 ];
 
 /** Red call to action with the arrow tile, used across the page. */
+/* Pricing as a product page (Kamal's video IMG_7943, 7 Dec 2026): a dark card with a picture grid and the plan name,
+   then the buying column. Picking a plan relights the grid (one tile per client, 50 max) and slides the name in. */
+function PriceShop() {
+  const [pick, setPick] = useState(() => Math.max(0, PLANS.findIndex((p) => p.featured)));
+  const p = PLANS[pick] ?? (PLANS[0] as (typeof PLANS)[number]);
+  const free = p.price === "£0";
+  return (
+    <div className="lp-shop">
+      <div className="lp-shop-card" aria-hidden="true">
+        <div className="lp-shop-top">
+          <p>Coaching software for trainers who write the plan.</p>
+          <p>Programmes, clients, food, check-ins and payments. Every feature on every plan.</p>
+          <span key={p.tag}>{p.tag}</span>
+        </div>
+        <h3 className="lp-shop-name" key={p.name}><span>{p.name} plan</span><span>{p.clients.replace("Up to ", "")}</span></h3>
+        <ul className="lp-shop-grid">
+          {Array.from({ length: 50 }, (_, i) => (
+            <li key={i} className={i < p.lit ? "on" : ""} style={{ "--x": i % 5, "--y": Math.floor(i / 5), "--d": `${(i % 5) * 18 + Math.floor(i / 5) * 26}ms` } as CSSProperties} />
+          ))}
+        </ul>
+      </div>
+      <div className="lp-shop-buy">
+        <h2 className="lp-shop-title">APEX {p.name} plan ({p.clients.toLowerCase()})</h2>
+        <p className="lp-shop-price"><b>{p.price}.00</b> <small>a month</small></p>
+        <label className="lp-shop-pick">
+          <span className="sr-only">Plan</span>
+          <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>
+            {PLANS.map((q, i) => <option key={q.name} value={i}>{q.name}: {q.clients.toLowerCase()}, {q.price}</option>)}
+          </select>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
+        <a className="lp-shop-go" href="/coach/">{free ? "Start free" : `Choose ${p.name}`}</a>
+        <div className="lp-shop-note">
+          <b>Every feature. Every plan.</b>
+          <p>{p.note} Plans only differ in how many active clients you coach. Monthly, cancel any time.</p>
+        </div>
+        <h4 className="lp-shop-h"><Icons.plates width={16} height={16} /> What's inside</h4>
+        <ul className="lp-shop-inside">
+          {SHOP_INSIDE.map((x) => {
+            const I = Icons[x.icon];
+            return <li key={x.title}><I width={16} height={16} /><span><b>{x.title}</b> {x.body}</span></li>;
+          })}
+        </ul>
+        <dl className="lp-shop-meta">
+          <div><dt><Icons.clients width={15} height={15} /> Clients:</dt><dd>{p.clients}</dd></div>
+          <div><dt><Icons.calendar width={15} height={15} /> Billing:</dt><dd>Monthly, cancel any time</dd></div>
+          <div><dt><Icons.verified width={15} height={15} /> Built by:</dt><dd>a working personal trainer</dd></div>
+        </dl>
+        <details className="lp-shop-more">
+          <summary><Icons.plus width={14} height={14} /> More info about plans</summary>
+          <ul>
+            {PLANS.map((q) => <li key={q.name}><b>{q.name}</b> {q.price} a month, {q.clients.toLowerCase()}. {q.note}</li>)}
+          </ul>
+        </details>
+        <ul className="lp-shop-media">
+          {SHOP_MEDIA.map((m) => <li key={m.src}><img src={m.src} alt={m.alt} loading="lazy" /></li>)}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function Cta({ href, children }: { href: string; children: string }) {
   return (
     <a className="lp-cta" href={href}>
@@ -464,24 +526,7 @@ export function Landing() {
         {/* ---------- pricing ---------- */}
         <section className="lp-sec" id="pricing">
           <div className="lp-wrap">
-            <header className="lp-head" data-reveal>
-              <h2 className="lp-h2">Every feature on every plan</h2>
-              <p>Pay for the number of clients you coach. Monthly, cancel any time.</p>
-            </header>
-            <ul className="lp-plans" data-reveal>
-              {PLANS.map((p) => (
-                <li key={p.name} className={p.featured ? "on" : ""}>
-                  <div className="lp-plan-top">
-                    <h3>{p.name}</h3>
-                    {p.featured && <em>Most popular</em>}
-                  </div>
-                  <p className="lp-price"><b>{p.price}</b><small>/month</small></p>
-                  <p className="lp-plan-clients">{p.clients}</p>
-                  <p className="lp-plan-note">{p.note}</p>
-                  <a className={`lp-btn ${p.featured ? "solid" : "ghost"}`} href="/coach/">{p.price === "£0" ? "Start free" : `Choose ${p.name}`}</a>
-                </li>
-              ))}
-            </ul>
+            <PriceShop />
           </div>
         </section>
 

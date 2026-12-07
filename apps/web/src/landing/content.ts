@@ -178,11 +178,28 @@ export const STEPS = [
 ];
 
 /* Proposed pricing, not live yet: billing arrives with Stripe. */
+/* lit = how many of the 50 picture tiles on the dark card light up for the plan; tag = the card's corner label. */
 export const PLANS = [
-  { name: "Starter", price: "£0", clients: "Up to 3 clients", note: "Try everything with your first clients." },
-  { name: "Coach", price: "£35", clients: "Up to 30 clients", note: "For a full one-to-one diary.", featured: true },
-  { name: "Studio", price: "£69", clients: "Up to 100 clients", note: "For busy coaches and small teams." },
-  { name: "Team", price: "£119", clients: "Unlimited clients", note: "For gyms and coaching teams." },
+  { name: "Starter", price: "£0", clients: "Up to 3 clients", note: "Try everything with your first clients.", lit: 3, tag: "3 clients" },
+  { name: "Coach", price: "£35", clients: "Up to 30 clients", note: "For a full one-to-one diary.", featured: true, lit: 30, tag: "30 clients" },
+  { name: "Studio", price: "£69", clients: "Up to 100 clients", note: "For busy coaches and small teams.", lit: 50, tag: "100 clients" },
+  { name: "Team", price: "£119", clients: "Unlimited clients", note: "For gyms and coaching teams.", lit: 50, tag: "Unlimited" },
+];
+
+/* Pricing "shop" (7 Dec 2026, from Kamal's product-page video IMG_7943): a dark card on the left with a grid of APEX
+   pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles) and the plan name, the buying column on the right. */
+export const SHOP_INSIDE: { icon: "train" | "food" | "progress" | "chat" | "money" | "phone"; title: string; body: string }[] = [
+  { icon: "train", title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
+  { icon: "food", title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
+  { icon: "progress", title: "Check-ins and progress", body: "Habits, photos, measurements and PBs." },
+  { icon: "chat", title: "Messages", body: "Chat and voice notes with every client." },
+  { icon: "money", title: "Payments", body: "Sessions, memberships and money owed." },
+  { icon: "phone", title: "Client app", body: "Included. Runs in the browser, no download." },
+];
+export const SHOP_MEDIA = [
+  { src: "/site/why-features-phone.webp", alt: "The APEX logo at the centre of a phone" },
+  { src: "/site/why-duo.webp", alt: "Two athletes training with kettlebells" },
+  { src: "/site/why-boxer.webp", alt: "A smiling boxer in an APEX top" },
 ];
 
 export const FAQ = [

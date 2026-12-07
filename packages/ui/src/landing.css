@@ -659,3 +659,52 @@
 @media (min-width:960px){
   .lp-statement .lp-why-p.decide .lp-why-media{top:0;height:100%;aspect-ratio:3/4;--why-fade:linear-gradient(90deg,transparent,#000 30%);-webkit-mask-image:var(--why-fade);mask-image:var(--why-fade)}
   .lp-statement .lp-why:not(.s1) .lp-why-p.decide.on .lp-why-media,.lp-statement .lp-why.s1 .lp-why-p.decide.on .lp-why-media{left:100%;transform:translateX(-100%)}}
+
+/* ---------- pricing as a product page (Kamal's video IMG_7943, 7 Dec 2026) ----------
+   Dark card left (sticky on desktop): three small text columns, a corner tag, the plan name big at the bottom left and
+   a 5 x 10 grid of APEX pictures on the right (one sprite). The buying column sits on the right on white. */
+.lp-shop{display:grid;gap:28px;align-items:start}
+.lp-shop-card{position:relative;overflow:hidden;border-radius:6px;background:var(--site-why-black);color:var(--site-on-night);aspect-ratio:4/5;padding:clamp(18px,2.4vw,30px);display:flex;flex-direction:column}
+.lp-shop-top{display:grid;grid-template-columns:1fr 1.25fr auto;gap:16px;align-items:start}
+.lp-shop-top p{font:700 clamp(9px,.85vw,11.5px)/1.12 var(--h);letter-spacing:-.01em;max-width:24ch}
+.lp-shop-top span{font:800 clamp(9px,.85vw,11.5px)/1.12 var(--h);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;animation:lp-shop-in .6s var(--ease,cubic-bezier(.2,.7,.2,1)) both}
+.lp-shop-name{position:absolute;left:clamp(18px,2.4vw,30px);top:58%;display:grid;font:600 clamp(26px,3.3vw,46px)/1.02 var(--f);letter-spacing:-.035em;z-index:1;max-width:46%}
+.lp-shop-name span{animation:lp-shop-in .7s var(--ease,cubic-bezier(.2,.7,.2,1)) both}
+.lp-shop-name span+span{animation-delay:.06s}
+@keyframes lp-shop-in{0%{opacity:0;transform:translateY(.35em);filter:blur(6px);text-shadow:0 .45em 0 rgba(246,242,240,.25)}60%{filter:blur(0)}100%{opacity:1;transform:none;filter:none;text-shadow:0 0 0 transparent}}
+.lp-shop-grid{position:absolute;right:clamp(18px,2.4vw,30px);bottom:clamp(18px,3vw,40px);width:40%;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(3px,.45vw,6px)}
+.lp-shop-grid li{aspect-ratio:1;border-radius:2px;background:url(/site/price-grid.webp) calc(var(--x) * 25%) calc(var(--y) * 100% / 9)/500% 1000%;opacity:.16;filter:grayscale(1) brightness(.7);transform:scale(.86);transition:opacity .45s var(--d),filter .45s var(--d),transform .55s cubic-bezier(.3,1.5,.5,1) var(--d)}
+.lp-shop-grid li.on{opacity:1;filter:none;transform:none}
+.lp-shop-buy{display:flex;flex-direction:column;gap:18px;padding-top:4px}
+.lp-shop-title{font:400 clamp(24px,2.5vw,34px)/1.15 var(--f);letter-spacing:-.02em;color:var(--site-ink3)}
+.lp-shop-price{display:flex;align-items:baseline;gap:8px;margin-top:-8px}
+.lp-shop-price b{font:600 22px/1 var(--f);color:var(--site-ink)}
+.lp-shop-price small{font-size:14px;color:var(--site-ink3)}
+.lp-shop-pick{position:relative;display:block}
+.lp-shop-pick select{appearance:none;-webkit-appearance:none;width:100%;height:54px;padding:0 48px 0 24px;border-radius:999px;border:1px solid var(--site-line2);background:var(--site-card);color:var(--site-ink2);font:400 16px/1 var(--f);cursor:pointer}
+.lp-shop-pick svg{position:absolute;right:22px;top:50%;translate:0 -50%;pointer-events:none;color:var(--site-ink3)}
+.lp a.lp-shop-go,.lp-shop-go{display:flex;align-items:center;justify-content:center;height:56px;border-radius:999px;background:var(--site-why-black);color:var(--site-on-night);font:600 17px/1 var(--f);text-decoration:none;transition:background .2s}
+.lp a.lp-shop-go:hover,.lp-shop-go:hover{background:var(--site-accent)}
+.lp-shop-note{margin-top:14px;font-size:16px;line-height:1.6;color:var(--site-ink3)}
+.lp-shop-note b{display:block;color:var(--site-ink2);font-weight:600}
+.lp-shop-h{display:flex;align-items:center;gap:8px;font:600 16px/1.3 var(--f);color:var(--site-ink2);margin-top:6px}
+.lp-shop-inside{display:grid;gap:12px;margin-top:-8px}
+.lp-shop-inside li{display:grid;grid-template-columns:18px 1fr;gap:10px;font-size:15.5px;line-height:1.5;color:var(--site-ink3)}
+.lp-shop-inside svg{margin-top:3px;color:var(--site-accent)}
+.lp-shop-inside b{color:var(--site-ink2);font-weight:600}
+.lp-shop-meta{display:grid;gap:8px;font-size:15.5px}
+.lp-shop-meta div{display:flex;gap:6px;flex-wrap:wrap}
+.lp-shop-meta dt{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--site-ink2)}
+.lp-shop-meta dd{margin:0;color:var(--site-ink3)}
+.lp-shop-more summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--site-ink3);font-size:15.5px;padding:6px 0}
+.lp-shop-more summary::-webkit-details-marker{display:none}
+.lp-shop-more[open] summary svg{rotate:45deg}
+.lp-shop-more summary svg{transition:rotate .2s}
+.lp-shop-more ul{display:grid;gap:8px;padding:6px 0 0 24px;font-size:14.5px;color:var(--site-ink3)}
+.lp-shop-more b{color:var(--site-ink2);font-weight:600}
+.lp-shop-media{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.lp-shop-media li{aspect-ratio:9/14;border-radius:18px;overflow:hidden;background:var(--site-paper2)}
+.lp-shop-media img{width:100%;height:100%;object-fit:cover;display:block}
+@media (min-width:900px){.lp-shop{grid-template-columns:1.35fr 1fr;gap:clamp(28px,4vw,56px)}.lp-shop-card{position:sticky;top:88px}}
+@media (max-width:899px){.lp-shop-top{grid-template-columns:1fr auto}.lp-shop-top p+p{display:none}.lp-shop-name{max-width:50%}.lp-shop-grid{width:44%}}
+@media (prefers-reduced-motion:reduce){.lp-shop-name span,.lp-shop-top span{animation:none}.lp-shop-grid li{transition:none}}
