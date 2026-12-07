@@ -188,13 +188,13 @@ export const PLANS = [
 
 /* Pricing "shop" (7 Dec 2026, from Kamal's product-page video IMG_7943): a dark card on the left with a grid of APEX
    pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles: dark, white and colour tiles spread evenly: studio athletes, daylight athletes, food from Higgsfield sheets c09b05f2, 0196512f, 74e4be02) and the plan name, the buying column on the right. */
-export const SHOP_INSIDE: { title: string; body: string }[] = [
-  { title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
-  { title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
-  { title: "Check-ins and progress", body: "Habits, photos, measurements and PBs." },
-  { title: "Messages", body: "Chat and voice notes with every client." },
-  { title: "Payments", body: "Sessions, memberships and money owed." },
-  { title: "Client app", body: "Included. Runs in the browser, no download." },
+export const SHOP_INSIDE: { icon: "plan" | "food" | "progress" | "chat" | "pay" | "phone"; title: string; body: string }[] = [
+  { icon: "plan", title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
+  { icon: "food", title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
+  { icon: "progress", title: "Check-ins and progress", body: "Habits, photos, measurements and PBs." },
+  { icon: "chat", title: "Messages", body: "Chat and voice notes with every client." },
+  { icon: "pay", title: "Payments", body: "Sessions, memberships and money owed." },
+  { icon: "phone", title: "Client app", body: "Included. Runs in the browser, no download." },
 ];
 export const SHOP_MEDIA = [
   { src: "/site/why-features-phone.webp", alt: "The APEX logo at the centre of a phone" },
@@ -236,7 +236,7 @@ export const WHY: WhyPanel[] = [
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
   { id: "coach", title: ["Built", "by a coach"], body: "APEX comes from a working personal trainer, so every screen follows how a coaching week really runs.",
     facts: [["Made by", "A working coach"], ["Library", "654 exercises"], ["Cues", "Every move"]], side: "Built by a coach",
-    still: "/site/why-boxer.webp", film: "", alt: "A smiling blonde boxer in an APEX top, fluorescent shorts and white APEX gloves in front of a sunlit concrete wall" },
+    still: "/site/why-pair.webp", film: "", alt: "Two men in side profile in a soft grey studio: one heavier with his head down, one lean standing tall" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
     facts: [["Control", "Coach approves"], ["AI", "Suggestions only"], ["Clients", "Train with you"]], side: "You decide",
     still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a walking lunge with two white kettlebells while a woman in coral behind him reaches down to hers, arm stretched back" },

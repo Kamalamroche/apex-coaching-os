@@ -376,6 +376,15 @@ const NAV = [
 /** Red call to action with the arrow tile, used across the page. */
 /* Pricing as a product page (Kamal's video IMG_7943, 7 Dec 2026): a dark card with a picture grid and the plan name,
    then the buying column. Picking a plan relights the grid (one tile per client, 50 max) and slides the name in. */
+/* 3D icon tiles (7 Dec 2026, from Kamal's icon-set picture IMG_8001): matte off-white clay tiles with one small
+   black object each, rendered once by Higgsfield (job 23d24e57) and cut out to /site/icons/ic-*.webp. Map from the
+   Lucide icon names used in content.ts to the tile pictures. */
+/** Client-point icon: a dark ink tile with a white line icon, in the site's own colours (Kamal, 7 Dec 2026). */
+function IconTile({ icon }: { icon: keyof typeof Icons }) {
+  const I = Icons[icon];
+  return <span className="lp-itile" aria-hidden="true"><I width={22} height={22} strokeWidth={1.6} /></span>;
+}
+
 function PriceShop() {
   const [pick, setPick] = useState(() => Math.max(0, PLANS.findIndex((p) => p.featured)));
   const p = PLANS[pick] ?? (PLANS[0] as (typeof PLANS)[number]);
@@ -534,10 +543,9 @@ export function Landing() {
           <div className="lp-wrap">
             <ul className="lp-index" data-reveal>
               {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
-                const I = Icons[t.icon];
                 return (
                   <li key={t.id}>
-                    <I width={20} height={20} aria-hidden="true" />
+                    <IconTile icon={t.icon} />
                     <h3>{t.tab}</h3>
                     <p>{t.body}</p>
                   </li>
@@ -571,10 +579,9 @@ export function Landing() {
             </ul>
             <ul className="lp-grid4" data-reveal>
               {CLIENT_POINTS.map((p) => {
-                const I = Icons[p.icon];
                 return (
                   <li key={p.title}>
-                    <I width={20} height={20} aria-hidden="true" />
+                    <IconTile icon={p.icon} />
                     <h3>{p.title}</h3>
                     <p>{p.body}</p>
                   </li>
