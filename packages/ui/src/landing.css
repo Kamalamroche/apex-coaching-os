@@ -798,3 +798,14 @@
   /* the phone sits in the same full-height frame, with room above the facts line */
   .lp-statement .lp-why-p.features .lp-fs{top:7%;height:78%}
 }
+/* panel 03: the picture is widened (Higgsfield outpaint) and fills the panel like 02, in the same 15:16 full-height frame;
+   no black and no fade, the panel behind is the photo's own concrete grey */
+.lp-why-p.decide{background:linear-gradient(180deg,var(--site-why-concrete) 0%,var(--site-why-concrete) 55%,var(--site-why-concrete2) 100%)}
+@media (min-width:960px){
+  .lp-statement .lp-why-p.decide .lp-why-media{aspect-ratio:15/16;-webkit-mask-image:none;mask-image:none}
+  .lp-statement .lp-why-p.decide .lp-why-media img{object-position:100% 50%}
+}
+/* on phones panel 03 uses the same full-width frame as 02, so neither picture looks bigger than the other */
+@media (max-width:899px){.lp-why-p.decide .lp-why-media,.lp-why-p.decide.on .lp-why-media{aspect-ratio:auto;width:100%;left:50%;transform:translateX(-50%);
+  -webkit-mask-image:linear-gradient(180deg,#000 66%,transparent);mask-image:linear-gradient(180deg,#000 66%,transparent)}
+  .lp-why-p.decide .lp-why-media img{object-position:72% 50%}}

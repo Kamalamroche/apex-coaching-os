@@ -239,5 +239,5 @@ export const WHY: WhyPanel[] = [
     still: "/site/why-pair.webp", film: "", alt: "The same man before and after in side profile: his heavier self faded behind, his lean self standing tall in side light" },
   { id: "decide", title: ["Coach", "more clients"], body: "Run one-to-ones, online plans, group classes and session packs from one app. Reuse your best weeks as templates and take on more clients without more admin, while nothing reaches a client until you approve it.",
     facts: [["Coach", "In person, online"], ["Sell", "Packs, classes"], ["Start", "Free, 3 clients"]], side: "Coach more clients",
-    still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a walking lunge with two white kettlebells while a woman in coral behind him reaches down to hers, arm stretched back" },
+    still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a walking lunge with two white kettlebells by a concrete wall while a woman in coral behind him reaches down to hers, arm stretched back" },
 ];
