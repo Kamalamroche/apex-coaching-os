@@ -187,14 +187,14 @@ export const PLANS = [
 ];
 
 /* Pricing "shop" (7 Dec 2026, from Kamal's product-page video IMG_7943): a dark card on the left with a grid of APEX
-   pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles) and the plan name, the buying column on the right. */
-export const SHOP_INSIDE: { icon: "train" | "food" | "progress" | "chat" | "money" | "phone"; title: string; body: string }[] = [
-  { icon: "train", title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
-  { icon: "food", title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
-  { icon: "progress", title: "Check-ins and progress", body: "Habits, photos, measurements and PBs." },
-  { icon: "chat", title: "Messages", body: "Chat and voice notes with every client." },
-  { icon: "money", title: "Payments", body: "Sessions, memberships and money owed." },
-  { icon: "phone", title: "Client app", body: "Included. Runs in the browser, no download." },
+   pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles: bright athletes and sunlit food on colour, Higgsfield sheets c09b05f2 + 0196512f) and the plan name, the buying column on the right. */
+export const SHOP_INSIDE: { title: string; body: string }[] = [
+  { title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
+  { title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
+  { title: "Check-ins and progress", body: "Habits, photos, measurements and PBs." },
+  { title: "Messages", body: "Chat and voice notes with every client." },
+  { title: "Payments", body: "Sessions, memberships and money owed." },
+  { title: "Client app", body: "Included. Runs in the browser, no download." },
 ];
 export const SHOP_MEDIA = [
   { src: "/site/why-features-phone.webp", alt: "The APEX logo at the centre of a phone" },

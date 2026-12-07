@@ -389,7 +389,7 @@ function PriceShop() {
           <span key={p.tag}>{p.tag}</span>
         </div>
         <h3 className="lp-shop-name" key={p.name}><span>{p.name} plan</span><span>{p.clients.replace("Up to ", "")}</span></h3>
-        <ul className="lp-shop-grid">
+        <ul className="lp-shop-grid" key={p.name}>
           {Array.from({ length: 50 }, (_, i) => (
             <li key={i} className={i < p.lit ? "on" : ""} style={{ "--x": i % 5, "--y": Math.floor(i / 5), "--d": `${(i % 5) * 18 + Math.floor(i / 5) * 26}ms` } as CSSProperties} />
           ))}
@@ -407,21 +407,25 @@ function PriceShop() {
         </label>
         <a className="lp-shop-go" href="/coach/">{free ? "Start free" : `Choose ${p.name}`}</a>
         <div className="lp-shop-note">
-          <b>Every feature. Every plan.</b>
-          <p>{p.note} Plans only differ in how many active clients you coach. Monthly, cancel any time.</p>
+          <b>Free to start. Every feature on every plan.</b>
+          <p>{p.note} Plans only differ in how many active clients you coach.</p>
         </div>
-        <h4 className="lp-shop-h"><Icons.plates width={16} height={16} /> What's inside</h4>
+        <div className="lp-shop-block">
+          <h4 className="lp-shop-h"><Icons.plates width={16} height={16} /> What's inside</h4>
+          <p>Everything a personal trainer needs to coach in person and online: programmes, clients, food, check-ins, messages and payments, in one calm app.</p>
+        </div>
+        <div className="lp-shop-block">
+          <h4 className="lp-shop-h"><Icons.clients width={16} height={16} /> Built by a working coach</h4>
+          <p>Designed around how trainers really write plans and run their week, so you spend your time coaching instead of on admin.</p>
+        </div>
         <ul className="lp-shop-inside">
-          {SHOP_INSIDE.map((x) => {
-            const I = Icons[x.icon];
-            return <li key={x.title}><I width={16} height={16} /><span><b>{x.title}</b> {x.body}</span></li>;
-          })}
+          {SHOP_INSIDE.map((x) => <li key={x.title}><Icons.check width={13} height={13} /><span><b>{x.title}</b> – {x.body}</span></li>)}
         </ul>
         <dl className="lp-shop-meta">
           <div><dt><Icons.clients width={15} height={15} /> Clients:</dt><dd>{p.clients}</dd></div>
           <div><dt><Icons.calendar width={15} height={15} /> Billing:</dt><dd>Monthly, cancel any time</dd></div>
-          <div><dt><Icons.verified width={15} height={15} /> Built by:</dt><dd>a working personal trainer</dd></div>
         </dl>
+        <p className="lp-shop-trust"><Icons.spark width={15} height={15} /> Nothing reaches a client until you approve it.</p>
         <details className="lp-shop-more">
           <summary><Icons.plus width={14} height={14} /> More info about plans</summary>
           <ul>
@@ -429,7 +433,14 @@ function PriceShop() {
           </ul>
         </details>
         <ul className="lp-shop-media">
-          {SHOP_MEDIA.map((m) => <li key={m.src}><img src={m.src} alt={m.alt} loading="lazy" /></li>)}
+          {SHOP_MEDIA.map((m, i) => (
+            <li key={m.src}>
+              {i === 0
+                ? <video src="/site/why-features-phone.mp4" poster={m.src} muted loop autoPlay playsInline preload="none" aria-label={m.alt} />
+                : <img src={m.src} alt={m.alt} loading="lazy" />}
+              {i === 0 && <span className="lp-shop-play" aria-hidden="true"><Icons.play width={16} height={16} /></span>}
+            </li>
+          ))}
         </ul>
       </div>
     </div>
