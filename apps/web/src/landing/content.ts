@@ -222,5 +222,5 @@ export const WHY: WhyPanel[] = [
     still: "/site/why-boxer.webp", film: "", alt: "A smiling blonde boxer in an APEX top, fluorescent shorts and white APEX gloves in front of a sunlit concrete wall" },
   { id: "decide", title: ["You", "decide"], body: "Nothing reaches a client until you say so. You write the plan; APEX keeps it running.",
     facts: [["Control", "Coach approves"], ["AI", "Suggestions only"], ["Clients", "Train with you"]], side: "You decide",
-    still: "/site/why-decide.webp", film: "/site/why-decide.mp4", alt: "An athlete setting up a barbell deadlift in front of a large bright orange 01" },
+    still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a walking lunge with two white kettlebells while a woman in coral behind him reaches down to hers, arm stretched back" },
 ];
