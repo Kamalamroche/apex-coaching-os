@@ -562,22 +562,26 @@ export function Landing() {
         {/* ---------- client app ---------- */}
         <section className="lp-sec" id="clients">
           <div className="lp-wrap">
-            <header className="lp-head" data-reveal>
-              <h2 className="lp-h2">Simple for your clients</h2>
+            <header className="lp-head lp-alive" data-reveal>
+              <h2 className="lp-h2" aria-label="Simple for your clients">
+                {"Simple for your clients".split(" ").map((w, i) => (
+                  <span className="lp-w" aria-hidden="true" key={w} style={{ "--i": i } as CSSProperties}>{w}</span>
+                ))}
+              </h2>
               <p>They see the session you wrote, the habits you set and the progress they are making.</p>
             </header>
-            <ul className="lp-phones" data-reveal>
-              {CLIENT_SCREENS.map((s) => (
-                <li key={s.label}>
+            <ul className="lp-phones lp-alive" data-reveal>
+              {CLIENT_SCREENS.map((s, i) => (
+                <li key={s.label} style={{ "--i": i } as CSSProperties}>
                   <figure className="lp-phone"><img src={s.src} width={780} height={1688} alt={s.alt} /></figure>
                   <span>{s.label}</span>
                 </li>
               ))}
             </ul>
-            <ul className="lp-grid4" data-reveal>
-              {CLIENT_POINTS.map((p) => {
+            <ul className="lp-grid4 lp-alive" data-reveal>
+              {CLIENT_POINTS.map((p, i) => {
                 return (
-                  <li key={p.title}>
+                  <li key={p.title} style={{ "--i": i } as CSSProperties}>
                     <IconTile icon={p.icon} />
                     <h3>{p.title}</h3>
                     <p>{p.body}</p>
