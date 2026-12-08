@@ -928,3 +928,69 @@
   .lp-stage-tabs .lp-itile{width:40px;height:40px;border-radius:11px}.lp-stage-tabs strong{font-size:12px;line-height:1.3}}
 @media (prefers-reduced-motion:reduce){.lp-stage-scene{animation:none!important;opacity:1}.lp-stage-scene,.lp-stage-bg,.lp-stage-phone,.lp-stage-card,.lp-stage-chip{animation:none!important}
   .lp-stage-set.is-fan .lp-stage-phone{translate:calc(var(--o) * 78%) calc(var(--o) * var(--o) * 5%);rotate:calc(var(--o) * 6deg)}}
+
+/* ---------- competitor review changes (8 Dec 2026) ---------- */
+/* banner: a visible headline under the header, and the free line beside the buttons */
+.lp-studio-h1{position:absolute;left:0;right:0;top:calc(88px + env(safe-area-inset-top,0px));z-index:1;pointer-events:none}
+.lp-studio-h1 h1{max-width:30ch;font:600 clamp(14px,1.15vw,17px)/1.35 var(--f);letter-spacing:.01em;color:var(--site-studio-ink);
+  padding-left:14px;border-left:2px solid var(--site-accent)}
+.lp-studio-go{display:grid;justify-items:end;gap:14px}
+.lp-studio-free{font-size:14px;color:var(--site-studio-ink2)}
+.lp-studio-free b{color:var(--site-studio-ink);font-weight:650}
+@media (max-width:760px){
+  .lp-studio-h1{position:static;order:-1;grid-row:1;padding:4px 0 14px}
+  .lp-hero.lp-studio{grid-template-rows:auto auto 1fr auto}
+  .lp-studio-h1 h1{font-size:15px}
+  .lp-studio-go{justify-items:stretch}.lp-studio-free{font-size:13.5px}}
+
+/* a pair of buttons at the end of a section, so no section is a dead end */
+.lp-sec-go{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px 26px;margin-top:40px}
+.lp-how-move{margin:22px 0 24px;color:var(--site-ink2);font-size:15px;line-height:1.6;max-width:36em}
+.lp-how-move b{color:var(--site-ink);font-weight:650}
+
+/* coach stage: no wall; a real coach-app window on a colour photo of a trainer */
+.lp-stage.is-coach{margin-top:40px}
+.lp-stage.is-coach .lp-stage-view{background:var(--site-panel)}
+.lp-stage-set.is-win{left:4.5%;top:12%;height:74%;aspect-ratio:1100/820;translate:none}
+.lp-stage-win{position:absolute;inset:0;border-radius:clamp(10px,1.1vw,14px);overflow:hidden;background:var(--site-card);padding-top:clamp(16px,1.7vw,24px);
+  box-shadow:0 0 0 1px rgba(0,0,0,.06),0 40px 70px -26px rgba(0,0,0,.5),0 14px 28px -12px rgba(0,0,0,.25);
+  animation:lp-st-rise 1.1s cubic-bezier(.2,.75,.2,1) .25s both}
+.lp-stage-win i{position:absolute;left:0;right:0;top:0;height:clamp(16px,1.7vw,24px);background:var(--site-card2);border-bottom:1px solid var(--site-line);
+  background-image:radial-gradient(circle,var(--site-line2) 0 3px,transparent 3.5px),radial-gradient(circle,var(--site-line2) 0 3px,transparent 3.5px),radial-gradient(circle,var(--site-line2) 0 3px,transparent 3.5px);
+  background-size:14px 100%;background-repeat:no-repeat;background-position:10px 50%,26px 50%,42px 50%}
+.lp-stage-win img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.lp-stage-set.is-win .lp-stage-card{box-shadow:0 30px 50px -18px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.06)}
+@media (max-width:760px){
+  .lp-stage.is-coach .lp-stage-view{height:460px}
+  .lp-stage.is-coach .lp-stage-bg{object-position:80% 50%}
+  .lp-stage-set.is-win{left:5%;top:6%;height:auto;width:90%}
+  .lp-stage-set.is-win .lp-stage-card{left:calc(50% + var(--x) * .5);width:calc(var(--w) * 1.1)}
+  .lp-stage-set.is-win .lp-stage-chip{bottom:auto;top:calc(100% + 14px)}}
+
+/* founder block, under the AI labels */
+.lp-founder{display:grid;gap:24px;align-items:center;margin:56px 0 0;padding:clamp(20px,3vw,36px);border:1px solid var(--site-line);border-radius:var(--rad);background:var(--site-card)}
+.lp-founder img{width:clamp(120px,14vw,180px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+.lp-founder figcaption{display:grid;gap:10px}
+.lp-founder p{font:500 clamp(18px,1.7vw,24px)/1.45 var(--f);letter-spacing:-.01em;color:var(--site-ink);max-width:40em;margin:6px 0 4px}
+.lp-founder b{font-weight:700;font-size:15px}
+.lp-founder small{color:var(--site-ink3);font-size:14px;margin-top:-6px}
+@media (min-width:760px){.lp-founder{grid-template-columns:auto 1fr;gap:40px}}
+
+/* "What 20 clients costs" and the trust strip, under the plans */
+.lp-cost{margin-top:56px;display:grid;gap:18px}
+.lp-cost header{display:grid;gap:6px}
+.lp-cost h3{font:800 clamp(22px,2.4vw,30px)/1.1 var(--h);letter-spacing:-.015em;text-transform:uppercase}
+.lp-cost header p{color:var(--site-ink2)}
+.lp-cost table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--site-line);border-radius:var(--rad);overflow:hidden;background:var(--site-card);font-size:15px}
+.lp-cost th,.lp-cost td{padding:15px 18px;text-align:left;border-top:1px solid var(--site-line);vertical-align:middle}
+.lp-cost thead th{border-top:0;font:700 12px/1.2 var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--site-ink3);background:var(--site-card2)}
+.lp-cost thead th:nth-child(2){color:var(--site-accent)}
+.lp-cost tbody th{font-weight:600;color:var(--site-ink)}
+.lp-cost td{color:var(--site-ink2)}
+.lp-cost td:nth-child(2){color:var(--site-ink);font-weight:650;background:var(--site-accent-soft)}
+.lp-cost td svg{color:var(--site-accent);margin-right:8px;vertical-align:-2px}
+.lp-cost small{color:var(--site-ink3);font-size:12.5px;line-height:1.5}
+.lp-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;margin:32px 0 0;padding:18px 0 0;border-top:1px solid var(--site-line);list-style:none;font-size:14px;font-weight:600;color:var(--site-ink2)}
+.lp-trust li{display:inline-flex;align-items:center;gap:8px}
+.lp-trust svg{color:var(--site-accent)}
+@media (max-width:640px){.lp-cost th,.lp-cost td{padding:12px 10px;font-size:13px}.lp-trust{justify-content:flex-start}}
