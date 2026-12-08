@@ -1,8 +1,9 @@
 import { DEFAULT_AUTH_OPTIONS, friendlyAuthError, inAppBrowser, parseAuthSettings, type AuthOptions, type OAuthProvider } from "@apex/core";
-import { ApexLogo, Icons, ThemeButton } from "@apex/ui";
+import { Icons } from "@apex/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { fetchAuthSettings } from "../data/supabase";
+import { AuthShell } from "./AuthShell";
 
 export type SignInMode = "signup" | "signin";
 
@@ -89,13 +90,12 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
   const canSubmit = email.includes("@") && (mode === "signin" ? password.length > 0 : passwordOk);
 
   return (
-    <div className="sel">
-      <div className="wordmark"><ApexLogo height={40} /></div>
-      <div className="card signin" style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 14, padding: 22 }}>
+    <AuthShell side={side} foot={<><a href={`/${side}/?demo`}>Try the demo</a><a href={side === "coach" ? "/client/" : "/coach/"}>{side === "coach" ? "Client sign-in" : "Coach sign-in"}</a></>}>
+      <div className="signin" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div>
-          <div className="eyebrow" style={{ color: side === "coach" ? "var(--act)" : "var(--data)" }}>{side === "coach" ? "Coach OS" : "Client app"}</div>
-          <h1 className="h1" style={{ fontSize: 24 }}>{sent ? "Check your email" : title}</h1>
-          <p className="sub">
+          <span className="au-kick">{side === "coach" ? "Coach OS" : "Client app"}</span>
+          <h1 className="au-h">{sent ? "Check your email" : title}</h1>
+          <p className="au-sub">
             {state === "link-sent" ? `We've sent a sign-in link to ${email.trim()}. Open it on this device and you'll come straight back.`
               : state === "confirm-sent" ? `Almost there: open the link we sent to ${email.trim()} to confirm your account.`
               : providers.length ? `One tap with ${providers.map(providerName).join(" or ")}, or use your email and a password.` : "Use your email and a password. No waiting for emails."}
@@ -174,11 +174,7 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
           </>
         )}
       </div>
-      <div className="row">
-        <a className="link" href={`/${side}/?demo`}>Try the demo instead</a>
-        <ThemeButton />
-      </div>
-    </div>
+    </AuthShell>
   );
 }
 
