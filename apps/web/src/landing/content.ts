@@ -292,7 +292,7 @@ export const WHY: WhyPanel[] = [
 
 /* Coach stage under "One place for the whole job" (8 Dec 2026, from the competitor review): same scene machinery as
    the client stage, but each scene shows a real coach-app window (demo data, captured at 1280 px) on a Higgsfield
-   colour photo of a trainer (jobs 84154414 terracotta, 1a4314a7 cobalt, e76a4e30 sage, 2935d397 sand; natural rooms since 8 Dec 18:20: edits 61a648ab, fd29804f, 5a5454b0, 74bc2128; brief = lady on sofa cd1efe9b, clients = headphones man 7aab665e). */
+   colour photo of a trainer (jobs 84154414 terracotta, 1a4314a7 cobalt, e76a4e30 sage, 2935d397 sand; natural rooms since 8 Dec 18:20: edits 61a648ab, fd29804f, 5a5454b0, 74bc2128; brief = lady on sofa cd1efe9b, clients = headphones man in the setup lounge 05d3f06d). */
 export const COACH_POINTS: { icon: IconName; title: string; body: string }[] = [
   { icon: "brief", title: "Morning Brief", body: "Every morning, who needs you today, ranked. Suggestions wait for your OK." },
   { icon: "build", title: "Programme builder", body: "654 exercises, blocks, supersets and last time's numbers as you write." },
@@ -305,7 +305,7 @@ export const COACH_SCENES: { bg: string; win: string; cards: { src: string; x: n
   { bg: "/site/coach/bg-builder.webp", win: "/site/coach/win-builder.webp",
     cards: [{ src: "/site/coach/card-trap.webp", x: 34, y: 52, w: 58 }], chip: ["Published", "Priya · Week 4"] },
   { bg: "/site/coach/bg-clients.webp", win: "/site/coach/win-clients.webp",
-    cards: [{ src: "/site/coach/card-kcal.webp", x: 40, y: 36, w: 40 }], chip: ["Insight", "Protein light at breakfast"] },
+    cards: [{ src: "/site/coach/card-kcal.webp", x: 24, y: 14, w: 38 }], chip: ["Insight", "Protein light at breakfast"] },
   { bg: "/site/coach/bg-business.webp", win: "/site/coach/win-business.webp",
     cards: [{ src: "/site/coach/card-goal.webp", x: 34, y: 22, w: 50 }, { src: "/site/coach/card-money.webp", x: 40, y: 52, w: 48 }], chip: ["December", "£1,220 in fees"] },
 ];
