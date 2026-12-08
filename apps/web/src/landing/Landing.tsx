@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { BANNER, CLIENT_POINTS, FEATURE_SCREENS, WALL_PHOTOS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { BANNER, CLIENT_POINTS, FEATURE_SCREENS, WALL_PHOTOS, STAGE_SCENES, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
 import { DECK, PosterDeck } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
@@ -124,6 +124,62 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
   );
 }
 
+/** "Simple for your clients" stage, after Kamal's reference video: the four client points are tabs; each tab plays a
+    scene where a Higgsfield colour photo settles, a real app screen rises in a phone and cards cut from the app slide in.
+    Tabs advance on their own while the stage is on screen; a click jumps to a scene. Still for reduced motion. */
+const STAGE_MS = 6500;
+function ClientStage() {
+  const [on, setOn] = useState(0);
+  const [live, setLive] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setLive(!!e?.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!live || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => setOn((i) => (i + 1) % STAGE_SCENES.length), STAGE_MS);
+    return () => clearTimeout(t);
+  }, [on, live]);
+  const s = STAGE_SCENES[on]!;
+  return (
+    <div className="lp-stage" ref={ref} data-reveal>
+      <div className={live ? "is-live" : undefined}>
+      <div className="lp-stage-view" aria-hidden="true">
+        <div className="lp-stage-scene" key={on} style={{ "--at": `${s.at}%` } as CSSProperties}>
+          <img className="lp-stage-bg" src={s.bg} alt="" />
+          <div className={`lp-stage-set${s.phones.length > 1 ? " is-fan" : ""}`}>
+            {s.phones.map((p, i) => (
+              <div className="lp-stage-phone" key={p} style={{ "--i": i, "--n": s.phones.length } as CSSProperties}><img src={p} alt="" /></div>
+            ))}
+            {s.cards.map((c, i) => (
+              <img className="lp-stage-card" key={c.src} src={c.src} alt=""
+                style={{ "--x": `${c.x}%`, "--y": `${c.y}%`, "--w": `${c.w * 1.85}%`, "--i": i } as CSSProperties} />
+            ))}
+            <p className="lp-stage-chip"><span>{s.chip[0]}</span>{s.chip[1]}</p>
+          </div>
+        </div>
+      </div>
+      <ul className="lp-stage-tabs" role="tablist">
+        {CLIENT_POINTS.map((p, i) => (
+          <li key={p.title}>
+            <button type="button" role="tab" aria-selected={i === on} className={i === on ? "on" : ""} onClick={() => setOn(i)}>
+              <span className="lp-stage-bar"><i key={on} /></span>
+              <IconTile icon={p.icon} />
+              <strong>{p.title}</strong>
+              <span className="lp-stage-body">{p.body}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      </div>
+    </div>
+  );
+}
+
 /** "Simple for your clients": a dark stage where real client app screens sit on a tilted wall, after Kamal's reference video.
     Six columns glide upward at different speeds (each list is doubled so the loop is seamless) under a slow breathing
     zoom. The wall is decoration; the labels are listed for screen readers. Still for reduced motion. */
@@ -131,8 +187,8 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
 const WALL_COLS = Array.from({ length: 5 }, (_, c) => Array.from({ length: 8 }, (_, j) => {
   const k = j >> 1;
   return (c + j) % 2 === 0
-    ? { src: WALL_PHOTOS[(c * 5 + k * 3) % WALL_PHOTOS.length]!, app: false }
-    : { src: FEATURE_SCREENS[(c * 4 + k * 5) % FEATURE_SCREENS.length]!.src, app: true };
+    ? { ...WALL_PHOTOS[(c * 5 + k * 3) % WALL_PHOTOS.length]!, app: false }
+    : { src: FEATURE_SCREENS[(c * 4 + k * 5) % FEATURE_SCREENS.length]!.src, app: true, k: "", v: "" };
 }));
 function ScreenWall() {
   return (
@@ -143,7 +199,7 @@ function ScreenWall() {
           <div className="lp-wall-col" key={ci} style={{ "--i": ci } as CSSProperties}>
             <div className="lp-wall-run">
               {[...col, ...col].map((card, j) => (
-                <figure className={`lp-wall-card${card.app ? " is-app" : ""}`} key={j}><img src={card.src} alt="" loading="lazy" /></figure>
+                <figure className={`lp-wall-card${card.app ? " is-app" : ""}`} key={j}><img src={card.src} alt="" loading="lazy" />{card.k && <figcaption className="lp-wall-tag"><span>{card.k}</span>{card.v}</figcaption>}</figure>
               ))}
             </div>
           </div>
@@ -600,17 +656,7 @@ export function Landing() {
               <p>They see the session you wrote, the habits you set and the progress they are making.</p>
             </header>
             <ScreenWall />
-            <ul className="lp-grid4 lp-alive" data-reveal>
-              {CLIENT_POINTS.map((p, i) => {
-                return (
-                  <li key={p.title} style={{ "--i": i } as CSSProperties}>
-                    <IconTile icon={p.icon} />
-                    <h3>{p.title}</h3>
-                    <p>{p.body}</p>
-                  </li>
-                );
-              })}
-            </ul>
+            <ClientStage />
           </div>
         </section>
 
