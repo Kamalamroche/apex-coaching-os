@@ -3,7 +3,7 @@ export { Bar, Label, Avatar, BackLink, ScriptTitle, EditorialTitle, HeroBackdrop
 export { Spark } from "./Spark";
 export { Sheet } from "./Sheet";
 export { useToast } from "./useToast";
-export { ThemeButton } from "./ThemeButton";
+export { ThemeButton, applySavedTheme } from "./ThemeButton";
 export { Shell, type TabDef } from "./Shell";
 export { SwipeStart } from "./SwipeStart";
 export { RatingPicker, PhotoFrame } from "./progress";

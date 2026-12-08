@@ -1,0 +1,117 @@
+/* App in the website's look (8 Dec 2026, Kamal: "the same style and design as the website").
+   Loaded by the coach and client apps and the public coach, trainer and legal pages (apps/web/src/siteLook.ts), never by the
+   website itself. Rules carry :root so they win over styles.css, motion.css and the per-feature sheets, lazy ones included.
+   What it takes from the site: warm off-white paper, white cards with hairlines, near-black warm ink, ONE red-orange accent
+   (--site-accent), Archivo heavy caps for titles, Inter for reading, small mono kickers, flat surfaces (no tints, no glows).
+   Dark mode stays available and uses the site's warm night instead of the old blue-graphite. Colours come from the --site-* tokens. */
+
+/* ───────── tokens ───────── */
+:root{
+  --bg:#0E0D0C; --bg2:#151311; --card:#1A1816; --card2:#221F1C; --line:#2C2825; --line2:#3B3632;
+  --text:var(--site-on-night); --text2:#B3ACA6; --text3:#857E78;
+  --act:#F04A28; --act-ink:#FFFFFF; --act-soft:rgba(240,74,40,.15);
+  --ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --head:"Archivo",system-ui,sans-serif;
+  /* The old Roman-caps serif now reads in Inter: big numbers, quotes and notes match the website's figures */
+  --serif:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:18px; --r-sm:10px; --r-lg:22px;
+  --photo-fade:linear-gradient(180deg,rgba(14,13,12,0) 30%,rgba(14,13,12,.86) 100%);
+  --page-light:none; --card-lift:linear-gradient(transparent,transparent);
+  --card-shadow:0 1px 0 rgba(0,0,0,.25);
+  --bar-bg:color-mix(in srgb,var(--card) 90%,transparent);
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:var(--site-paper); --bg2:var(--site-paper2); --card:var(--site-card); --card2:var(--site-card2); --line:var(--site-line); --line2:var(--site-line2);
+  --text:var(--site-ink); --text2:var(--site-ink2); --text3:#857F78;
+  --act:var(--site-accent); --act-ink:var(--site-accent-ink); --act-soft:rgba(238,63,30,.10);
+  --page-light:none; --card-lift:linear-gradient(transparent,transparent);
+  --card-shadow:0 1px 2px rgba(31,29,27,.04);
+  --bar-bg:color-mix(in srgb,var(--site-card) 92%,transparent)}}
+:root[data-theme="light"]{
+  --bg:var(--site-paper); --bg2:var(--site-paper2); --card:var(--site-card); --card2:var(--site-card2); --line:var(--site-line); --line2:var(--site-line2);
+  --text:var(--site-ink); --text2:var(--site-ink2); --text3:#857F78;
+  --act:var(--site-accent); --act-ink:var(--site-accent-ink); --act-soft:rgba(238,63,30,.10);
+  --page-light:none; --card-lift:linear-gradient(transparent,transparent);
+  --card-shadow:0 1px 2px rgba(31,29,27,.04);
+  --bar-bg:color-mix(in srgb,var(--site-card) 92%,transparent)}
+
+/* ───────── page + type ───────── */
+:root body{background-image:none;font-family:var(--ui);letter-spacing:-.005em}
+:root .h1{font:800 24px/1.04 var(--head);font-stretch:normal;letter-spacing:-.015em;text-transform:uppercase;text-wrap:balance}
+:root .h2{font:800 18px/1.15 var(--head);font-stretch:normal;letter-spacing:-.01em}
+:root .h3{font-family:var(--ui);font-weight:650}
+:root .eyebrow{font:700 11px/1.2 var(--num);letter-spacing:.16em;color:var(--text2)}
+:root .sub{color:var(--text2)}
+:root .link{color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+:root .link:hover{text-decoration-color:currentColor}
+
+/* Titles: the website's heavy Archivo caps instead of the serif Roman caps */
+:root .stitle .b{font:800 .8em/1 var(--head);font-stretch:normal;letter-spacing:-.015em;text-transform:uppercase}
+:root .stitle .s{letter-spacing:.18em;color:var(--act)}
+:root .hero .stitle .s{color:#fff;opacity:.85}
+:root .hero-title{font:800 26px/1.02 var(--head);font-stretch:normal;letter-spacing:-.015em;text-transform:uppercase}
+:root .ed-title{font-family:var(--head);font-weight:800;gap:0}
+:root .ed-line{letter-spacing:-.015em;margin-right:0;line-height:.98}
+:root .ed-cap{margin-top:.9em;font:700 10px/1.2 var(--num);letter-spacing:.18em}
+:root .hero .ed-title{font-size:32px}
+:root .tm-photo .ed-title{font-size:24px}
+:root .lv-name{font:800 24px/1.05 var(--head);letter-spacing:-.015em;text-transform:uppercase}
+:root .tm-peek.poster b{font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:-.01em}
+:root .rw-ed,:root .rw-title,:root .rw-best-ed,:root .hf-ex{font-family:var(--head);font-weight:800;letter-spacing:-.015em}
+:root .xa-paper h3{font-family:var(--head);font-weight:800;letter-spacing:-.01em}
+:root .xa-sigline{font-family:var(--ui);font-style:normal;font-weight:500}
+:root .wel-h{font-family:var(--head);font-weight:800;letter-spacing:-.015em}
+
+/* Small caps captions become the site's mono kickers */
+:root .pg-eyebrow,:root .gr-eyebrow,:root .gr-made,:root .cv-hi span,:root .pg-day,:root .pg-stats small{font-family:var(--num);font-weight:700;letter-spacing:.18em}
+
+/* Big figures: light Inter, like the website's 01 / 02 / 03 */
+:root .tm-fig b,:root .tm-place,:root .tm-idea .tm-idea-fig,:root .lv-points b,:root .ms-big b{font-weight:300;letter-spacing:-.03em}
+:root .kpi b{font:300 28px/1.05 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+:root .kpi small{color:var(--text2)}
+:root .kpi i{font-family:var(--num);font-size:11px}
+:root .gpill.num{font-family:var(--ui);font-variant-numeric:tabular-nums}
+
+/* ───────── surfaces ───────── */
+:root .card{box-shadow:var(--card-shadow)}
+:root .kpi{border-radius:var(--r);background:var(--card)}
+:root .hero,:root .pl-hero{border-radius:var(--r-lg)}
+/* the site uses no film grain or colour tints on photos */
+:root .hero::before,:root .pl-hero::before{display:none}
+:root .hero-word.ink-light,:root .hero-word.ink-act{color:var(--site-accent)}
+
+/* ───────── controls ───────── */
+:root .btn{border-radius:10px;font:650 14.5px/1 var(--ui);letter-spacing:0}
+:root .btn.sm{border-radius:8px;font-size:13px}
+:root .btn.sec{background:var(--text);color:var(--bg)}
+:root .btn.ghost{background:var(--card);border-color:var(--line2)}
+:root .btn.ghost:hover{border-color:var(--text3)}
+:root .iconbtn{border-radius:8px;border-color:var(--line2);color:var(--text);font-weight:550}
+:root .iconbtn:hover{border-color:var(--text3)}
+:root .top .side{font-family:var(--num);border-radius:6px}
+:root .field{background:var(--card);border-color:var(--line2);border-radius:10px}
+:root .field:focus{border-color:var(--text);outline:none}
+:root .cell{background:var(--card);border-color:var(--line2);border-radius:10px;font-family:var(--ui);font-variant-numeric:tabular-nums}
+:root .chip{font-weight:600}
+:root .chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+:root .label{font-family:var(--num);letter-spacing:.1em}
+:root .tab span{font:650 13.5px/1 var(--ui);letter-spacing:0}
+:root .tabs{box-shadow:0 18px 40px -24px rgba(31,29,27,.45)}
+:root .gbtn,:root .gpill{font-family:var(--ui)}
+:root .swipe{font-family:var(--ui);font-weight:650}
+
+/* ───────── client welcome: now the sign-in page's split layout (AuthShell) ───────── */
+:root .au-welcome .au-h b{display:block;color:var(--site-ink3);font-weight:inherit}
+:root .au-welcome .au-go{display:grid;gap:10px;margin-top:14px}
+:root .au-welcome .au-go .btn{min-height:50px;border-radius:10px;font:650 15px/1 var(--auf)}
+:root .au-welcome .au-go .btn.act{background:var(--site-accent);color:var(--site-accent-ink)}
+:root .au-welcome .au-go .btn.ghost{background:var(--site-card);border:1px solid var(--site-line2);color:var(--site-ink)}
+:root .au-welcome .au-go .btn.ghost:hover{border-color:var(--site-ink3)}
+
+/* Messages: my bubbles in ink, like the website's dark tiles (was coach blue) */
+:root .msg.mine{background:var(--text) !important;color:var(--bg) !important}
+:root .msg.mine .tiny,:root .msg.mine time{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+
+/* Menu icon chips: the website's calm square tiles instead of pastel circles */
+:root .mi{border-radius:10px;background:var(--bg2);color:var(--text)}
+:root .mi.c1,:root .mi.c2,:root .mi.c3,:root .mi.c4{background:var(--bg2);color:var(--text)}
+

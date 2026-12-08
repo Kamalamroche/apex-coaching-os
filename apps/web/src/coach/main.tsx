@@ -4,3 +4,4 @@ import { CoachApp } from "./CoachApp";
 import { CoachLive } from "./CoachLive";
 
 mount(<Gate side="coach" demo={() => <CoachApp />} live={(l) => <CoachLive {...l} />} />);
+import "../siteLook";
