@@ -289,3 +289,42 @@ export const WHY: WhyPanel[] = [
     facts: [["Coach", "In person, online"], ["Sell", "Packs, classes"], ["Start", "Free, 3 clients"]], side: "Coach more clients",
     still: "/site/why-duo.webp", film: "", alt: "A man in sky blue in a deep lunge, back knee near the ground, with two white kettlebells by a concrete wall while a woman in coral behind him reaches down to hers, arm stretched back" },
 ];
+
+/* Coach stage under "One place for the whole job" (8 Dec 2026, from the competitor review): same scene machinery as
+   the client stage, but each scene shows a real coach-app window (demo data, captured at 1280 px) on a Higgsfield
+   colour photo of a trainer (jobs 84154414 terracotta, 1a4314a7 cobalt, e76a4e30 sage, 2935d397 sand). */
+export const COACH_POINTS: { icon: IconName; title: string; body: string }[] = [
+  { icon: "brief", title: "Morning Brief", body: "Every morning, who needs you today, ranked. Suggestions wait for your OK." },
+  { icon: "build", title: "Programme builder", body: "654 exercises, blocks, supersets and last time's numbers as you write." },
+  { icon: "clients", title: "Clients and food", body: "Training, check-ins, habits and food for every client in one table." },
+  { icon: "money", title: "Business and payments", body: "Income goal, money owed, packs, classes and contracts in one place." },
+];
+export const COACH_SCENES: { bg: string; win: string; cards: { src: string; x: number; y: number; w: number }[]; chip: [string, string] }[] = [
+  { bg: "/site/coach/bg-brief.webp", win: "/site/coach/win-brief.webp",
+    cards: [{ src: "/site/coach/card-needs.webp", x: 30, y: 34, w: 56 }, { src: "/site/coach/card-plateau.webp", x: 40, y: 58, w: 42 }], chip: ["07:30", "3 clients need you"] },
+  { bg: "/site/coach/bg-builder.webp", win: "/site/coach/win-builder.webp",
+    cards: [{ src: "/site/coach/card-trap.webp", x: 34, y: 52, w: 58 }], chip: ["Published", "Priya · Week 4"] },
+  { bg: "/site/coach/bg-clients.webp", win: "/site/coach/win-clients.webp",
+    cards: [{ src: "/site/coach/card-kcal.webp", x: 40, y: 36, w: 40 }], chip: ["Insight", "Protein light at breakfast"] },
+  { bg: "/site/coach/bg-business.webp", win: "/site/coach/win-business.webp",
+    cards: [{ src: "/site/coach/card-goal.webp", x: 34, y: 22, w: 50 }, { src: "/site/coach/card-money.webp", x: 40, y: 52, w: 48 }], chip: ["December", "£1,220 in fees"] },
+];
+
+/* "What 20 clients costs" under the plans. Kamal, 8 Dec 2026: keep rivals unnamed. The range is the Coach-level price
+   for 20 clients across five well-known coaching apps (third-party listings, Nov–Dec 2026, converted to £). */
+export const COST_ROWS: [string, string, string][] = [
+  ["Price for 20 clients", "£35 a month", "About £39 to £54 a month"],
+  ["Meal plans and nutrition", "Included", "Often an add-on"],
+  ["Payments, packs and classes", "Included", "Often an add-on or a fee"],
+  ["Client app", "Included, no download", "Usually an app store download"],
+  ["Priced in", "Pounds (£)", "Mostly US dollars"],
+];
+export const TRUST = ["Made in the UK", "Prices in £", "Data stored in London", "Export everything any time", "Cancel any time"];
+
+/* Founder block in "You stay in charge" (Kamal, 8 Dec 2026: with his name and photo). Photo = his orange profile picture. */
+export const FOUNDER = {
+  name: "Kamal Amroche",
+  role: "Personal trainer, founder of HELIX and APEX",
+  photo: "/site/wall/profile.webp",
+  body: "APEX started as the app Kamal needed for his own clients: one place to write the plan, see who needs him each morning and get paid, without handing the coaching to an algorithm.",
+};

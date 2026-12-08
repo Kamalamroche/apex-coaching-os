@@ -1,101 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { BANNER, CLIENT_POINTS, FEATURE_SCREENS, WALL_PHOTOS, STAGE_SCENES, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { BANNER, CLIENT_POINTS, COACH_POINTS, COACH_SCENES, COST_ROWS, FOUNDER, TRUST, FEATURE_SCREENS, WALL_PHOTOS, STAGE_SCENES, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, CHAPTERS, WHY } from "./content";
 import { DECK, PosterDeck } from "./Posters";
-
-/** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
-    shows bright athlete pictures. Every 3.2 s the next picture slides in and the word (COACHING, LIFTING, STRETCHING,
-    BOXING, SPRINTING), the card colour and the labels change with it. Cycles only while on screen.
-    Reduced motion: the pictures still change, without sliding or rippling. */
-/** Seconds into the morph film when each athlete has half turned into the next (measured from the backdrop colour).
-    Entry k is the moment REEL[k + 1] takes over; the film then loops back to REEL[0]. */
-const REEL_MORPHS = [1.75, 10.26, 14.94, 21.7, 27.62];
-const reelAt = (t: number) => { let k = 0; for (const at of REEL_MORPHS) if (t >= at) k++; return k % REEL.length; };
-
-function Reel() {
-  const [on, setOn] = useState(0);
-  const [still] = useState(() => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const ref = useRef<HTMLElement>(null);
-  const [seen, setSeen] = useState(false);
-  const [moved, setMoved] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver !== "function") { setSeen(true); return; }
-    const io = new IntersectionObserver((es) => setSeen(es.some((e) => e.isIntersecting)), { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  const vid = useRef<HTMLVideoElement>(null);
-  const [film, setFilm] = useState(false);
-  /* reduced motion: the stills change slowly on a timer. Otherwise one looping film of the athletes morphing into each other
-     plays in the window, and the word, colour and labels follow the film's clock so they change mid-morph. */
-  useEffect(() => {
-    if (!seen || !still) return;
-    const t = window.setInterval(() => { setMoved(true); setOn((x) => (x + 1) % REEL.length); }, 6000);
-    return () => window.clearInterval(t);
-  }, [still, seen]);
-  useEffect(() => {
-    const v = vid.current;
-    if (!v || still) return;
-    if (!seen) { v.pause(); return; }
-    void v.play().catch(() => {});
-    let raf = 0;
-    const tick = () => {
-      const k = reelAt(v.currentTime);
-      setOn((x) => { if (x !== k) setMoved(true); return k; });
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [still, seen]);
-  const n = REEL.length;
-  const m = REEL[on] ?? REEL[0]!;
-  const prev = (on + n - 1) % n;
-  const letters = (text: string, from: number) => [...text].map((ch, j) => <i key={j} style={{ "--j": from + j } as CSSProperties}>{ch}</i>);
-  const lines = ["You write", "the plan.", "They train", "with you."];
-  return (
-    <section className={`lp-reel ${seen && !still ? "live" : ""}`} ref={ref} style={{ "--tone": m.tone } as CSSProperties} aria-labelledby="lp-reel-h">
-      <div className="lp-wrap lp-reel-grid">
-        <div className="lp-reel-card" data-reveal>
-          <h2 className="lp-reel-h" id="lp-reel-h">
-            {lines.map((l, k) => <span key={l} style={{ "--k": k } as CSSProperties}><span>{l}</span></span>)}
-          </h2>
-          <p className="lp-reel-p">Programmes, check-ins, progress and payments in one place. Your clients get an app that opens on today's session. You stay in charge of the training.</p>
-          <a className="lp-reel-go" href="/coach/">
-            <span className="lp-reel-go-dot" aria-hidden="true"><Icons.forward width={18} height={18} /></span>
-            <span>Start free</span>
-          </a>
-        </div>
-        <div className="lp-reel-panel" data-reveal>
-          <span className="lp-reel-tag tl" aria-hidden="true"><b>{String(on + 1).padStart(2, "0")}</b> / {String(n).padStart(2, "0")}<br />{m.label}</span>
-          <span className="lp-reel-tag tr" aria-hidden="true">Every way<br />you coach</span>
-          <div className="lp-reel-ghost" aria-hidden="true">
-            {REEL.map((w, k) => <span key={w.id} className={k === on ? "on" : k === prev ? "out" : ""} style={{ "--g": w.word.length + 3 } as CSSProperties}>{w.word}ING</span>)}
-          </div>
-          <p className="lp-reel-word" aria-live="polite" aria-label={`${m.word.toLowerCase()}ing`}>
-            <span className="lp-reel-left" aria-hidden="true">
-              {moved && <span className="lp-reel-seg gone" key={`out${prev}-${on}`}>{letters((REEL[prev] ?? m).word, 0)}</span>}
-              <span className="lp-reel-seg in" key={`in${on}`}>{letters(m.word, 0)}</span>
-            </span>
-            <span className="lp-reel-stack" aria-hidden="true">
-              <span className="lp-reel-arch" key={`a${on}`} />
-              <span className="lp-reel-arch line" key={`l${on}`} />
-              <span className="lp-reel-win">
-                {!still && <video ref={vid} className={film ? "film on" : "film"} src="/site/reel-morph.mp4" poster={REEL[0]?.photo} muted loop playsInline preload="metadata" onPlaying={() => setFilm(true)} />}
-                {REEL.map((w, k) => (
-                  <img key={w.id} className={k === on ? "on" : k === prev && moved ? "out" : ""} src={w.photo} width={900} height={1200} alt="" loading={k < 2 ? "eager" : "lazy"} />
-                ))}
-              </span>
-            </span>
-            <span className="lp-reel-ing" aria-hidden="true">{letters("ING", 0)}</span>
-          </p>
-          <span className="lp-reel-tag bl" aria-hidden="true">Built by a working coach</span>
-          <span className="lp-reel-tag br" aria-hidden="true">Free for 3 clients</span>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /** "Why APEX": three colour panels side by side (stacked on phones). One is open; the others fold to slim strips.
     Timed like the reference: each slide takes about half a second. The first panel opens in two beats: it opens with
@@ -128,7 +34,11 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
     plays a scene on a panel that grows out of the wall (after Kamal's reference video) where a Higgsfield colour photo settles, a real app screen rises in a phone and cards cut from the app slide in.
     Tabs advance on their own while the stage is on screen; a click jumps to a scene. Still for reduced motion. */
 const STAGE_MS = 6500;
-function ClientStage() {
+type StagePoint = { icon: keyof typeof Icons; title: string; body: string };
+type StageScene = { bg: string; at?: number; win?: string; phones?: string[]; cards: { src: string; x: number; y: number; w: number }[]; chip: [string, string] };
+/** Tabbed stage after Kamal's reference IMG_8009: one scene per point, each grows out of the dark stage, holds, then
+    sinks back. Client version: phones over the screen wall. Coach version: a real coach-app window, no wall. */
+function FeatureStage({ points, scenes, wall, label }: { points: StagePoint[]; scenes: StageScene[]; wall?: boolean; label: string }) {
   const [on, setOn] = useState(-1);
   const [live, setLive] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -142,31 +52,39 @@ function ClientStage() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { if (on < 0) setOn(0); return; }
     if (!live) return;
-    const t = setTimeout(() => setOn((i) => (i + 1) % STAGE_SCENES.length), on < 0 ? 2400 : STAGE_MS);
+    const t = setTimeout(() => setOn((i) => (i + 1) % scenes.length), on < 0 ? (wall ? 2400 : 600) : STAGE_MS);
     return () => clearTimeout(t);
-  }, [on, live]);
-  const s = on >= 0 ? STAGE_SCENES[on] : undefined;
+  }, [on, live, wall, scenes.length]);
+  const s = on >= 0 ? scenes[on] : undefined;
+  const phones = s?.phones ?? [];
   return (
-    <div className="lp-stage" ref={ref} data-reveal>
+    <div className={`lp-stage${wall ? "" : " is-coach"}`} ref={ref} data-reveal>
       <div className={live ? "is-live" : undefined}>
       <div className="lp-stage-view">
-        <ScreenWall />
-        {s && <div className="lp-stage-scene" key={on} aria-hidden="true" style={{ "--at": `${s.at}%` } as CSSProperties}>
+        {wall && <ScreenWall />}
+        {s && <div className="lp-stage-scene" key={on} aria-hidden="true" style={{ "--at": `${s.at ?? 50}%` } as CSSProperties}>
           <img className="lp-stage-bg" src={s.bg} alt="" />
-          <div className={`lp-stage-set${s.phones.length > 1 ? " is-fan" : ""}`}>
-            {s.phones.map((p, i) => (
-              <div className="lp-stage-phone" key={p} style={{ "--i": i, "--n": s.phones.length } as CSSProperties}><img src={p} alt="" /></div>
+          {s.win ? <div className="lp-stage-set is-win">
+            <div className="lp-stage-win"><i /><img src={s.win} alt="" /></div>
+            {s.cards.map((c, i) => (
+              <img className="lp-stage-card" key={c.src} src={c.src} alt=""
+                style={{ "--x": `${c.x}%`, "--y": `${c.y}%`, "--w": `${c.w}%`, "--i": i } as CSSProperties} />
+            ))}
+            <p className="lp-stage-chip"><span>{s.chip[0]}</span>{s.chip[1]}</p>
+          </div> : <div className={`lp-stage-set${phones.length > 1 ? " is-fan" : ""}`}>
+            {phones.map((p, i) => (
+              <div className="lp-stage-phone" key={p} style={{ "--i": i, "--n": phones.length } as CSSProperties}><img src={p} alt="" /></div>
             ))}
             {s.cards.map((c, i) => (
               <img className="lp-stage-card" key={c.src} src={c.src} alt=""
                 style={{ "--x": `${c.x}%`, "--y": `${c.y}%`, "--w": `${c.w * 1.85}%`, "--i": i } as CSSProperties} />
             ))}
             <p className="lp-stage-chip"><span>{s.chip[0]}</span>{s.chip[1]}</p>
-          </div>
+          </div>}
         </div>}
       </div>
-      <ul className="lp-stage-tabs" role="tablist">
-        {CLIENT_POINTS.map((p, i) => (
+      <ul className="lp-stage-tabs" role="tablist" aria-label={label}>
+        {points.map((p, i) => (
           <li key={p.title}>
             <button type="button" role="tab" aria-selected={i === on} className={i === on ? "on" : ""} onClick={() => setOn(i)}>
               <span className="lp-stage-bar"><i key={on} /></span>
@@ -400,7 +318,7 @@ function StudioBanner() {
               <source src={BANNER.video} type="video/mp4" />
             </video>}
       </div>
-      <h1 className="lp-sr">Coaching software for trainers who design the training</h1>
+      <div className="lp-wrap lp-studio-h1"><h1>Coaching software for personal trainers who write the plan</h1></div>
       <div className="lp-wrap lp-studio-stage">
         {S.map((s, i) => (
           <div key={s.n} className={`lp-studio-copy ${s.side} ${i === cur ? (at < 0 ? "out" : "on") : ""}`} aria-hidden={i !== cur}>
@@ -414,9 +332,12 @@ function StudioBanner() {
         <ul className="lp-studio-pts" key={cur}>
           {S[cur]!.points.map((p, k) => <li key={p} style={{ animationDelay: `${0.12 + k * 0.07}s` }}><i>0{k + 1}</i>{p}</li>)}
         </ul>
-        <div className="lp-ctas">
-          <a className="lp-link" href="/coach/?demo">Try the demo</a>
-          <Cta href="/coach/">Start free</Cta>
+        <div className="lp-studio-go">
+          <p className="lp-studio-free"><b>Free for your first 3 clients.</b> Every feature on every plan.</p>
+          <div className="lp-ctas">
+            <a className="lp-link" href="/coach/?demo">Try the demo</a>
+            <Cta href="/coach/">Start free</Cta>
+          </div>
         </div>
       </div>
       <ol className="lp-studio-dots" aria-hidden="true">{S.map((s, i) => <li key={s.n} className={i === cur ? "on" : ""} />)}</ol>
@@ -595,55 +516,16 @@ export function Landing() {
         {/* ---------- banner ---------- */}
         <StudioBanner />
 
-        {/* ---------- statement ---------- */}
-        <section className="lp-sec" id="about">
-          <div className="lp-wrap lp-statement">
-            <div className="lp-statement-copy" data-reveal>
-              <span className="lp-chip">Why APEX</span>
-              <p className="lp-big"><b>Built by a working coach,</b> APEX puts programmes, clients, nutrition and the business side in one calm place, so you spend your time coaching instead of on admin.</p>
-              <p className="lp-small">Every feature on every plan. 654 exercises with cues and steps. Nothing reaches a client until you say so.</p>
-            </div>
-            {/* The three Why APEX panels sit where the DAY 01 poster was, beside the statement. */}
-            <WhyDeck />
-          </div>
-        </section>
-
-        {/* ---------- product cards ---------- */}
+        {/* ---------- product: the coach side, then the poster chapters ---------- */}
         <section className="lp-sec" id="product">
           <div className="lp-wrap">
             <header className="lp-head" data-reveal>
               <h2 className="lp-h2">One place for the whole job</h2>
-              <p>Everything you do in a coaching week, from the first programme to the monthly invoice.</p>
+              <p>Everything you do in a coaching week, from the first programme to the monthly invoice. Real screens from the coach app.</p>
             </header>
+            <FeatureStage points={COACH_POINTS} scenes={COACH_SCENES} label="Coach app" />
           </div>
           <ChapterDeck />
-        </section>
-
-        {/* ---------- reel banner ---------- */}
-        <Reel />
-
-        {/* ---------- feature list (programme builder, clients, nutrition, business) ---------- */}
-        <section className="lp-sec lp-sec-index">
-          <div className="lp-wrap">
-            <ul className="lp-index" data-reveal>
-              {TOUR.filter((t) => t.id !== "brief" && t.id !== "client").map((t) => {
-                return (
-                  <li key={t.id}>
-                    <IconTile icon={t.icon} />
-                    <h3>{t.tab}</h3>
-                    <p>{t.body}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        {/* ---------- pricing ---------- */}
-        <section className="lp-sec" id="pricing">
-          <div className="lp-wrap">
-            <PriceShop />
-          </div>
         </section>
 
         {/* ---------- client app ---------- */}
@@ -655,13 +537,28 @@ export function Landing() {
                   <span className="lp-w" aria-hidden="true" key={w} style={{ "--i": i } as CSSProperties}>{w}</span>
                 ))}
               </h2>
-              <p>They see the session you wrote, the habits you set and the progress they are making.</p>
+              <p>They see the session you wrote, the habits you set and the progress they are making. They open a link: no app store needed.</p>
             </header>
-            <ClientStage />
+            <FeatureStage points={CLIENT_POINTS} scenes={STAGE_SCENES} wall label="Client app" />
+            <div className="lp-sec-go" data-reveal><a className="lp-link" href="/client/?demo">See the client app</a><Cta href="/coach/">Start free</Cta></div>
           </div>
         </section>
 
-        {/* ---------- coach in control ---------- */}
+        {/* ---------- statement ---------- */}
+        <section className="lp-sec" id="about">
+          <div className="lp-wrap lp-statement">
+            <div className="lp-statement-copy" data-reveal>
+              <span className="lp-chip">Why APEX</span>
+              <p className="lp-big"><b>Built by a working coach,</b> APEX puts programmes, clients, nutrition and the business side in one calm place, so you spend your time coaching instead of on admin.</p>
+              <p className="lp-small">Every feature on every plan. 654 exercises with cues and steps. Nothing reaches a client until you say so.</p>
+            </div>
+            {/* The three Why APEX panels sit where the DAY 01 poster was, beside the statement. */}
+            <WhyDeck />
+          </div>
+          <div className="lp-wrap lp-sec-go" data-reveal><a className="lp-link" href="/coach/?demo">Try the demo</a><Cta href="/coach/">Start free</Cta></div>
+        </section>
+
+        {/* ---------- coach in control + founder ---------- */}
         <section className="lp-sec">
           <div className="lp-wrap lp-split">
             <header className="lp-head left" data-reveal>
@@ -677,6 +574,35 @@ export function Landing() {
                 </li>
               ))}
             </ol>
+          </div>
+          <div className="lp-wrap">
+            <figure className="lp-founder" data-reveal>
+              <img src={FOUNDER.photo} alt={`${FOUNDER.name}, founder of APEX`} loading="lazy" />
+              <figcaption>
+                <span className="lp-chip">Built by a UK personal trainer, for trainers</span>
+                <p>{FOUNDER.body}</p>
+                <b>{FOUNDER.name}</b><small>{FOUNDER.role}</small>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        {/* ---------- pricing, the 20-client sum, trust ---------- */}
+        <section className="lp-sec" id="pricing">
+          <div className="lp-wrap">
+            <PriceShop />
+            <div className="lp-cost" data-reveal>
+              <header>
+                <h3 >What 20 clients costs</h3>
+                <p>Every feature on every plan. Plans only differ in how many clients you coach.</p>
+              </header>
+              <table>
+                <thead><tr><th scope="col"><span className="lp-sr">Compared</span></th><th scope="col">APEX Coach</th><th scope="col">Typical coaching app</th></tr></thead>
+                <tbody>{COST_ROWS.map(([k, a, o]) => <tr key={k}><th scope="row">{k}</th><td><Icons.check width={14} height={14} aria-hidden="true" />{a}</td><td>{o}</td></tr>)}</tbody>
+              </table>
+              <small>Typical prices are approximate, from public listings of five well-known coaching apps (Nov to Dec 2026, converted to £). They may change.</small>
+            </div>
+            <ul className="lp-trust" data-reveal>{TRUST.map((t) => <li key={t}><Icons.check width={14} height={14} aria-hidden="true" />{t}</li>)}</ul>
           </div>
         </section>
 
@@ -696,6 +622,8 @@ export function Landing() {
                     </li>
                   ))}
                 </ol>
+                <p className="lp-how-move"><b>Coming from another app?</b> Bring your programmes and clients with you: PDFs, spreadsheets or a CSV export from your old app.</p>
+                <div className="lp-ctas"><a className="lp-link" href="/coach/?demo">Try the demo</a><Cta href="/coach/">Start free</Cta></div>
               </div>
             </div>
           </div>
