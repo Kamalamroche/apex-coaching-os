@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { BANNER, CLIENT_POINTS, CLIENT_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { BANNER, CLIENT_POINTS, FEATURE_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
 import { DECK, PosterDeck } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
@@ -119,6 +119,30 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
           : <video ref={vid} src="/site/why-features-phone.mp4" poster="/site/why-features-phone.webp" muted loop playsInline preload="metadata" />}
         <span className="lp-fs-bar"><b>9:41</b><i /></span>
         <span className="lp-fs-island" />
+      </div>
+    </div>
+  );
+}
+
+/** "Simple for your clients": a dark stage where real client app screens sit on a tilted wall, after Kamal's reference video.
+    Six columns glide upward at different speeds (each list is doubled so the loop is seamless) under a slow breathing
+    zoom. The wall is decoration; the labels are listed for screen readers. Still for reduced motion. */
+const WALL = FEATURE_SCREENS;
+const WALL_COLS = [[16, 6, 19, 9, 13, 7], [8, 14, 4, 17, 10, 0], [1, 11, 5, 15, 3, 18], [2, 12, 0, 7, 6, 4], [17, 3, 10, 19, 1, 14], [9, 18, 15, 5, 16, 11]];
+function ScreenWall() {
+  return (
+    <div className="lp-wall" data-reveal>
+      <ul className="lp-sr">{WALL.map((s) => <li key={s.label}>{s.label}</li>)}</ul>
+      <div className="lp-wall-plane" aria-hidden="true">
+        {WALL_COLS.map((col, ci) => (
+          <div className="lp-wall-col" key={ci} style={{ "--i": ci } as CSSProperties}>
+            <div className="lp-wall-run">
+              {[...col, ...col].map((k, j) => (
+                <figure className="lp-wall-card" key={j}><img src={WALL[k]?.src} alt="" loading="lazy" /></figure>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -570,14 +594,7 @@ export function Landing() {
               </h2>
               <p>They see the session you wrote, the habits you set and the progress they are making.</p>
             </header>
-            <ul className="lp-phones lp-alive" data-reveal>
-              {CLIENT_SCREENS.map((s, i) => (
-                <li key={s.label} style={{ "--i": i } as CSSProperties}>
-                  <figure className="lp-phone"><img src={s.src} width={780} height={1688} alt={s.alt} /></figure>
-                  <span>{s.label}</span>
-                </li>
-              ))}
-            </ul>
+            <ScreenWall />
             <ul className="lp-grid4 lp-alive" data-reveal>
               {CLIENT_POINTS.map((p, i) => {
                 return (

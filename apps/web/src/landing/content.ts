@@ -156,6 +156,31 @@ export const CLIENT_SCREENS = [
   { src: "/site/client-messages-dark.webp", label: "Messages", alt: "Client app messages with the coach, including a voice note button" },
 ];
 
+/* "Simple for your clients" screen wall (8 Dec 2026): twenty real screens from the APEX client app (demo data),
+   shown on a tilted wall whose columns glide upward at different speeds */
+export const FEATURE_SCREENS = [
+  { src: "/site/app/today.webp", label: "Today's session" },
+  { src: "/site/app/water.webp", label: "Water" },
+  { src: "/site/app/handsfree.webp", label: "Hands-free mode" },
+  { src: "/site/app/rest.webp", label: "Rest timer" },
+  { src: "/site/app/food.webp", label: "Food today" },
+  { src: "/site/app/ready.webp", label: "Readiness" },
+  { src: "/site/app/progress.webp", label: "Progress" },
+  { src: "/site/app/challenge.webp", label: "Challenges" },
+  { src: "/site/app/workout.webp", label: "Workout" },
+  { src: "/site/app/habits.webp", label: "Habits" },
+  { src: "/site/app/team.webp", label: "Team" },
+  { src: "/site/app/messages.webp", label: "Coach messages" },
+  { src: "/site/app/readiness.webp", label: "Readiness check" },
+  { src: "/site/app/meals.webp", label: "Meal log" },
+  { src: "/site/app/photos.webp", label: "Progress photos" },
+  { src: "/site/app/train.webp", label: "Training block" },
+  { src: "/site/app/programmes.webp", label: "Programmes" },
+  { src: "/site/app/streak.webp", label: "Streaks" },
+  { src: "/site/app/goals.webp", label: "Goals" },
+  { src: "/site/app/classes.webp", label: "Group classes" },
+];
+
 export const CLIENT_POINTS: { icon: IconName; title: string; body: string }[] = [
   { icon: "today", title: "Opens on today", body: "No menus to dig through. The session you wrote is the first thing they see." },
   { icon: "train", title: "Guided sessions", body: "Cues, rest timer, plate maths and last time's numbers on every set." },
