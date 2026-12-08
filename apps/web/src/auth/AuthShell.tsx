@@ -17,7 +17,7 @@ export function AuthShell({ children, foot, side = "coach" }: { children: ReactN
     <div className="au">
       <aside className="au-media">
         <img src="/site/signin.webp" alt="" />
-        <a href="/" className="au-logo" aria-label="APEX home"><ApexLogo height={28} /></a>
+        <a href="/" className="au-logo" aria-label="APEX home"><ApexLogo height={20} /></a>
         <div className="au-pitch">
           <p>{pitch.line}</p>
           <ul>
