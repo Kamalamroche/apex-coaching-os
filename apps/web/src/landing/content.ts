@@ -158,9 +158,26 @@ export const CLIENT_SCREENS = [
 
 /* Editorial colour photos for the screen wall (8 Dec 2026, Higgsfield gpt_image_2_6 plus Kamal's orange profile picture, after his reference video):
    bold colour backdrops, varied athletes, food and still life. Mixed in between the real app screens. */
-export const WALL_PHOTOS = [
-  "jump", "profile", "sunset", "portrait", "pavilion", "pink", "runner", "acid", "water", "bowl", "dune", "chair", "emerald",
-].map((k) => `/site/wall/${k}.webp`);
+export const WALL_PHOTOS: { src: string; k: string; v: string }[] = [
+  ["jump", "New PB", "Box jump 72 cm"], ["profile", "Streak", "Day 42"], ["sunset", "Run", "5 km · 24:10"],
+  ["portrait", "Check-in", "Sent to coach"], ["pavilion", "Studio 2", "Today 09:00"], ["pink", "Habits", "3 of 3 done"],
+  ["runner", "Rest", "1:30"], ["acid", "New PB", "Deadlift 100 kg"], ["water", "Water", "2.5 of 2.5 L"],
+  ["bowl", "Protein", "42 g · lunch"], ["dune", "Mobility", "12 min"], ["chair", "Rest day", "Recovery 86"],
+  ["emerald", "Coach", "Great week, Ana"],
+].map(([n, k, v]) => ({ src: `/site/wall/${n}.webp`, k: k!, v: v! }));
+
+/* "Simple for your clients" stage under the wall (8 Dec 2026), after Kamal's reference video IMG_8009: one scene per
+   client point. Background = Higgsfield colour photo; real app screens and cards cut from the demo app build on top. */
+export const STAGE_SCENES: { bg: string; at: number; phones: string[]; cards: { src: string; x: number; y: number; w: number }[]; chip: [string, string] }[] = [
+  { bg: "/site/stage/bg-blue.webp", at: 62, phones: ["/site/app/today.webp"],
+    cards: [{ src: "/site/stage/card-week.webp", x: -78, y: 16, w: 46 }, { src: "/site/stage/card-ready.webp", x: 74, y: 44, w: 34 }], chip: ["Today", "Lower A · 48 min"] },
+  { bg: "/site/stage/bg-desert.webp", at: 40, phones: ["/site/app/workout.webp"],
+    cards: [{ src: "/site/stage/card-rest.webp", x: -80, y: 58, w: 46 }, { src: "/site/stage/card-voice.webp", x: 78, y: 14, w: 40 }], chip: ["New PB", "Trap bar 100 kg"] },
+  { bg: "/site/stage/bg-orange.webp", at: 34, phones: ["/site/app/photos.webp", "/site/app/progress.webp", "/site/app/streak.webp"],
+    cards: [], chip: ["13 weeks", "Waist −3.5 cm"] },
+  { bg: "/site/stage/bg-emerald.webp", at: 66, phones: ["/site/app/messages.webp"],
+    cards: [{ src: "/site/stage/card-habits.webp", x: -86, y: 20, w: 50 }, { src: "/site/stage/card-fuel.webp", x: 76, y: 46, w: 36 }], chip: ["Coach", "Replied in 2 min"] },
+];
 
 /* "Simple for your clients" screen wall (8 Dec 2026): twenty real screens from the APEX client app (demo data),
    shown on a tilted wall whose columns glide upward at different speeds */
