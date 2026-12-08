@@ -124,12 +124,12 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
   );
 }
 
-/** "Simple for your clients" stage, after Kamal's reference video: the four client points are tabs; each tab plays a
-    scene where a Higgsfield colour photo settles, a real app screen rises in a phone and cards cut from the app slide in.
+/** "Simple for your clients" banner: the moving screen wall runs behind, and after a short intro each client point
+    plays a scene on a panel that grows out of the wall (after Kamal's reference video) where a Higgsfield colour photo settles, a real app screen rises in a phone and cards cut from the app slide in.
     Tabs advance on their own while the stage is on screen; a click jumps to a scene. Still for reduced motion. */
 const STAGE_MS = 6500;
 function ClientStage() {
-  const [on, setOn] = useState(0);
+  const [on, setOn] = useState(-1);
   const [live, setLive] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -140,16 +140,18 @@ function ClientStage() {
     return () => io.disconnect();
   }, []);
   useEffect(() => {
-    if (!live || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setTimeout(() => setOn((i) => (i + 1) % STAGE_SCENES.length), STAGE_MS);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { if (on < 0) setOn(0); return; }
+    if (!live) return;
+    const t = setTimeout(() => setOn((i) => (i + 1) % STAGE_SCENES.length), on < 0 ? 2400 : STAGE_MS);
     return () => clearTimeout(t);
   }, [on, live]);
-  const s = STAGE_SCENES[on]!;
+  const s = on >= 0 ? STAGE_SCENES[on] : undefined;
   return (
     <div className="lp-stage" ref={ref} data-reveal>
       <div className={live ? "is-live" : undefined}>
-      <div className="lp-stage-view" aria-hidden="true">
-        <div className="lp-stage-scene" key={on} style={{ "--at": `${s.at}%` } as CSSProperties}>
+      <div className="lp-stage-view">
+        <ScreenWall />
+        {s && <div className="lp-stage-scene" key={on} aria-hidden="true" style={{ "--at": `${s.at}%` } as CSSProperties}>
           <img className="lp-stage-bg" src={s.bg} alt="" />
           <div className={`lp-stage-set${s.phones.length > 1 ? " is-fan" : ""}`}>
             {s.phones.map((p, i) => (
@@ -161,7 +163,7 @@ function ClientStage() {
             ))}
             <p className="lp-stage-chip"><span>{s.chip[0]}</span>{s.chip[1]}</p>
           </div>
-        </div>
+        </div>}
       </div>
       <ul className="lp-stage-tabs" role="tablist">
         {CLIENT_POINTS.map((p, i) => (
@@ -655,7 +657,6 @@ export function Landing() {
               </h2>
               <p>They see the session you wrote, the habits you set and the progress they are making.</p>
             </header>
-            <ScreenWall />
             <ClientStage />
           </div>
         </section>
