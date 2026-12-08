@@ -292,7 +292,7 @@ export const WHY: WhyPanel[] = [
 
 /* Coach stage under "One place for the whole job" (8 Dec 2026, from the competitor review): same scene machinery as
    the client stage, but each scene shows a real coach-app window (demo data, captured at 1280 px) on a Higgsfield
-   colour photo of a trainer (jobs 84154414 terracotta, 1a4314a7 cobalt, e76a4e30 sage, 2935d397 sand). */
+   colour photo of a trainer (jobs 84154414 terracotta, 1a4314a7 cobalt, e76a4e30 sage, 2935d397 sand; natural rooms since 8 Dec 18:20: edits 61a648ab, fd29804f, 5a5454b0, 74bc2128). */
 export const COACH_POINTS: { icon: IconName; title: string; body: string }[] = [
   { icon: "brief", title: "Morning Brief", body: "Every morning, who needs you today, ranked. Suggestions wait for your OK." },
   { icon: "build", title: "Programme builder", body: "654 exercises, blocks, supersets and last time's numbers as you write." },
