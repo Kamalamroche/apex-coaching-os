@@ -45,20 +45,22 @@ function FeatureStage({ points, scenes, wall, label }: { points: StagePoint[]; s
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setLive(!!e?.isIntersecting), { threshold: 0.35 });
+    /* the coach stage starts a little before it scrolls into view, so its first scene is already up when it arrives */
+    const io = new IntersectionObserver(([e]) => setLive(!!e?.isIntersecting), wall ? { threshold: 0.35 } : { rootMargin: "0px 0px 25% 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [wall]);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { if (on < 0) setOn(0); return; }
     if (!live) return;
-    const t = setTimeout(() => setOn((i) => (i + 1) % scenes.length), on < 0 ? (wall ? 2400 : 600) : STAGE_MS);
+    if (on < 0 && !wall) { setOn(0); return; }
+    const t = setTimeout(() => setOn((i) => (i + 1) % scenes.length), on < 0 ? 2400 : STAGE_MS);
     return () => clearTimeout(t);
   }, [on, live, wall, scenes.length]);
   const s = on >= 0 ? scenes[on] : undefined;
   const phones = s?.phones ?? [];
   return (
-    <div className={`lp-stage${wall ? "" : " is-coach"}`} ref={ref} data-reveal>
+    <div className={`lp-stage${wall ? "" : " is-coach"}`} ref={ref}>
       <div className={live ? "is-live" : undefined}>
       <div className="lp-stage-view">
         {wall && <ScreenWall />}
@@ -190,15 +192,14 @@ function WhyDeck() {
 }
 
 /** The chapters in one row (Kamal, 29 Nov): pictures turning on the left, the matching words on the right, changing
-    together. Keeps moving by itself; pauses only while a visitor rests the mouse on it or holds a finger on it to read,
+    together. Keeps moving by itself (Kamal, 8 Dec: never stops on hover); pauses only with the Pause button
     and off screen. The numbers jump to a chapter.
     Reduced motion shows the first chapter still. GrowPoster stays in Posters.tsx, unused. */
-const CHAPTER_MS = 4000;
+const CHAPTER_MS = 3200;
 /* the first turn comes sooner: visitors already saw it while scrolling in */
-const FIRST_MS = 3000;
+const FIRST_MS = 1800;
 function ChapterDeck() {
   const [at, setAt] = useState(0);
-  const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [seen, setSeen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -212,23 +213,19 @@ function ChapterDeck() {
     return () => io.disconnect();
   }, []);
   useEffect(() => {
-    if (!seen || held || stopped || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    if (!seen || stopped || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     const t = window.setTimeout(() => setAt((a) => (a + 1) % n), first.current ? FIRST_MS : CHAPTER_MS);
     first.current = false;
     return () => clearTimeout(t);
-  }, [at, seen, held, stopped, n]);
+  }, [at, seen, stopped, n]);
   return (
-    <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${held || stopped ? "held" : ""}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setHeld(true); }}
-      onPointerLeave={(e) => { if (e.pointerType === "mouse") setHeld(false); }}
-      onPointerDown={(e) => { if (e.pointerType !== "mouse") setHeld(true); }}
-      onPointerUp={(e) => { if (e.pointerType !== "mouse") setHeld(false); }}
-      onPointerCancel={() => setHeld(false)}>
+    <div ref={ref} className={`lp-wrap lp-chapter lp-cdeck ${stopped ? "held" : ""}`}>
       <div className="lp-cdeck-art"><PosterDeck at={at} /></div>
       <div className="lp-cdeck-side">
         <div className="lp-cdeck-nums" role="tablist" aria-label="Chapters">
           {CHAPTERS.slice(0, n).map((c, i) => (
             <button key={c.id} type="button" role="tab" aria-selected={i === at} className={i === at ? "on" : ""} onClick={() => setAt(i)}>
-              {String(i + 1).padStart(2, "0")}<i key={`${at}${held}${stopped}`} style={{ "--d": `${at === 0 && first.current ? FIRST_MS : CHAPTER_MS}ms` } as CSSProperties} />
+              {String(i + 1).padStart(2, "0")}<i key={`${at}${stopped}`} style={{ "--d": `${at === 0 && first.current ? FIRST_MS : CHAPTER_MS}ms` } as CSSProperties} />
             </button>
           ))}
           <button type="button" className="lp-cdeck-play" onClick={() => setStopped((v) => !v)} aria-label={stopped ? "Play the chapters" : "Pause the chapters"}>
