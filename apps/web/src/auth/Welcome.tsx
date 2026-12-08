@@ -1,4 +1,5 @@
-import { ApexLogo, Icons } from "@apex/ui";
+import { Icons } from "@apex/ui";
+import { AuthShell } from "./AuthShell";
 
 const SEEN_KEY = "apex.client.welcome";
 
@@ -13,27 +14,23 @@ function markSeen() {
 }
 
 /**
- * Client welcome: full-bleed HELIX Pilates studio photo (burgundy low-key look), APEX mark,
- * a light headline with heavy key words and one glass action. Shown before sign-in, and once per visit in the demo.
+ * Client welcome, in the website's look since 8 Dec 2026: the same split page as sign-in (AuthShell: daylight coach-and-client
+ * photo, warm paper, Archivo caps), so welcome and sign-in read as one flow. Shown before sign-in, and once per visit in the demo.
+ * (Was a full-bleed burgundy Pilates studio photo, kept at /welcome/pilates.webp.)
  */
 export function Welcome({ onContinue, demo }: { onContinue: (mode: "signup" | "signin") => void; demo: boolean }) {
   const go = (mode: "signup" | "signin") => { markSeen(); onContinue(mode); };
   return (
-    <div className="wel">
-      <picture className="wel-photo" aria-hidden="true">
-        <img src="/welcome/pilates.webp" srcSet="/welcome/pilates-720.webp 720w, /welcome/pilates.webp 1080w" sizes="(max-width:720px) 100vw, 1080px" width={1080} height={1910} alt="" {...{ fetchpriority: "high" }} />
-      </picture>
-      <div className="wel-top">
-        <span className="wel-logo"><ApexLogo height={28} /></span>
+    <AuthShell side="client">
+      <div className="au-welcome">
+        <span className="au-kick">Welcome to APEX</span>
+        <h1 className="au-h">Train with purpose. <b>Move with grace.</b></h1>
+        <p className="au-sub">Coach-built plans, guided sessions and real progress, all in one calm place.</p>
+        <div className="au-go">
+          <button className="btn act block" onClick={() => go("signup")}>{demo ? "Open my training" : "Get started"} <Icons.arrow width={15} height={15} aria-hidden="true" /></button>
+          {!demo && <button className="btn ghost block" onClick={() => go("signin")}>I already have an account</button>}
+        </div>
       </div>
-      <div className="wel-copy">
-        <h1 className="wel-h"><span>Train with <b>Purpose.</b></span> <span className="wel-h2">Move with <b>Grace.</b></span></h1>
-        <p className="wel-sub">Coach-built plans, guided sessions and real progress, all in one calm place.</p>
-      </div>
-      <div className="wel-actions">
-        <button className="wel-btn" onClick={() => go("signup")}>{demo ? "Open my training" : "Get started"} <Icons.arrow width={14} height={14} /></button>
-        {!demo && <button className="wel-alt" onClick={() => go("signin")}>I already have an account</button>}
-      </div>
-    </div>
+    </AuthShell>
   );
 }
