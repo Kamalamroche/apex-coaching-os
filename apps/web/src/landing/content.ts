@@ -156,6 +156,12 @@ export const CLIENT_SCREENS = [
   { src: "/site/client-messages-dark.webp", label: "Messages", alt: "Client app messages with the coach, including a voice note button" },
 ];
 
+/* Editorial colour photos for the screen wall (8 Dec 2026, Higgsfield gpt_image_2_6, after Kamal's reference video):
+   bold colour backdrops, varied athletes, food and still life. Mixed in between the real app screens. */
+export const WALL_PHOTOS = [
+  "jump", "sunset", "portrait", "pavilion", "pink", "runner", "acid", "water", "bowl", "kettlebell", "chair", "emerald",
+].map((k) => `/site/wall/${k}.webp`);
+
 /* "Simple for your clients" screen wall (8 Dec 2026): twenty real screens from the APEX client app (demo data),
    shown on a tilted wall whose columns glide upward at different speeds */
 export const FEATURE_SCREENS = [

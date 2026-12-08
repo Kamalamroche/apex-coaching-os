@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ApexLogo, Icons } from "@apex/ui";
-import { BANNER, CLIENT_POINTS, FEATURE_SCREENS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
+import { BANNER, CLIENT_POINTS, FEATURE_SCREENS, WALL_PHOTOS, FAQ, END_POSTER, END_VIDEO, LABELS, PLANS, SHOP_INSIDE, SHOP_MEDIA, STEPS, TOUR, CHAPTERS, REEL, WHY } from "./content";
 import { DECK, PosterDeck } from "./Posters";
 
 /** Reel banner: a colour card with the pitch, and a brown panel with one huge white word, (WORD)( )ING, whose window
@@ -127,18 +127,23 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
 /** "Simple for your clients": a dark stage where real client app screens sit on a tilted wall, after Kamal's reference video.
     Six columns glide upward at different speeds (each list is doubled so the loop is seamless) under a slow breathing
     zoom. The wall is decoration; the labels are listed for screen readers. Still for reduced motion. */
-const WALL = FEATURE_SCREENS;
-const WALL_COLS = [[16, 6, 19, 9, 13, 7], [8, 14, 4, 17, 10, 0], [1, 11, 5, 15, 3, 18], [2, 12, 0, 7, 6, 4], [17, 3, 10, 19, 1, 14], [9, 18, 15, 5, 16, 11]];
+/* Five columns of eight cards, photo and app screen in turn; no card repeats inside a column. */
+const WALL_COLS = Array.from({ length: 5 }, (_, c) => Array.from({ length: 8 }, (_, j) => {
+  const k = j >> 1;
+  return (c + j) % 2 === 0
+    ? { src: WALL_PHOTOS[(c * 5 + k * 3) % WALL_PHOTOS.length]!, app: false }
+    : { src: FEATURE_SCREENS[(c * 4 + k * 5) % FEATURE_SCREENS.length]!.src, app: true };
+}));
 function ScreenWall() {
   return (
     <div className="lp-wall" data-reveal>
-      <ul className="lp-sr">{WALL.map((s) => <li key={s.label}>{s.label}</li>)}</ul>
+      <ul className="lp-sr">{FEATURE_SCREENS.map((s) => <li key={s.label}>{s.label}</li>)}</ul>
       <div className="lp-wall-plane" aria-hidden="true">
         {WALL_COLS.map((col, ci) => (
           <div className="lp-wall-col" key={ci} style={{ "--i": ci } as CSSProperties}>
             <div className="lp-wall-run">
-              {[...col, ...col].map((k, j) => (
-                <figure className="lp-wall-card" key={j}><img src={WALL[k]?.src} alt="" loading="lazy" /></figure>
+              {[...col, ...col].map((card, j) => (
+                <figure className={`lp-wall-card${card.app ? " is-app" : ""}`} key={j}><img src={card.src} alt="" loading="lazy" /></figure>
               ))}
             </div>
           </div>
