@@ -1,5 +1,5 @@
-import { cameraMoveFor, CAMERA_MOVES, dashRace, raceDraft, challengePhase, formatTotal, localDate, myTotal, parseNumber, type Challenge } from "@apex/core";
-import { Icons, RaceTrack } from "@apex/ui";
+import { HERO_IMAGES, cameraMoveFor, CAMERA_MOVES, dashRace, raceDraft, phaseText, challengePhase, formatTotal, localDate, myTotal, parseNumber, type Challenge } from "@apex/core";
+import { Icons, RaceTrack, TeamHero } from "@apex/ui";
 import { useFeatures } from "../../data/features";
 import { PostToTeam } from "../../app/TeamParts";
 import { useTeamApi } from "../../data/team";
@@ -34,7 +34,11 @@ export function Challenges({ say }: { say: (m: string) => void }) {
 
   return (
     <>
-      <div><div className="eyebrow">Challenges</div><h1 className="h1">Train together</h1></div>
+      <TeamHero art={HERO_IMAGES.sled} eyebrow={open.length ? `${open.length} live` : "Challenges"} title="Challenges" caption={`Set by ${coachName}`}
+        pills={[
+          ...(data.joined.length ? [{ icon: "trophy" as const, text: `${data.joined.filter((id) => open.some((c) => c.id === id)).length} joined` }] : []),
+          ...(open[0] ? [{ icon: "clock" as const, text: phaseText(open[0], today) }] : []),
+        ]} />
       <ChallengeStatus data={data} />
       {data.status === "ready" && data.challenges.length === 0 && <div className="card small">No challenges right now. {coachName} will start one soon.</div>}
       {open.map((c) => (

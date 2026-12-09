@@ -19,13 +19,13 @@ export const teamInitials = (name: string) => name.replace(/\./g, "").split(" ")
 /** The team's own studio still: two of our athletes mid high five. */
 export const TEAM_ART = { src: "/hero/team.webp", cut: "/hero/team-cut.webp", focus: "center 40%", word: "Team", ink: "light" as const, video: "/hero/loops/team.mp4" };
 
-export function TeamHero({ eyebrow, title, pills, children }: { eyebrow: string; title: string; pills: { icon: IconName; text: string }[]; children?: ReactNode }) {
+export function TeamHero({ eyebrow, title, pills, children, art = TEAM_ART, caption = "Train together" }: { eyebrow: string; title: string; pills: { icon: IconName; text: string }[]; children?: ReactNode; art?: Parameters<typeof HeroBackdrop>[0]["art"]; caption?: string }) {
   return (
     <div className="hero tm-hero">
-      <HeroBackdrop art={TEAM_ART} />
+      <HeroBackdrop art={art} />
       <div className="hero-top"><span className="gpill dim caps">{eyebrow}</span></div>
       <div className="hero-body">
-        <EditorialTitle as="h1" text={title} caption="Train together" />
+        <EditorialTitle as="h1" text={title} caption={caption} />
         {pills.length > 0 && (
           <div className="gpills">
             {pills.map((p, i) => { const I = Icons[p.icon]; return <span key={p.text} className="gpill num" style={{ ["--i" as string]: i }}><I /> {p.text}</span>; })}
