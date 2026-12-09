@@ -27,6 +27,7 @@ describe("hero images", () => {
     expect(heroForWorkout({ name: "Calisthenics · skills", items: [] })).toBe("calisthenics");
     expect(heroForWorkout({ name: "Mobility flow", items: [] })).toBe("mobility");
     expect(heroForWorkout({ name: "Circuit A · 40 on / 20 off", items: [] })).toBe("kettlebell");
+    expect(heroForWorkout({ name: "HIIT finisher", items: [] })).toBe("rope");
     expect(heroForWorkout({ items: [] })).toBe("dumbbell");
   });
   it("picks a photo for each cardio sport and every image has a file", () => {
