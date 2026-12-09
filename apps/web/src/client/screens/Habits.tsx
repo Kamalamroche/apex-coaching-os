@@ -2,6 +2,7 @@ import { dashWin, bedtimeGoal, clockLabel, clockMinutes, eveningProgress, format
 import { useEffect, useRef, useState } from "react";
 import { Celebrate, dashPop, HabitDays, Icons, LiquidTile, NightTile, StepsTile } from "@apex/ui";
 import { useFeatures } from "../../data/features";
+import { PagePeek } from "../../app/DashParts";
 import { useAppInfo } from "../../app/AppContext";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
 import { useActivitiesIfAny } from "../../data/ActivityContext";
@@ -67,6 +68,7 @@ export function Habits() {
     <>
       <div className="stack" style={{ gap: 12 }}>
         <div><div className="eyebrow">Habits</div><h1 className="h1">{due.length ? `${done} of ${due.length} today` : "Your habits"}</h1></div>
+        <PagePeek page="habits" />
         {due.length > 0 && <LiquidTile title="Today." sub={done === due.length ? "All done" : `${due.length - done} to go`} value={Math.round((done / due.length) * 100)} max={100} label={`${done} of ${due.length} habits done today`} />}
       </div>
       {s.status !== "ready" ? status : !s.habits.length ? (

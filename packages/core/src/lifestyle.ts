@@ -2,6 +2,7 @@ import type { Micros } from "./micros";
 import { sampleMealPlan, type MealPlan } from "./mealPlans";
 import { cleanPortions, type Portions, type TrackingStyle } from "./nutritionStyle";
 import { SAVED_MEALS_MAX, type SavedItem, type SavedMeal } from "./savedMeals";
+import type { MealNote } from "./mealNotes";
 import { cleanSupplements, sampleSupplements, toggleSupplementTick, type Supplement, type SupplementTick } from "./supplements";
 /* Habits, nutrition targets with a food log, and the onboarding questionnaire.
    The coach sets habits and targets; the client ticks habits, logs food and fills in the questionnaire once.
@@ -364,6 +365,10 @@ export interface LifestyleState {
   supplementTicks: SupplementTick[];
   /** False when the live database doesn't have the supplement tables yet: the card hides and nothing else changes. */
   supplementsReady: boolean;
+  /** The coach's comments on meals, from about the last month. */
+  mealNotes: MealNote[];
+  /** False when the live database doesn't have the meal notes table yet. */
+  mealNotesReady: boolean;
   /** "needs-update": the database doesn't have these tables yet (the SQL hasn't run). */
   status: "loading" | "ready" | "needs-update" | "error";
   error?: string;
@@ -403,6 +408,9 @@ export interface LifestyleStore {
   setSupplements(items: Supplement[]): void;
   /** Client: taken or not taken on a day. */
   setSupplementTaken(id: string, day: string, taken: boolean): void;
+  /** Coach: comment on a meal, or take a comment back. */
+  addMealNote(n: MealNote): void;
+  removeMealNote(id: string): void;
 }
 
 /* ---------- Database rows ---------- */
@@ -499,7 +507,7 @@ export function sampleLifestyle(now = new Date()): Omit<LifestyleState, "status"
     sip(1, 500, 8, 5, addDays(today, -1)), sip(2, 500, 11, 30, addDays(today, -1)), sip(3, 750, 14, 10, addDays(today, -1)), sip(4, 750, 18, 40, addDays(today, -1)),
     sip(5, 250, 7, 40), sip(8, 200, 8, 10, today, "coffee"), sip(6, 500, 10, 15), sip(7, 250, 12, 30, today, "juice"),
   ];
-  return { habits, ticks, water, waterReady: true, mealPlan: sampleMealPlan(now), planReady: true, targets: { kcal: 1900, proteinG: 120, carbsG: 210, fatG: 60, note: "Aim for 30 g of protein at breakfast." }, food, intake: null, style: "macros", portionTargets: null, savedMeals: [], styleReady: true, supplements: sampleSupplements(), supplementTicks: [1, 2, 3, 4, 5, 6].flatMap((d) => ["demo-sup-creatine", "demo-sup-d3", "demo-sup-whey", ...(d % 3 ? ["demo-sup-mag"] : [])].filter((id) => !(id === "demo-sup-d3" && d === 4)).map((supplementId) => ({ supplementId, day: addDays(today, -d) }))), supplementsReady: true };
+  return { habits, ticks, water, waterReady: true, mealPlan: sampleMealPlan(now), planReady: true, targets: { kcal: 1900, proteinG: 120, carbsG: 210, fatG: 60, note: "Aim for 30 g of protein at breakfast." }, food, intake: null, style: "macros", portionTargets: null, savedMeals: [], styleReady: true, supplements: sampleSupplements(), supplementTicks: [1, 2, 3, 4, 5, 6].flatMap((d) => ["demo-sup-creatine", "demo-sup-d3", "demo-sup-whey", ...(d % 3 ? ["demo-sup-mag"] : [])].filter((id) => !(id === "demo-sup-d3" && d === 4)).map((supplementId) => ({ supplementId, day: addDays(today, -d) }))), supplementsReady: true, mealNotes: [{ id: "demo-note-1", day: today, meal: "breakfast", body: "Good start: the yoghurt gets your protein going. Add a scoop of whey to the oats tomorrow.", createdAt: `${today}T09:10:00.000Z` }], mealNotesReady: true };
 }
 
 type StorageLike = Pick<Storage, "getItem" | "setItem">;
@@ -529,8 +537,8 @@ export function createDemoLifestyleStore(
   const update = (fn: (s: LifestyleState) => LifestyleState) => {
     state = fn(state);
     try {
-      const { habits, ticks, targets, food, intake, water, mealPlan, style, portionTargets, savedMeals, supplements, supplementTicks } = state;
-      storage?.setItem(DEMO_LIFESTYLE_KEY, JSON.stringify({ habits, ticks, targets, food, intake, water, mealPlan, style, portionTargets, savedMeals, supplements, supplementTicks }));
+      const { habits, ticks, targets, food, intake, water, mealPlan, style, portionTargets, savedMeals, supplements, supplementTicks, mealNotes } = state;
+      storage?.setItem(DEMO_LIFESTYLE_KEY, JSON.stringify({ habits, ticks, targets, food, intake, water, mealPlan, style, portionTargets, savedMeals, supplements, supplementTicks, mealNotes }));
     } catch {
       /* storage full or blocked: the change still shows in this tab */
     }
@@ -574,16 +582,18 @@ export function createDemoLifestyleStore(
       return { ...s, supplements: list, supplementTicks: s.supplementTicks.filter((t) => list.some((x) => x.id === t.supplementId)) };
     }),
     setSupplementTaken: (id, day, taken) => update((s) => ({ ...s, supplementTicks: toggleSupplementTick(s.supplementTicks, id, day, taken) })),
+    addMealNote: (n) => update((s) => ({ ...s, mealNotes: [...s.mealNotes.filter((x) => x.id !== n.id), n] })),
+    removeMealNote: (id) => update((s) => ({ ...s, mealNotes: s.mealNotes.filter((x) => x.id !== id) })),
   };
 }
 
 /** A store with nothing in it, for a coach with no clients yet. */
 export function emptyLifestyleStore(): LifestyleStore {
-  const state: LifestyleState = { habits: [], ticks: [], targets: null, food: [], intake: null, water: [], waterReady: true, mealPlan: null, planReady: true, style: "macros", portionTargets: null, savedMeals: [], styleReady: true, supplements: [], supplementTicks: [], supplementsReady: true, status: "ready" };
+  const state: LifestyleState = { habits: [], ticks: [], targets: null, food: [], intake: null, water: [], waterReady: true, mealPlan: null, planReady: true, style: "macros", portionTargets: null, savedMeals: [], styleReady: true, supplements: [], supplementTicks: [], supplementsReady: true, mealNotes: [], mealNotesReady: true, status: "ready" };
   const noop = () => {};
   return {
     get: () => state, subscribe: () => noop, saveHabit: noop, removeHabit: noop, setHabitDone: noop, setTargets: noop, setMealPlan: noop, addFood: noop, removeFood: noop, addWater: noop, removeWater: noop, submitIntake: async () => {},
-    setStyle: noop, saveMeal: noop, removeSavedMeal: noop, uploadMealPhoto: async () => "", mealPhotoUrl: async () => null, setSupplements: noop, setSupplementTaken: noop,
+    setStyle: noop, saveMeal: noop, removeSavedMeal: noop, uploadMealPhoto: async () => "", mealPhotoUrl: async () => null, setSupplements: noop, setSupplementTaken: noop, addMealNote: noop, removeMealNote: noop,
   };
 }
 

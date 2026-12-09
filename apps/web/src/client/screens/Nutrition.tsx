@@ -1,5 +1,5 @@
-import { FOODS, RECIPES, HERO_IMAGES, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
-import { FuelGauge, Icons, Sheet, dashPop, MacroRings, MacroTable, MicroStrip, ScriptTitle, WeekFuel, useUnits } from "@apex/ui";
+import { savedMealFrom, FOODS, RECIPES, HERO_IMAGES, dashBody, dashFood, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
+import { FuelHero, Icons, Sheet, dashPop, MacroTable, MicroStrip, WeekFuel, useUnits } from "@apex/ui";
 import { useRef, useState } from "react";
 import { useApexState } from "@apex/core/react";
 import { ClientPlan, RecipeSheet, RecipeShelf, WorkoutFuelCard } from "../../app/MealPlanParts";
@@ -11,6 +11,8 @@ import { LabelScan, ProteinSpread, MealPhoto, MealPhotoButton, PortionBoard, Por
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { useFeatures } from "../../data/features";
 import { ClientSupplements } from "../../app/SupplementParts";
+import { ClientMealNotes } from "../../app/MealNoteParts";
+import { useDictation } from "../../app/handsFree";
 
 type NutView = "today" | "plan" | "recipes" | "week";
 const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["recipes", "Recipes"], ["week", "Week"]];
@@ -46,6 +48,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const [pick, setPick] = useState<{ food: Food; portions: number } | null>(null);
   const [q, setQ] = useState("");
   const [quick, setQuick] = useState(false);
+  const [keepFood, setKeepFood] = useState(true);
   const [qa, setQa] = useState({ name: "", kcal: "", p: "", c: "", f: "", fi: "", su: "", sa: "" });
   const { program, workout } = useApexState(useStore());
   const eaten = dayTotals(s.food, day);
@@ -84,6 +87,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const streak = loggingStreak(s.food, today);
   const yesterdayFood = todays.length ? [] : s.food.filter((f) => f.day === addDays(day, -1));
   const split = macroSplit(eaten);
+  // Dash on the top card: waiting, eating, flexing at the protein goal, cheering on target. Her body follows the logging streak.
+  const dashMeal = dashFood(eaten, look.numbers ? t : null, todays.length, dashBody(streak));
   const planSplit = t ? macroSplit(t) : null;
 
   const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { addEntry({ ...e, id: crypto.randomUUID(), day, meal }); fed(e); };
@@ -91,7 +96,10 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const addQuick = () => {
     if (!qa.name.trim() || qaKcal === null) return;
     const opt = (k: "fibreG" | "sugarG" | "saltG", v: string) => { const n = parseNumber(v); return n === null ? {} : { [k]: n }; };
-    add({ name: qa.name.trim(), kcal: qaKcal, proteinG: parseNumber(qa.p) ?? 0, carbsG: parseNumber(qa.c) ?? 0, fatG: parseNumber(qa.f) ?? 0, ...opt("fibreG", qa.fi), ...opt("sugarG", qa.su), ...opt("saltG", qa.sa) });
+    const entry = { name: qa.name.trim(), kcal: qaKcal, proteinG: parseNumber(qa.p) ?? 0, carbsG: parseNumber(qa.c) ?? 0, fatG: parseNumber(qa.f) ?? 0, ...opt("fibreG", qa.fi), ...opt("sugarG", qa.su), ...opt("saltG", qa.sa) };
+    add(entry);
+    // My foods: kept with the saved meals, so it shows at the top of Add food next time and logs in one tap.
+    if (keepFood && s.styleReady) { store.saveMeal(savedMealFrom(entry.name, meal, [{ ...entry, id: "", day, meal }], crypto.randomUUID())); say?.(`${entry.name} saved to your foods`); }
     setQa({ name: "", kcal: "", p: "", c: "", f: "", fi: "", su: "", sa: "" });
     setQuick(false);
   };
@@ -117,40 +125,27 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         })}
       </div>}
       {view === "today" && <>
-      <section className="fuelboard">
-        <img className="fb-bg" src={HERO_IMAGES.meal.src} alt="" />
-        <div className="fb-head">
-          <div className="gpills"><span className="gpill caps">Nutrition · {isToday ? "today" : dayName(day)}</span>{hasProgram && <span className="gpill dim">{session ? <><Icons.train />Training day</> : <><Icons.sleep />Rest day</>}</span>}{streak > 1 && <span className="gpill dim"><Icons.flame />{streak} days logged</span>}</div>
-          {t && eaten.kcal >= t.kcal * 0.9 && eaten.kcal <= t.kcal * 1.05 ? <ScriptTitle script="Right">on target</ScriptTitle> : <ScriptTitle script="Fuel">{isToday ? "for today" : `for ${new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long" })}`}</ScriptTitle>}
-        </div>
-        {!t && look.numbers && <p className="fb-note">{coachName} hasn't set your targets yet. Log what you eat and they'll use it to set them.</p>}
-        {look.numbers && <div className="fb-glass">
-          <FuelGauge eaten={eaten.kcal} target={t?.kcal ?? null} logs={todays.length} />
-        </div>}
-        {t && look.numbers && (
-          <MacroRings lines={[
-            { label: "Protein", value: eaten.proteinG, target: t.proteinG, unit: "g", colour: "var(--viz-1)" },
-            ...(look.carbsFat ? [
-              { label: "Carbs", value: eaten.carbsG, target: t.carbsG, unit: "g", colour: "var(--act)" },
-              { label: "Fat", value: eaten.fatG, target: t.fatG, unit: "g", colour: "var(--viz-3)" },
-            ] : []),
-          ]} />
-        )}
-        {look.portions && <div className="fb-glass"><PortionBoard food={s.food} day={day} target={portionTarget} /><p className="tiny fb-hands">Your hands are your guide: {coachName} set these for you. No weighing, no counting.</p></div>}
-        {look.photoFirst && <div className="fb-glass fb-photos"><b className="num">{todays.filter((f) => f.photo).length}</b><span>meal photo{todays.filter((f) => f.photo).length === 1 ? "" : "s"} {isToday ? "today" : `on ${dayName(day)}`}. {coachName} sees each one.</span></div>}
-        {t?.kind === "rest" && look.numbers && <p className="fb-note">Rest day targets from {coachName}: fewer carbs, same protein.</p>}
-        {t?.note && <div className="fb-glass fb-coach"><b>{coachName}:</b> {t.note}</div>}
-      </section>
-
-      {t && look.numbers && (
-        <div className="card nut-sum" aria-label={`Goal ${t.kcal} minus food ${Math.round(eaten.kcal)} equals ${t.kcal - Math.round(eaten.kcal)} kcal left`}>
-          <div><b className="num">{t.kcal.toLocaleString("en-GB")}</b><span className="tiny">Goal</span></div>
-          <span className="nut-op">−</span>
-          <div><b className="num">{Math.round(eaten.kcal).toLocaleString("en-GB")}</b><span className="tiny">Food</span></div>
-          <span className="nut-op">=</span>
-          <div className={t.kcal - eaten.kcal < 0 ? "over" : "left"}><b className="num">{Math.abs(Math.round(t.kcal - eaten.kcal)).toLocaleString("en-GB")}</b><span className="tiny">{t.kcal - eaten.kcal < 0 ? "Over" : "Left"}</span></div>
-        </div>
-      )}
+      <FuelHero
+        kicker={`Nutrition · ${isToday ? "today" : dayName(day)}`}
+        pills={<>{hasProgram && <span className="fh-pill">{session ? <><Icons.train width={13} height={13} />Training day</> : <><Icons.sleep width={13} height={13} />Rest day</>}</span>}{streak > 1 && <span className="fh-pill"><Icons.flame width={13} height={13} />{streak} days</span>}</>}
+        clip={dashMeal.clip}
+        photo={dashOn ? undefined : HERO_IMAGES.meal.src}
+        line={dashOn ? dashMeal.line : t ? `${Math.round(eaten.kcal).toLocaleString("en-GB")} of ${t.kcal.toLocaleString("en-GB")} kcal so far.` : "Log what you eat today."}
+        eaten={look.numbers ? eaten.kcal : null}
+        goal={look.numbers && t ? t.kcal : null}
+        macros={t && look.numbers ? [
+          { label: "Protein", value: eaten.proteinG, target: t.proteinG, colour: "var(--viz-1)" },
+          ...(look.carbsFat ? [
+            { label: "Carbs", value: eaten.carbsG, target: t.carbsG, colour: "var(--act)" },
+            { label: "Fat", value: eaten.fatG, target: t.fatG, colour: "var(--viz-3)" },
+          ] : []),
+        ] : undefined}
+        note={t?.note ? <><b>{coachName}:</b> {t.note}</> : !t && look.numbers ? `${coachName} hasn't set your targets yet. Log what you eat and they'll use it to set them.` : undefined}
+      >
+        {look.portions && <><PortionBoard food={s.food} day={day} target={portionTarget} /><p className="tiny">Your hands are your guide: {coachName} set these for you. No weighing, no counting.</p></>}
+        {look.photoFirst && <div className="fh-photos small"><b className="num">{todays.filter((f) => f.photo).length}</b> meal photo{todays.filter((f) => f.photo).length === 1 ? "" : "s"} {isToday ? "today" : `on ${dayName(day)}`}. {coachName} sees each one.</div>}
+        {t?.kind === "rest" && look.numbers && <p className="tiny" style={{ margin: 0 }}>Rest day targets from {coachName}: fewer carbs, same protein.</p>}
+      </FuelHero>
 
       {!look.photoFirst && (
         <button type="button" className="nut-findbar" onClick={() => openAdd(mealNow())}>
@@ -182,6 +177,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
                   <button className="iconbtn" aria-label={`Remove ${f.name}`} onClick={() => store.removeFood(f.id)}><Icons.close width={16} height={16} /></button>
                 </div>
               ))}
+              <ClientMealNotes day={day} meal={m.key} coachName={coachName} />
               {prev && !look.photoFirst && (
                 <div className="li nut-repeat">
                   <div className="grow"><div className="small" style={{ color: "var(--text)" }}>Same as {dayName(prev.day)}?</div><div className="tiny">{prev.items.map((f) => f.name).join(", ")} · <span className="num">{Math.round(prev.items.reduce((a, f) => a + f.kcal, 0))} kcal</span></div></div>
@@ -287,6 +283,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
                 <label key={k} className="tiny" style={{ display: "flex", flexDirection: "column", gap: 4 }}>{l} · optional<input id={`qa-${k}`} className="field num" inputMode="decimal" value={qa[k]} onChange={(e) => setQa({ ...qa, [k]: e.target.value })} /></label>
               ))}
             </div>
+            {s.styleReady && <label className="small row" style={{ gap: 8 }}><input type="checkbox" checked={keepFood} onChange={(e) => setKeepFood(e.target.checked)} /> Save to my foods for next time</label>}
             <button className="btn act block" disabled={!qa.name.trim() || qaKcal === null} onClick={addQuick}>Add to {MEALS.find((m) => m.key === meal)?.label.toLowerCase()}</button>
           </div>
         ) : (
@@ -356,13 +353,20 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
 function DescribeMeal({ text, setText, mealLabel, onAdd }: { text: string; setText: (v: string) => void; mealLabel: string; onAdd: (items: MealItem[]) => void }) {
   const [dropped, setDropped] = useState<number[]>([]);
   const parsed = parseMeal(text, FOODS);
+  // Say it instead of typing: what's heard is added to the box, then read like typed words.
+  const mic = useDictation((heard) => { setText(text.trim() ? `${text.trim()}, ${heard}` : heard); setDropped([]); });
   const items = parsed.items.filter((_, i) => !dropped.includes(i));
   const total = items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.proteinG, c: a.c + i.carbsG, f: a.f + i.fatG }), { kcal: 0, p: 0, c: 0, f: 0 });
   const r = (v: number) => Math.round(v);
   return (
     <div className="stack nut-say" style={{ gap: 10 }}>
-      <textarea id="mealtext" className="field" rows={2} maxLength={400} placeholder="e.g. 2 eggs, 2 slices of toast and a banana" value={text}
-        onChange={(e) => { setText(e.target.value); setDropped([]); }} />
+      <div className="nut-say-box">
+        <textarea id="mealtext" className="field" rows={2} maxLength={400} placeholder={mic.supported ? "Type or tap the mic: 2 eggs, 2 slices of toast and a banana" : "e.g. 2 eggs, 2 slices of toast and a banana"} value={text}
+          onChange={(e) => { setText(e.target.value); setDropped([]); }} />
+        {mic.supported && <button type="button" className={`nut-mic${mic.listening ? " on" : ""}`} aria-pressed={mic.listening} aria-label={mic.listening ? "Stop listening" : "Say what you ate"} onClick={mic.toggle}><Icons.mic width={18} height={18} /></button>}
+      </div>
+      {mic.listening && <div className="tiny" role="status">{mic.heard ? `“${mic.heard}”` : "Listening… say what you ate"}</div>}
+      {mic.error && <div className="tiny" style={{ color: "var(--warn)" }}>{mic.error}</div>}
       {parsed.items.length > 0 && (
         <div className="card flat list">
           {parsed.items.map((i, n) => dropped.includes(n) ? null : (

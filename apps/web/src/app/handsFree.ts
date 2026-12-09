@@ -126,3 +126,43 @@ export function useWakeLock(on: boolean) {
     return () => { live = false; document.removeEventListener("visibilitychange", vis); void lock?.release().catch(() => {}); };
   }, [on]);
 }
+
+/**
+ * Dictation for a text box (Nutrition → Describe): say "two eggs, toast and a banana" and the words land in the box.
+ * The phone's own recogniser, British English; `supported` is false where the browser has none, so the mic hides.
+ */
+export function useDictation(onText: (text: string) => void) {
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const rec = useRef<Rec | null>(null);
+  const cb = useRef(onText);
+  cb.current = onText;
+  useEffect(() => () => rec.current?.abort(), []);
+  const toggle = () => {
+    if (listening) { rec.current?.stop(); return; }
+    const Ctor = recCtor();
+    if (!Ctor) return;
+    const r = new Ctor();
+    r.lang = "en-GB";
+    r.continuous = false;
+    r.interimResults = true;
+    r.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (!res) continue;
+        if (res.isFinal) cb.current(res[0].transcript.trim());
+        else interim += res[0].transcript;
+      }
+      setHeard(interim);
+    };
+    r.onerror = (e) => setError(e.error === "not-allowed" ? "Microphone access is blocked. Allow it in your browser settings." : e.error === "no-speech" ? "Didn't catch that. Tap the mic and try again." : `Listening stopped (${e.error}).`);
+    r.onend = () => { setListening(false); setHeard(""); };
+    rec.current = r;
+    setError(null);
+    setListening(true);
+    try { r.start(); } catch { setListening(false); }
+  };
+  return { supported: !!recCtor(), listening, heard, error, toggle };
+}

@@ -1,3 +1,4 @@
+import { PagePeek } from "../../app/DashParts";
 import { HERO_IMAGES, bestPerDay, headlineLift, changeOver, formatSleep, measurementSeries, newestFirst, shortDate, signed, type MeasureKey, type PhotoUpload } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { BackLink, CountUp, EditorialTitle, HeroBackdrop, Icons, Sheet, Spark, useT, useUnits } from "@apex/ui";
@@ -44,6 +45,7 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
   return (
     <>
       {modes}
+      <PagePeek page="progress" />
       <section className="hero cover short pg-cover" aria-label="Your progress">
         <HeroBackdrop art={HERO_IMAGES.upper} word={null} />
         <div className="cv-title">

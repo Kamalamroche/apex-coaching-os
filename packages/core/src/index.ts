@@ -111,6 +111,7 @@ export * from "./profileTabs";
 export * from "./clientFeatures";
 export * from "./nutritionStyle";
 export * from "./supplements";
+export * from "./mealNotes";
 export * from "./foodLabel";
 export * from "./savedMeals";
 export * from "./nutritionInsights";

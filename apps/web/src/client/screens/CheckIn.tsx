@@ -2,6 +2,7 @@ import { RATINGS, foodWeek, localDate, targetsFor, workoutOn, answersFor, parseN
 import { useApexState } from "@apex/core/react";
 import { BackLink, RatingPicker, WheelInput, useUnits } from "@apex/ui";
 import { useLifestyle } from "../../data/LifestyleContext";
+import { PagePeek } from "../../app/DashParts";
 import { FoodWeekCard } from "../../app/NutritionStyleParts";
 import { useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
@@ -61,6 +62,7 @@ export function CheckIn({ onExit, onDone }: { onExit: () => void; onDone: () => 
     <>
       <BackLink onClick={onExit}>Back</BackLink>
       <div><div className="eyebrow">Weekly check-in</div><h1 className="h1">How was your week?</h1><p className="sub">About two minutes. {coachName} reads every one and uses it to plan next week. Skip anything you don't track.</p></div>
+      <PagePeek page="checkin" />
 
       <section className="card stack">
         <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Body</h2></div>

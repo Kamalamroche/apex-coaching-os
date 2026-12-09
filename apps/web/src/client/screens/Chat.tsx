@@ -3,6 +3,7 @@ import { AnswerHit, Avatar, Icons, Label } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { Thread } from "../../app/Thread";
+import { PagePeek } from "../../app/DashParts";
 import { useExtras } from "../../data/extras";
 import { useStore } from "../../data/StoreContext";
 
@@ -11,6 +12,7 @@ export function Chat({ say }: { say?: (m: string) => void }) {
   return (
     <>
       <div className="row"><Avatar initials={coachName.slice(0, 1).toUpperCase()} tone="var(--act)" /><div><h1 className="h1" style={{ fontSize: 20 }}>Coach {coachName}</h1><div className="tiny">Usually replies within a few hours</div></div></div>
+      <PagePeek page="messages" />
       <Ask say={say} />
       <Thread me="client" to={coachName} say={say} />
     </>

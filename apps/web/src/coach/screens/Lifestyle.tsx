@@ -11,8 +11,9 @@ import { useEffect, useState } from "react";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
 import { CoachPlanEditor } from "../../app/MealPlanParts";
 import { CoachSupplements } from "../../app/SupplementParts";
+import { CoachMealLog } from "../../app/MealNoteParts";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
-import { MealPhoto, MealPhotoGallery, ProteinSpread, TrackingStyleCard } from "../../app/NutritionStyleParts";
+import { MealPhotoGallery, ProteinSpread, TrackingStyleCard } from "../../app/NutritionStyleParts";
 import { addDays, targetsChangeMessage } from "@apex/core";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -167,13 +168,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
           <MicroStrip totals={microTotals(todays)} caption={`Today: from ${microTotals(todays).withData} of ${todays.length} foods that list fibre, sugar and salt.`} />
         </div>
       )}
-      {todays.length > 0 && (
-        <div className="card flat list">
-          {todays.map((f) => (
-            <div key={f.id} className="li">{f.photo && <MealPhoto photo={f.photo} alt={`${f.meal} photo`} className="mp-thumb" />}<div className="grow"><div className="h3">{f.name}</div><div className="tiny">{f.meal[0]?.toUpperCase()}{f.meal.slice(1)} · <span className="num">P {f.proteinG} · C {f.carbsG} · F {f.fatG}</span></div></div><span className="num small">{Math.round(f.kcal)}</span></div>
-          ))}
-        </div>
-      )}
+      {(s.food.length > 0 || s.mealNotes.length > 0) && <CoachMealLog name={name} today={today} />}
       <MealPhotoGallery name={name} say={say} />
         {!t && !s.food.length && <div className="card small">Nothing to show yet. Set {name}'s targets and tracking style under Targets, and their food shows here as they log it.</div>}
       </>}

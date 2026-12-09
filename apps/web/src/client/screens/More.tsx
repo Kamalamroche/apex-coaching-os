@@ -1,6 +1,7 @@
 import { CLIENTS, dayTotals, goalProgress, habitsOn, isDone, localDate } from "@apex/core";
 import { Avatar, BackLink, Icons, type IconName, ScriptTitle, useT, useUnits } from "@apex/ui";
 import { useState } from "react";
+import { PagePeek } from "../../app/DashParts";
 import { SampleNote } from "../../app/AppContext";
 import { useAppInfo } from "../../app/AppContext";
 import { useLifestyle } from "../../data/LifestyleContext";
@@ -140,6 +141,7 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
   return (
     <>
       <div><p className="sub" style={{ margin: 0 }}>{t("More")}</p><ScriptTitle script={t("Everything")} className="sm">{t("else")}</ScriptTitle></div>
+      <PagePeek page="more" />
       {GROUPS.map(([label, keys]) => {
         const items = keys.filter(shown).map((k) => MENU.find((m) => m[0] === k)).filter((m): m is [View, string, string] => !!m);
         return items.length ? (
