@@ -31,8 +31,12 @@ const markIntro = (intro: string) => { try { localStorage.setItem(`${INTRO_KEY}.
 /** A follow-up: after `after` ms on the loop, play `via` once, then stay on `clip` (bored, then she storms up and knocks). */
 export interface DashThen { after: number; via: string; clip: string }
 
-export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, then }: { clip: string; label: string; intro?: string; introKey?: string; onDone?: () => void; gags?: string[]; then?: DashThen }) {
+/** Her reactions when tapped, in turn (core dashPoke), with the sound that goes with each. */
+const POKES: { clip: string; fx: DashFx }[] = [{ clip: "flex", fx: "pop" }, { clip: "cheer", fx: "cheer" }, { clip: "balance", fx: "pop" }, { clip: "dance", fx: "cheer" }, { clip: "wave", fx: "pop" }];
+
+export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, then, poke = false }: { clip: string; label: string; intro?: string; introKey?: string; onDone?: () => void; gags?: string[]; then?: DashThen; poke?: boolean }) {
   const still = reduceMotion();
+  const pokes = useRef(0);
   const [entrance, setEntrance] = useState<string | null>(() => (intro && introKey && !still && !introSeen(introKey) ? intro : null));
   const [shown, setShown] = useState(clip);
   const [fading, setFading] = useState(false);
@@ -77,6 +81,24 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
     const t = window.setTimeout(() => setEntrance(list[Math.floor(Math.random() * list.length)] ?? null), 9000 + Math.random() * 9000);
     return () => window.clearTimeout(t);
   }, [gagList, entrance, still]);
+  // Tap her and she reacts: a flex, a cheer, a dance... then back to what she was doing.
+  const onPoke = () => {
+    const p = POKES[pokes.current++ % POKES.length]!;
+    dashFx(p.fx);
+    try { navigator.vibrate?.(18); } catch { /* not supported */ }
+    if (!still) setEntrance(p.clip);
+  };
+  if (poke) {
+    return (
+      <button type="button" className={`dash-clip poke${fading ? " fading" : ""}${entrance && POKES.some((p) => p.clip === entrance) ? " poked" : ""}`} aria-label={`${label}. Tap Dash`} onClick={onPoke}>
+        {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
+          <video ref={ref} key={`intro-${entrance}`} src={clipSrc(entrance)} poster={posterSrc(entrance)} autoPlay muted playsInline preload="auto" aria-hidden="true" onEnded={endEntrance} onError={endEntrance} />
+        ) : (
+          <video ref={ref} key={shown} src={clipSrc(shown)} poster={posterSrc(shown)} autoPlay muted loop={!onDone} playsInline preload="metadata" aria-hidden="true" onEnded={onDone} onError={onDone} />
+        )}
+      </button>
+    );
+  }
   return (
     <div className={`dash-clip${fading ? " fading" : ""}`} role="img" aria-label={label}>
       {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
@@ -97,13 +119,24 @@ const GAGS = ["chase", "balance"];
 const BORED_THEN: DashThen = { after: 6000, via: "annoyed", clip: "knock" };
 
 /** Today's Dash: the progress shown as a character. Tapping opens her page. */
-export function DashStage({ clip, intro, mood, line, bodyLine, onOpen }: { clip: string; intro?: string; mood: string; line: string; bodyLine: string; onOpen: () => void }) {
+export function DashStage({ clip, intro, mood, line, bodyLine, onOpen, chatter }: { clip: string; intro?: string; mood: string; line: string; bodyLine: string; onOpen: () => void; chatter?: string[] }) {
+  // Now and then she says something about the client's real day, then goes back to her main line.
+  const lines = [line, ...(chatter ?? []).filter((l) => l !== line)];
+  const [at, setAt] = useState(0);
+  const key = lines.join("|");
+  useEffect(() => { setAt(0); }, [key]);
+  useEffect(() => {
+    if (lines.length < 2 || reduceMotion()) return;
+    const t = window.setInterval(() => setAt((n) => (n + 1) % lines.length), 6500);
+    return () => window.clearInterval(t);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const said = lines[at % lines.length] ?? line;
   return (
     <button className={`dash-stage${LOW.has(clip) ? " low" : ""}`} onClick={onOpen} aria-label={`Dash: ${line} Open Dash`}>
       <DashClip clip={clip} intro={intro} gags={mood === "idle" ? GAGS : undefined} then={clip === "bored" ? BORED_THEN : undefined} label={`Dash the ostrich, ${mood}`} />
       <span className="dash-kick">Dash</span>
       <span className="dash-copy">
-        <b>{line}</b>
+        <b key={said} className="dash-said" aria-live="polite">{said}</b>
         <small>{bodyLine}</small>
       </span>
       <span className="dash-go" aria-hidden="true"><Icons.forward width={16} height={16} /></span>
@@ -186,7 +219,7 @@ export function DashPage({ clip, line, body, bodyLine, looks, worn, onWear, onSh
         <span className="eyebrow">Your training buddy</span>
         <span style={{ width: 36 }} />
       </div>
-      <div className="dash-hero"><DashClip clip={clip} label="Dash the ostrich" /><img className="dash-hero-look" src={dashLookSrc(worn)} alt="" /></div>
+      <div className="dash-hero"><DashClip clip={clip} label="Dash the ostrich" poke /><img className="dash-hero-look" src={dashLookSrc(worn)} alt="" /></div>
       <h1 className="h1">Dash</h1>
       <p className="sub">{line}</p>
       <button className="btn act block" onClick={onShare}><Icons.share width={16} height={16} /> Share "Dash and I"</button>

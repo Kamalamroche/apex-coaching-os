@@ -69,6 +69,7 @@ export * from "./rings";
 export * from "./levels";
 export * from "./rewards";
 export * from "./dash";
+export * from "./dashMoments";
 export * from "./home";
 export * from "./voiceCoach";
 export * from "./team";

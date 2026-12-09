@@ -1,4 +1,4 @@
-import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
+import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
 import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
@@ -207,7 +207,10 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </div>
       )}
 
-      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency} /></section>}
+      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency}
+        chatter={dashChatter({ hour: new Date().getHours(), water: home.water.goal ? { ml: home.water.ml, goal: home.water.goal } : null, streakDays: rings.streak.days,
+          week: { done: week.done, planned: week.planned }, trainedToday: week.days.some((d) => d.today && d.trained), plannedToday: week.days.some((d) => d.today && d.planned),
+          habits: home.habits.due ? { done: home.habits.done, due: home.habits.due } : null, coach: coachName })} /></section>}
       {(on("rings") || (openTeam && on("community"))) && <section aria-label="Today's rings">
         {on("rings") && <>
         <DailyRings rings={rings.today} streak={rings.streak.days} best={rings.streak.best} />

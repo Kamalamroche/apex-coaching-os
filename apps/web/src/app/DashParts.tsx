@@ -1,4 +1,4 @@
-import { DRINKS, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
+import { DRINKS, dashGreeting, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
 import { CountUp, dashPop, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashPeek, DashStage, DashVessel, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -21,7 +21,7 @@ const RANK_KEY = "apex.dash.rank";
 const readBody = (): DashBody => { try { const b = localStorage.getItem(BODY_KEY); return b === "soft" || b === "ripped" ? b : "fit"; } catch { return "fit"; } };
 
 /** Dash on Today, following today's rings and the streak. */
-export function TodayDash({ rings, streakDays, clientName, say, frequency }: { rings: Ring[]; streakDays: number; clientName: string; say?: (m: string) => void; frequency?: DashFrequency | null }) {
+export function TodayDash({ rings, streakDays, clientName, say, frequency, chatter }: { rings: Ring[]; streakDays: number; clientName: string; say?: (m: string) => void; frequency?: DashFrequency | null; chatter?: string[] }) {
   const { coachName } = useAppInfo();
   const { state } = useLaurels();
   const [open, setOpen] = useState(false);
@@ -55,6 +55,16 @@ export function TodayDash({ rings, streakDays, clientName, say, frequency }: { r
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
     dashPop("welcome", "Welcome back. Dash missed you.");
   }, [frequency?.kind]);
+  // Her hello for this part of the day (a wave in the morning), once each, unless a missed-training mood says more.
+  useEffect(() => {
+    if (frequency) return;
+    const g = dashGreeting(new Date().getHours(), clientName);
+    const key = `apex.dash.hello.${new Date().toDateString()}.${g.part}`;
+    try { if (localStorage.getItem(key)) return; } catch { return; }
+    // Marked as seen only once she has actually popped up, so a quick re-render never swallows the hello.
+    const t = window.setTimeout(() => { try { localStorage.setItem(key, "1"); } catch { /* private mode */ } dashPop(g.clip, g.line); }, 1200);
+    return () => window.clearTimeout(t);
+  }, [frequency?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const share = async () => {
     const text = dashShareLine(mood);
     const card = await drawDashCard({ picture: dashLookSrc(worn), line: text, name: clientName.split(" ")[0] ?? clientName, coach: coachName, site: siteName() });
@@ -63,7 +73,7 @@ export function TodayDash({ rings, streakDays, clientName, say, frequency }: { r
   };
   return (
     <>
-      <DashStage clip={clip} intro={frequency?.intro} mood={frequency?.kind ?? mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} />
+      <DashStage clip={clip} intro={frequency?.intro} mood={frequency?.kind ?? mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} chatter={frequency ? undefined : chatter} />
       {open && createPortal(
         <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={looks} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} />,
         document.body,
