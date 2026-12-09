@@ -27,6 +27,7 @@ describe("Dash only moves when the client does", () => {
   it("stands still with nothing done, rests late", () => {
     expect(dashMood(day(0, 0, 0), 9)).toBe("idle");
     expect(dashMood(day(0, 0, 0), 22)).toBe("rest");
+    expect(dashMood(day(0, 0, 0), 15)).toBe("bored");
   });
   it("drinks, walks, runs, flexes and cheers", () => {
     expect(dashMood(day(0, 0, 0.4), 9)).toBe("drink");
@@ -37,6 +38,7 @@ describe("Dash only moves when the client does", () => {
   });
   it("shows her body only when standing still", () => {
     expect(dashClip("idle", "soft")).toBe("idle-soft");
+    expect(dashClip("cheer", "fit")).toBe("dance");
     expect(dashClip("run", "soft")).toBe("run");
   });
   it("writes the line from the ring details", () => {
@@ -109,6 +111,7 @@ describe("Dash and training frequency", () => {
   });
   it("holds up the stopwatch late on a planned day", () => {
     expect(f(["2026-12-07"], "2026-12-09", 17)?.kind).toBe("nudge");
+    expect(f(["2026-12-07"], "2026-12-09", 17)?.clip).toBe("knock");
   });
   it("hides her head after one missed session, and says today brings her out", () => {
     const d = f(["2026-12-04"]);
@@ -116,18 +119,23 @@ describe("Dash and training frequency", () => {
     expect(d?.clip).toBe("hide");
     expect(d?.missed).toBe(1);
     expect(d?.line).toContain("Today's session");
+    expect(d?.intro).toBe("dive");
   });
   it("counts several missed sessions and a whole week off", () => {
     expect(f(["2026-11-30"])?.missed).toBe(3);
+    expect(f(["2026-11-30"])?.clip).toBe("faint");
     expect(f([])?.line).toContain("A week without training");
+    expect(f([])?.clip).toBe("cobweb");
   });
   it("welcomes the client back after a gap", () => {
     expect(f(["2026-12-04", "2026-12-09"])?.kind).toBe("welcome");
+    expect(f(["2026-12-04", "2026-12-09"])?.intro).toBe("zoom");
     expect(f(["2026-11-30", "2026-12-09"])?.kind).toBe("welcome");
   });
   it("is sad at the end of a short week, and not after a full one", () => {
     const s = f(["2026-12-07", "2026-12-09"], "2026-12-13");
     expect(s?.kind).toBe("sad");
+    expect(s?.clip).toBe("rain");
     expect(s?.line).toContain("2 of 3");
     expect(f(["2026-12-07", "2026-12-09", "2026-12-11"], "2026-12-13")).toBeNull();
   });
@@ -142,6 +150,7 @@ describe("Dash on every page", () => {
     expect(dashPeek("train", { hour: 9, plannedToday: true, coach: "Kamal Amroche" }).line).toContain("Kamal");
     expect(dashPeek("train", { hour: 9, trainedToday: true }).clip).toBe("flex");
     expect(dashPeek("train", { hour: 9 }).clip).toBe("rest");
+    expect(dashPeek("train", { hour: 17, plannedToday: true }).clip).toBe("nudge");
     expect(dashPeek("progress", { hour: 9 }).clip).toBe("think");
     expect(dashPeek("messages", { hour: 9, unread: 2 }).line).toContain("written");
     expect(dashPeek("more", { hour: 22 }).clip).toBe("sleepy");

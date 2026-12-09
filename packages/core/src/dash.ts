@@ -8,7 +8,7 @@ import type { Ring } from "./rings";
    - Each Laurel rank (lifetime workouts) unlocks a new look to collect.
    Pure: the screens pick the clip and the words from here. The coach can hide Dash per client (feature "dash"). */
 
-export type DashMood = "idle" | "walk" | "run" | "drink" | "flex" | "cheer" | "rest";
+export type DashMood = "idle" | "bored" | "walk" | "run" | "drink" | "flex" | "cheer" | "rest";
 export type DashBody = "soft" | "fit" | "ripped";
 
 /** Streak days needed for each body. */
@@ -44,12 +44,13 @@ export function dashMood(rings: Ring[], hour: number): DashMood {
   if (move && move.value >= 0.5) return "run";
   if ((move && move.value > 0) || (train && train.value > 0)) return "walk";
   if (fuel && fuel.value > 0) return "drink";
-  return hour >= 21 ? "rest" : "idle";
+  return hour >= 21 ? "rest" : hour >= 14 ? "bored" : "idle";
 }
 
 /** The clip for a mood and body. Only standing still shows her body; when she moves, she moves in her fit shape. */
 export function dashClip(mood: DashMood, body: DashBody): string {
-  return mood === "idle" ? `idle-${body}` : mood;
+  // All rings closed gets her victory dance; the jump (cheer) stays for pop-ups and new bests.
+  return mood === "idle" ? `idle-${body}` : mood === "cheer" ? "dance" : mood;
 }
 
 /** One short line under Dash on Today. */
@@ -63,6 +64,7 @@ export function dashLine(mood: DashMood, rings: Ring[]): string {
     case "walk": return "Dash is on the move with you. Keep going and she'll run.";
     case "drink": return `Dash is topping up with you. Fuel: ${fuel?.detail ?? "on its way"}.`;
     case "rest": return "Rest is part of the plan. Dash is putting her feet up.";
+    case "bored": return "Dash is bored stiff. Close one ring and she's back on her feet.";
     default: return "Dash is ready when you are. Close a ring and she gets moving.";
   }
 }
@@ -177,7 +179,8 @@ export function dashWin(win: DashWin, name = ""): { clip: string; line: string }
    the next session the COACH planned, so the coach's plan stays in charge. */
 
 export type DashFrequencyKind = "welcome" | "hide" | "sad" | "nudge";
-export interface DashFrequency { kind: DashFrequencyKind; clip: string; line: string; missed: number }
+/** intro: a one-off entrance clip that plays first (once a day), then the loop takes over. */
+export interface DashFrequency { kind: DashFrequencyKind; clip: string; line: string; missed: number; intro?: string }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const shift = (day: string, n: number) => { const t = new Date(`${day}T12:00:00`); t.setDate(t.getDate() + n); return ymd(t); };
@@ -210,7 +213,7 @@ export function dashFrequency(input: { today: string; trainedDays: string[]; pla
   const weekGone = !lastFound && gap >= 7;
   if (trainedToday) {
     return missed >= 2 || (lastFound && gap >= 4) || weekGone
-      ? { kind: "welcome", clip: "welcome", missed, line: "You're back, and Dash couldn't be happier. That's the hardest session done." }
+      ? { kind: "welcome", clip: "welcome", intro: "zoom", missed, line: "You're back, and Dash couldn't be happier. That's the hardest session done." }
       : null;
   }
   // End of the training week: nothing planned left from today to Sunday.
@@ -223,18 +226,19 @@ export function dashFrequency(input: { today: string; trainedDays: string[]; pla
     if (d < input.today && trained.has(d)) done++;
   }
   if (left === 0 && done < planned && missed > 0) {
-    return { kind: "sad", clip: "sad", missed, line: done === 0
+    return { kind: "sad", clip: "rain", missed, line: done === 0
       ? "No sessions this week. Dash misses training with you. A fresh week starts Monday."
       : `${done} of ${planned} sessions this week. Dash is a bit low, but next week is a clean slate.` };
   }
   const todayPlanned = plan.has(wd);
   if (weekGone || missed > 0) {
-    const lead = weekGone ? "A week without training. Dash has her head in the sand."
-      : missed === 1 ? "Dash missed you last session. She's hiding her head in the sand."
-      : `${missed} sessions missed. Dash has buried her head in the sand.`;
-    return { kind: "hide", clip: "hide", missed, line: `${lead} ${todayPlanned ? "Today's session brings her out." : "Your next session brings her out."}` };
+    // The longer the gap, the bigger the drama: head in the sand, then a theatrical faint, then cobwebs.
+    const next = todayPlanned ? "Today's session" : "Your next session";
+    if (weekGone) return { kind: "hide", clip: "cobweb", missed, line: `A week without training. Dash is gathering cobwebs. ${next} dusts her off.` };
+    if (missed >= 2) return { kind: "hide", clip: "faint", missed, line: `${missed} sessions missed. Dash has fainted from the drama. ${next} brings her round.` };
+    return { kind: "hide", clip: "hide", intro: "dive", missed, line: `Dash missed you last session, so her head went in the sand. ${next} brings her out.` };
   }
-  if (todayPlanned && input.hour >= 16) return { kind: "nudge", clip: "nudge", missed, line: "Today's session is still waiting. Dash has the stopwatch ready." };
+  if (todayPlanned && input.hour >= 16) return { kind: "nudge", clip: "knock", missed, line: "Knock knock. Today's session is still waiting for you." };
   return null;
 }
 
@@ -246,6 +250,7 @@ export function dashPeek(page: DashPeekPage, ctx: { hour: number; trainedToday?:
   switch (page) {
     case "train":
       if (ctx.trainedToday) return { clip: "flex", line: "Session done. Dash is showing off for you." };
+      if (ctx.plannedToday && ctx.hour >= 16) return { clip: "nudge", line: `The clock's ticking. ${coach}'s session is ready when you are.` };
       if (ctx.plannedToday) return { clip: "stretch", line: `Warm up with Dash. ${coach} has today's session ready.` };
       return { clip: "rest", line: "No session planned today. Rest is part of the plan." };
     case "progress": return { clip: "think", line: "Dash is reading your numbers. Every session adds a line to the chart." };

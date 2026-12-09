@@ -3,6 +3,7 @@ import type { DashBody, DashLook, DashLookId } from "@apex/core";
 import { createPortal } from "react-dom";
 import { drawApexMark } from "./brandMark";
 import { Icons } from "./icons";
+import { dashFx, type DashFx } from "./drinkSound";
 import "./dash.css";
 
 /* Dash, the APEX ostrich (9 Dec 2026). Original Higgsfield character in the website's grey studio.
@@ -15,8 +16,21 @@ export const dashLookSrc = (id: DashLookId) => `/dash/look-${id}.webp`;
 
 const reduceMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** One looping clip of Dash, or her still when motion is reduced. Cross-fades when the clip changes. */
-export function DashClip({ clip, label }: { clip: string; label: string }) {
+/** Which tap and sound goes with which clip, and when in the clip it lands (ms). */
+const DASH_FX: Record<string, DashFx> = { zoom: "whoosh", runin: "whoosh", runoff: "whoosh", dive: "dive", knock: "knock", rain: "sad", faint: "faint", dance: "cheer", bored: "yawn" };
+const FX_DELAY: Record<string, number> = { dive: 4100, faint: 900, knock: 600, runoff: 300, zoom: 200, runin: 200 };
+
+const INTRO_KEY = "apex.dash.intro";
+const introSeen = (intro: string) => { try { return localStorage.getItem(`${INTRO_KEY}.${intro}`) === new Date().toDateString(); } catch { return true; } };
+const markIntro = (intro: string) => { try { localStorage.setItem(`${INTRO_KEY}.${intro}`, new Date().toDateString()); } catch { /* private mode */ } };
+
+/**
+ * One looping clip of Dash, or her still when motion is reduced. Cross-fades when the clip changes.
+ * intro: a one-off entrance (a dive into the sand, a sprint back in) that plays once a day before the loop.
+ */
+export function DashClip({ clip, label, intro, introKey = intro, onDone }: { clip: string; label: string; intro?: string; introKey?: string; onDone?: () => void }) {
+  const still = reduceMotion();
+  const [entrance, setEntrance] = useState<string | null>(() => (intro && introKey && !still && !introSeen(introKey) ? intro : null));
   const [shown, setShown] = useState(clip);
   const [fading, setFading] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
@@ -26,25 +40,36 @@ export function DashClip({ clip, label }: { clip: string; label: string }) {
     const t = window.setTimeout(() => { setShown(clip); setFading(false); }, 220);
     return () => window.clearTimeout(t);
   }, [clip, shown]);
-  useEffect(() => { ref.current?.play?.().catch(() => { /* autoplay blocked: the poster stays */ }); }, [shown]);
-  const still = reduceMotion();
+  useEffect(() => { ref.current?.play?.().catch(() => { /* autoplay blocked: the poster stays */ }); }, [shown, entrance]);
+  // A tap and a small sound, in time with what she does: every entrance, and each funny loop once a day.
+  const now = entrance ?? shown;
+  useEffect(() => {
+    const fx = DASH_FX[now];
+    if (!fx || still) return;
+    if (!entrance && !onDone) { const k = `fx.${now}`; if (introSeen(k)) return; markIntro(k); }
+    const t = window.setTimeout(() => dashFx(fx), FX_DELAY[now] ?? 250);
+    return () => window.clearTimeout(t);
+  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  const endEntrance = () => { if (entrance && introKey) markIntro(introKey); setEntrance(null); };
   return (
     <div className={`dash-clip${fading ? " fading" : ""}`} role="img" aria-label={label}>
-      {still ? <img src={posterSrc(shown)} alt="" /> : (
-        <video ref={ref} key={shown} src={clipSrc(shown)} poster={posterSrc(shown)} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
+      {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
+        <video ref={ref} key={`intro-${entrance}`} src={clipSrc(entrance)} poster={posterSrc(entrance)} autoPlay muted playsInline preload="auto" aria-hidden="true" onEnded={endEntrance} onError={endEntrance} />
+      ) : (
+        <video ref={ref} key={shown} src={clipSrc(shown)} poster={posterSrc(shown)} autoPlay muted loop={!onDone} playsInline preload="metadata" aria-hidden="true" onEnded={onDone} onError={onDone} />
       )}
     </div>
   );
 }
 
 /** Poses that sit low in the frame (head in the sand, sitting): the stage grows taller so the caption never hides her. */
-const LOW = new Set(["hide", "sad"]);
+const LOW = new Set(["hide", "sad", "faint", "rain", "cobweb"]);
 
 /** Today's Dash: the progress shown as a character. Tapping opens her page. */
-export function DashStage({ clip, mood, line, bodyLine, onOpen }: { clip: string; mood: string; line: string; bodyLine: string; onOpen: () => void }) {
+export function DashStage({ clip, intro, mood, line, bodyLine, onOpen }: { clip: string; intro?: string; mood: string; line: string; bodyLine: string; onOpen: () => void }) {
   return (
     <button className={`dash-stage${LOW.has(clip) ? " low" : ""}`} onClick={onOpen} aria-label={`Dash: ${line} Open Dash`}>
-      <DashClip clip={clip} label={`Dash the ostrich, ${mood}`} />
+      <DashClip clip={clip} intro={intro} label={`Dash the ostrich, ${mood}`} />
       <span className="dash-kick">Dash</span>
       <span className="dash-copy">
         <b>{line}</b>
@@ -226,7 +251,7 @@ export function DashPopHost({ on }: { on: boolean }) {
   useEffect(() => {
     if (!on) return;
     let n = 0;
-    const show = (e: Event) => { const d = (e as CustomEvent<DashPopEvent>).detail; if (d) setPop({ ...d, n: ++n }); };
+    const show = (e: Event) => { const d = (e as CustomEvent<DashPopEvent>).detail; if (d) { setPop({ ...d, n: ++n }); dashFx("pop"); } };
     window.addEventListener(POP, show);
     return () => window.removeEventListener(POP, show);
   }, [on]);
@@ -250,24 +275,31 @@ const PEEK_KEY = "apex.dash.peek";
 const peekDay = () => new Date().toDateString();
 const peekHidden = (page: string) => { try { return localStorage.getItem(`${PEEK_KEY}.${page}`) === peekDay(); } catch { return false; } };
 
-/** Dash's small moment at the top of a page: a live loop and one line. "Not now" hides her on that page until tomorrow. */
-export function DashPeek({ page, clip, line, onOpen }: { page: string; clip: string; line: string; onOpen?: () => void }) {
+/** Dash's small moment at the top of a page: a live loop and one line. She runs in the first time each day;
+    "Not now" sends her running off, and she stays off that page until tomorrow. */
+export function DashPeek({ page, clip, intro, line, onOpen }: { page: string; clip: string; intro?: string; line: string; onOpen?: () => void }) {
   const [hidden, setHidden] = useState(() => peekHidden(page));
+  const [leaving, setLeaving] = useState(false);
   if (hidden) return null;
-  const hide = () => {
+  const gone = () => {
     try { localStorage.setItem(`${PEEK_KEY}.${page}`, peekDay()); } catch { /* private mode: hidden for this visit */ }
     setHidden(true);
   };
+  const hide = () => { if (reduceMotion()) gone(); else setLeaving(true); };
   const body = (
     <>
-      <span className="dash-peek-clip"><DashClip clip={clip} label={`Dash the ostrich, ${clip}`} /></span>
-      <span className="dash-peek-copy"><small>Dash</small><b>{line}</b></span>
+      <span className="dash-peek-clip">
+        {leaving
+          ? <DashClip key="off" clip="runoff" label="Dash runs off" onDone={gone} />
+          : <DashClip clip={clip} intro={intro ?? "runin"} introKey={intro ?? `runin.${page}`} label={`Dash the ostrich, ${clip}`} />}
+      </span>
+      <span className="dash-peek-copy"><small>Dash</small><b>{leaving ? "See you tomorrow." : line}</b></span>
     </>
   );
   return (
-    <div className="dash-peek" role="note">
+    <div className={`dash-peek${leaving ? " leaving" : ""}`} role="note">
       {onOpen ? <button className="dash-peek-main" onClick={onOpen}>{body}</button> : <div className="dash-peek-main">{body}</div>}
-      <button className="dash-peek-x" onClick={hide} aria-label="Hide Dash here until tomorrow"><Icons.close width={14} height={14} /></button>
+      {!leaving && <button className="dash-peek-x" onClick={hide} aria-label="Hide Dash here until tomorrow"><Icons.close width={14} height={14} /></button>}
     </div>
   );
 }

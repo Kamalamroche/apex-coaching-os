@@ -62,7 +62,7 @@ export function TodayDash({ rings, streakDays, clientName, say, frequency }: { r
   };
   return (
     <>
-      <DashStage clip={clip} mood={frequency?.kind ?? mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} />
+      <DashStage clip={clip} intro={frequency?.intro} mood={frequency?.kind ?? mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} />
       {open && createPortal(
         <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={looks} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} />,
         document.body,
@@ -181,20 +181,17 @@ export function DashWaterFull(p: WaterProps & { onBack: () => void; onRemove: (e
   );
 }
 
-const PREVIEW = ["hide", "sad", "nudge", "welcome"] as const;
-/** Sample app only: ?dash=hide (or sad, nudge, welcome) shows that mood, so the coach can preview it. */
+const PREVIEW = ["hide", "faint", "cobweb", "sad", "nudge", "welcome"] as const;
+/** Sample app only: ?dash=hide (or faint, cobweb, sad, nudge, welcome) shows that moment, so the coach can preview it. */
 function demoPreview(): DashFrequency | null {
   if (typeof location === "undefined") return null;
   const k = new URLSearchParams(location.search).get("dash");
   if (!k || !(PREVIEW as readonly string[]).includes(k)) return null;
   const today = localDate(new Date());
   const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return localDate(d); };
-  const all = [0, 1, 2, 3, 4, 5, 6];
-  const days = k === "hide" ? [ago(3)] : k === "welcome" ? [ago(6), today] : k === "nudge" ? [ago(1)] : [];
-  const f = k === "sad"
-    ? { kind: "sad" as const, clip: "sad", missed: 2, line: "2 of 4 sessions this week. Dash is a bit low, but next week is a clean slate." }
-    : dashFrequency({ today, trainedDays: days, plannedDays: all, hour: 17, since: ago(7) });
-  return f;
+  if (k === "sad") return { kind: "sad", clip: "rain", missed: 2, line: "2 of 4 sessions this week. Dash is under a cloud, but next week is a clean slate." };
+  const days = { hide: [ago(2)], faint: [ago(3)], cobweb: [], nudge: [ago(1)], welcome: [ago(6), today] }[k as "hide"] ?? [];
+  return dashFrequency({ today, trainedDays: days, plannedDays: [0, 1, 2, 3, 4, 5, 6], hour: 17, since: ago(10) });
 }
 
 /** How Dash feels about the coach's planned sessions, from the client's real sessions. Null for a client with none yet. */
@@ -220,5 +217,5 @@ export function PagePeek({ page, trainedToday, plannedToday, unread, frequency, 
   const { coachName } = useAppInfo();
   if (!on("dash")) return null;
   const p = frequency && frequency.kind !== "nudge" ? frequency : dashPeek(page, { hour: new Date().getHours(), trainedToday, plannedToday, unread, coach: coachName });
-  return <DashPeek page={page} clip={p.clip} line={p.line} onOpen={onOpen} />;
+  return <DashPeek page={page} clip={p.clip} intro={(p as { intro?: string }).intro} line={p.line} onOpen={onOpen} />;
 }
