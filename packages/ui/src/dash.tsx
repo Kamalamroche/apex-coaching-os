@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { DashBody, DashLook, DashLookId } from "@apex/core";
+import { createPortal } from "react-dom";
 import { drawApexMark } from "./brandMark";
 import { Icons } from "./icons";
 import "./dash.css";
@@ -246,4 +247,41 @@ export async function drawDashCard(opts: { picture: string; line: string; name: 
   g.font = "500 24px Inter, system-ui, sans-serif";
   g.fillText(`Made with APEX · ${opts.site}`, 64, H - 40);
   return c;
+}
+
+/* ---------- Dash pops up live for wins anywhere in the client app ---------- */
+
+export interface DashPopEvent { clip: string; line: string }
+const POP = "apex:dash-pop";
+
+/** Ask Dash to pop up for a moment: a short loop and one line. The host decides whether Dash is on. */
+export function dashPop(clip: string, line: string) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<DashPopEvent>(POP, { detail: { clip, line } }));
+}
+
+/** Shows Dash's pop-ups above the tab bar. Mount once; `on` follows the coach's Dash switch. */
+export function DashPopHost({ on }: { on: boolean }) {
+  const [pop, setPop] = useState<(DashPopEvent & { n: number }) | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let n = 0;
+    const show = (e: Event) => { const d = (e as CustomEvent<DashPopEvent>).detail; if (d) setPop({ ...d, n: ++n }); };
+    window.addEventListener(POP, show);
+    return () => window.removeEventListener(POP, show);
+  }, [on]);
+  useEffect(() => {
+    if (!pop) return;
+    const t = window.setTimeout(() => setPop(null), 3800);
+    return () => window.clearTimeout(t);
+  }, [pop]);
+  if (!on || !pop || typeof document === "undefined") return null;
+  // On the body, so the screen's scroll-reveal (which pauses animations until in view) never holds it back.
+  return createPortal(
+    <button key={pop.n} className="dash-pop" onClick={() => setPop(null)} aria-live="polite" aria-label={`Dash: ${pop.line}. Tap to close`}>
+      <span className="dash-pop-clip"><DashClip clip={pop.clip} label="" /></span>
+      <span className="dash-pop-copy"><small>Dash</small><b>{pop.line}</b></span>
+    </button>,
+    document.body,
+  );
 }

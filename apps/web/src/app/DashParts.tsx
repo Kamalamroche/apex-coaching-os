@@ -1,7 +1,7 @@
-import { DRINKS, drinkLayers, drinkOf, formatMl, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
-import { CountUp, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashStage, DashVessel, DrinkGlass, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
+import { DRINKS, drinkLayers, drinkOf, formatMl, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
+import { CountUp, dashPop, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashStage, DashVessel, DrinkGlass, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppInfo } from "./AppContext";
 import { useLaurels } from "./RewardParts";
@@ -12,6 +12,7 @@ import { shareCards, siteName } from "./shareImage";
 const LOOK_KEY = "apex.dash.look";
 const readLook = () => { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } };
 const BODY_KEY = "apex.dash.body";
+const RANK_KEY = "apex.dash.rank";
 /** Dash's body as Today last worked it out from the streak, so the water tracker shows the same Dash. */
 const readBody = (): DashBody => { try { const b = localStorage.getItem(BODY_KEY); return b === "soft" || b === "ripped" ? b : "fit"; } catch { return "fit"; } };
 
@@ -32,6 +33,16 @@ export function TodayDash({ rings, streakDays, clientName, say }: { rings: Ring[
     setPicked(id);
     try { localStorage.setItem(LOOK_KEY, id); } catch { /* private mode: still worn for this visit */ }
   };
+  // A new Laurel rank unlocks a new look: Dash pops up once to say so.
+  const looks = dashLooks(state.workouts);
+  const unlocked = looks.filter((l) => l.unlocked);
+  const newest = unlocked[unlocked.length - 1];
+  useEffect(() => {
+    if (!newest || newest.id === "rookie") return;
+    let seen: string | null = null;
+    try { seen = localStorage.getItem(RANK_KEY); localStorage.setItem(RANK_KEY, newest.id); } catch { return; }
+    if (seen && seen !== newest.id) { const w = dashWin("rank", newest.name.replace(/ Dash$/, "")); dashPop(w.clip, w.line); }
+  }, [newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const share = async () => {
     const text = dashShareLine(mood);
     const card = await drawDashCard({ picture: dashLookSrc(worn), line: text, name: clientName.split(" ")[0] ?? clientName, coach: coachName, site: siteName() });
@@ -42,7 +53,7 @@ export function TodayDash({ rings, streakDays, clientName, say }: { rings: Ring[
     <>
       <DashStage clip={clip} mood={mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} />
       {open && createPortal(
-        <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={dashLooks(state.workouts)} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} />,
+        <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={looks} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} />,
         document.body,
       )}
     </>

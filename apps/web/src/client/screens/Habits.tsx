@@ -1,6 +1,6 @@
-import { dashBedClip, dashStepsClip, bedtimeGoal, clockLabel, clockMinutes, eveningProgress, formatMl, habitDays, habitStreak, habitsOn, isDone, localDate, stepsGoal, waterGoalMl, waterOn, type Habit, type RecoveryDay } from "@apex/core";
+import { dashBedClip, dashStepsClip, dashWin, bedtimeGoal, clockLabel, clockMinutes, eveningProgress, formatMl, habitDays, habitStreak, habitsOn, isDone, localDate, stepsGoal, waterGoalMl, waterOn, type Habit, type RecoveryDay } from "@apex/core";
 import { useEffect, useRef, useState } from "react";
-import { Celebrate, DashHabitTile, HabitDays, Icons, LiquidTile, NightTile, StepsTile } from "@apex/ui";
+import { Celebrate, DashHabitTile, dashPop, HabitDays, Icons, LiquidTile, NightTile, StepsTile } from "@apex/ui";
 import { useFeatures } from "../../data/features";
 import { useAppInfo } from "../../app/AppContext";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
@@ -28,6 +28,7 @@ export function HabitList({ compact = false }: { compact?: boolean }) {
   const tick = (id: string, done: boolean) => {
     store.setHabitDone(id, today, !done);
     if (!done && left === 1) setParty((n) => n + 1);
+    if (!done && dash) { const w = dashWin(left === 1 ? "habits-all" : "habit"); dashPop(w.clip, w.line); }
   };
   return (
     <div className="card flat list">
