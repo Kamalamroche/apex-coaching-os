@@ -1,4 +1,4 @@
-import { AREA_ART, HERO_IMAGES, filterLibrary, heroForExercise, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
+import { AREA_ART, HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { BackLink, Bento, BentoCard, EditorialTitle, HeroBackdrop, HomeSect, Icons } from "@apex/ui";
 import { useTrainingWeek } from "./Today";
@@ -106,7 +106,7 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
           {list.length === 0 && <div className="li small">No movements match. Try another search or clear a filter.</div>}
           {list.slice(0, shown).map((e) => (
             <button key={e.id} className="li" onClick={() => setSelected(e)}>
-              <img className="tr-thumb" src={HERO_IMAGES[heroForExercise(e)].src} alt="" loading="lazy" decoding="async" />
+              <div className="ava" style={{ borderRadius: 8, background: "var(--bg2)", color: "var(--text3)" }}><Icons.figure width={26} height={26} /></div>
               <div className="grow"><div className="h3">{e.name}</div><div className="small">{e.muscles.length ? e.muscles.join(", ") : e.type} · {e.equipment}</div></div>
             </button>
           ))}
