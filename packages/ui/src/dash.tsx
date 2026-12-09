@@ -294,7 +294,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /** The "Dash and I" card, 1080x1350: Dash in the grey studio, the line, the coach and the APEX mark. */
-export async function drawDashCard(opts: { picture: string; line: string; name: string; coach: string; site: string }): Promise<HTMLCanvasElement> {
+export async function drawDashCard(opts: { picture: string; line: string; name: string; coach: string; site: string; stickers?: string[] }): Promise<HTMLCanvasElement> {
   const W = 1080, H = 1350;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
@@ -306,6 +306,23 @@ export async function drawDashCard(opts: { picture: string; line: string; name: 
     const s = Math.max(W / img.width, 1050 / img.height);
     g.drawImage(img, (W - img.width * s) / 2, 0, img.width * s, img.height * s);
   } catch { /* the card still works without the picture */ }
+  // Stickers: repeats from Dash's boxes, stamped in a row on the picture.
+  const stickers = (opts.stickers ?? []).slice(0, 4);
+  for (let i = 0; i < stickers.length; i++) {
+    try {
+      const img = await loadImage(stickers[i]!);
+      const r = 74, cx = W - 64 - r - i * (r * 2 + 18), cy = 64 + r;
+      g.save();
+      g.translate(cx, cy);
+      g.rotate((i % 2 ? 6 : -6) * Math.PI / 180);
+      g.fillStyle = "#F4F3F0";
+      g.beginPath(); g.arc(0, 0, r + 8, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.clip();
+      const k = (r * 2.6) / Math.min(img.width, img.height);
+      g.drawImage(img, -img.width * k / 2, -img.height * k * 0.36, img.width * k, img.height * k);
+      g.restore();
+    } catch { /* a missing sticker is skipped */ }
+  }
   g.fillStyle = "#F4F3F0";
   g.fillRect(0, 1050, W, 300);
   g.fillStyle = "#EE3F1E";

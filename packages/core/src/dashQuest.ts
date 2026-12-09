@@ -67,6 +67,8 @@ export function dashQuest(i: QuestInput): DashQuest | null {
   return options[seedOf(i.day) % options.length]!;
 }
 
+import type { TeamDraft } from "./team";
+
 /* ---------- The mystery box ---------- */
 
 export type RewardRarity = "common" | "rare" | "epic";
@@ -80,6 +82,8 @@ export interface DashReward {
   /** Kit: the picture is /dash/kit-<id>.webp. Move: the clip she plays when tapped. */
   clip?: string;
   line: string;
+  /** A monthly drop: in boxes from this month on ("2026-12"). Left out for the first set. */
+  drop?: string;
 }
 
 export const DASH_REWARDS: DashReward[] = [
@@ -92,44 +96,76 @@ export const DASH_REWARDS: DashReward[] = [
   { id: "spin", kind: "move", name: "The spin", rarity: "rare", clip: "spin", line: "Rare move: tap Dash and she spins." },
   { id: "cape", kind: "kit", name: "Champion cape", rarity: "epic", line: "Epic! The champion cape. Dash is unstoppable." },
   { id: "moonwalk", kind: "move", name: "The moonwalk", rarity: "epic", clip: "moonwalk", line: "Epic move: Dash can moonwalk. Tap her." },
+  // Winter drop, December 2026.
+  { id: "beanie", kind: "kit", name: "Winter beanie", rarity: "common", drop: "2026-12", line: "Winter drop: a bobble beanie. Dash is toasty." },
+  { id: "scarf", kind: "kit", name: "Cosy scarf", rarity: "common", drop: "2026-12", line: "Winter drop: a scarf for that long neck." },
+  { id: "vest", kind: "kit", name: "Puffer vest", rarity: "rare", drop: "2026-12", line: "Winter drop, rare: the puffer vest. Ready for cold runs." },
 ];
+
+/** The drops so far, newest first, for "New this month". */
+export const DASH_DROPS: { month: string; name: string }[] = [{ month: "2026-12", name: "Winter drop" }];
+
+/** Rewards in boxes this month: the first set plus every drop up to now. */
+export const rewardsFor = (month: string): DashReward[] => DASH_REWARDS.filter((r) => !r.drop || r.drop <= month);
+export const isNewThisMonth = (r: DashReward, month: string): boolean => r.drop === month;
 
 export const RARITY_NAMES: Record<RewardRarity, string> = { common: "Common", rare: "Rare", epic: "Epic" };
 /** Every fifth box is rare or better. */
 export const PITY_EVERY = 5;
+/** Epic prizes only from this box on, so the best ones take a few weeks to earn. */
+export const EPIC_FROM = 15;
 
 const RANK: Record<RewardRarity, number> = { common: 0, rare: 1, epic: 2 };
 
 /**
  * What's in the box. `seed` makes it stable (the same box opens the same way after a reload), `opened` is how many
- * boxes came before. Odds: 70% common, 25% rare, 5% epic; the fifth box is at least rare. New items come first:
- * a repeat only once everything of that rarity is owned, and never while anything at all is left to find.
+ * boxes came before, `month` ("2026-12") decides which drops are in. Odds: 70% common, 25% rare, 5% epic; the fifth
+ * box is at least rare; epics only from the 15th box. New items come first; a repeat only when nothing new is left
+ * that this box may give.
  */
-export function openDashBox(seed: string, owned: string[], opened: number): DashReward {
+export function openDashBox(seed: string, owned: string[], opened: number, month = "2026-12"): DashReward {
+  const boxNo = opened + 1;
+  const epicOk = boxNo >= EPIC_FROM;
   const r = seedOf(seed) % 100;
   let rarity: RewardRarity = r < 5 ? "epic" : r < 30 ? "rare" : "common";
-  if ((opened + 1) % PITY_EVERY === 0 && rarity === "common") rarity = "rare";
+  if (rarity === "epic" && !epicOk) rarity = "rare";
+  if (boxNo % PITY_EVERY === 0 && rarity === "common") rarity = "rare";
+  const pool = rewardsFor(month).filter((x) => epicOk || x.rarity !== "epic");
   const have = new Set(owned);
-  const fresh = DASH_REWARDS.filter((x) => !have.has(x.id));
+  const fresh = pool.filter((x) => !have.has(x.id));
   const pickFrom = (list: DashReward[]) => list[seedOf(`${seed}#pick`) % list.length]!;
   const sameFresh = fresh.filter((x) => x.rarity === rarity);
   if (sameFresh.length) return pickFrom(sameFresh);
   if (fresh.length) {
     // Nearest rarity that still has something new, preferring the better one.
     const sorted = [...fresh].sort((a, b) => Math.abs(RANK[a.rarity] - RANK[rarity]) - Math.abs(RANK[b.rarity] - RANK[rarity]) || RANK[b.rarity] - RANK[a.rarity]);
-    const best = sorted.filter((x) => x.rarity === sorted[0]!.rarity);
-    return pickFrom(best);
+    return pickFrom(sorted.filter((x) => x.rarity === sorted[0]!.rarity));
   }
-  return pickFrom(DASH_REWARDS.filter((x) => x.rarity === rarity));
+  const same = pool.filter((x) => x.rarity === rarity);
+  return pickFrom(same.length ? same : pool);
+}
+
+/* ---------- Sharing with the team ---------- */
+
+/** A box find for the team feed. Only names, never numbers about the body. */
+export function boxDraft(r: DashReward, coach = ""): TeamDraft {
+  const c = coach.split(" ")[0] || "my coach";
+  return { kind: "milestone", title: `Found the ${r.name.toLowerCase()} for Dash`, detail: `${RARITY_NAMES[r.rarity]} · from ${c}'s daily quest` };
+}
+
+/** Crossing the line of a coach's challenge. */
+export function raceDraft(challenge: string): TeamDraft {
+  return { kind: "milestone", title: `Crossed the line: ${challenge}`.slice(0, 80), detail: "Dash ran every step with me" };
 }
 
 /** The moves the client has unlocked, as clips for her tap reactions. */
 export const unlockedMoves = (owned: string[]): string[] => DASH_REWARDS.filter((x) => x.kind === "move" && owned.includes(x.id)).map((x) => x.clip!);
 
 /** "3 of 9 found". */
-export const collectionLine = (owned: string[]): string => {
-  const n = DASH_REWARDS.filter((x) => owned.includes(x.id)).length;
-  return n === DASH_REWARDS.length ? "Full collection. Dash has it all." : `${n} of ${DASH_REWARDS.length} found`;
+export const collectionLine = (owned: string[], month = "2026-12"): string => {
+  const all = rewardsFor(month);
+  const n = all.filter((x) => owned.includes(x.id)).length;
+  return n === all.length ? "Full collection. Dash has it all." : `${n} of ${all.length} found`;
 };
 
 /* ---------- The race track on the coach's challenges ---------- */

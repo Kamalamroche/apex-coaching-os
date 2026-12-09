@@ -1,6 +1,8 @@
-import { cameraMoveFor, CAMERA_MOVES, dashRace, challengePhase, formatTotal, localDate, myTotal, parseNumber, type Challenge } from "@apex/core";
+import { cameraMoveFor, CAMERA_MOVES, dashRace, raceDraft, challengePhase, formatTotal, localDate, myTotal, parseNumber, type Challenge } from "@apex/core";
 import { Icons, RaceTrack } from "@apex/ui";
 import { useFeatures } from "../../data/features";
+import { PostToTeam } from "../../app/TeamParts";
+import { useTeamApi } from "../../data/team";
 import { useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { ChallengeCard, ChallengeStatus, useChallenges, type ChallengeData } from "../../app/ChallengeParts";
@@ -71,10 +73,13 @@ function Entry({ c, data, onJoin, onLeave, onLog, onCamera }: { c: Challenge; da
   const mine = c.metric === "sessions" ? (data.boards[c.id] ?? []).find((l) => l.isMe)?.total ?? 0 : myTotal(data.logs, c.id);
   const on = useFeatures();
   const leader = Math.max(0, ...(data.boards[c.id] ?? []).filter((l) => !l.isMe).map((l) => l.total));
+  const team = useTeamApi();
+  const [posting, setPosting] = useState(false);
   return (
     <ChallengeCard c={c} board={data.boards[c.id] ?? []} mine={joined ? mine : null}>
       {/* Dash runs the challenge with the client: the coach's goal is the finish line. */}
-      {joined && c.goal && on("dash") && <RaceTrack race={dashRace(mine, c.goal, leader)} label={`${c.title} race`} />}
+      {joined && c.goal && on("dash") && <RaceTrack race={dashRace(mine, c.goal, leader)} label={`${c.title} race`} onPost={team && on("community") ? () => setPosting(true) : undefined} />}
+      {posting && <PostToTeam draft={raceDraft(c.title)} onClose={() => setPosting(false)} />}
       {!joined && <button className="btn act block" onClick={onJoin}>Join challenge</button>}
       {joined && c.metric === "logged" && live && camera && (
         <>

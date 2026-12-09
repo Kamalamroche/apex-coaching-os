@@ -1,5 +1,7 @@
 import { SHARE_STYLES, shareCaption, type ShareCardData, type ShareStyle } from "@apex/core";
-import { DEFAULT_CROWN, SHARE_H, SHARE_W, Sheet, drawShareCard, loadShareFonts, type CrownPlacement, useUnits } from "@apex/ui";
+import { DEFAULT_CROWN, SHARE_H, SHARE_W, Sheet, drawShareCard, loadDashSticker, loadShareFonts, stampDash, type CrownPlacement, useUnits } from "@apex/ui";
+import { useFeatures } from "../../data/features";
+import { dashBodyNow } from "../../app/DashParts";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 /** Share card after a workout: the client's photo with a small stats graphic, saved or shared as an image.
@@ -12,6 +14,11 @@ export function ShareWorkout({ data, onClose }: { data: ShareCardData; onClose: 
   const [showCoach, setShowCoach] = useState(true);
   const [crown, setCrown] = useState<CrownPlacement>(DEFAULT_CROWN);
   const [ready, setReady] = useState(false);
+  // Dash peeks in from the corner: the coach's mascot makes every APEX share recognisable. Off with one tap.
+  const dashOn = useFeatures()("dash");
+  const [withDash, setWithDash] = useState(dashOn);
+  const [sticker, setSticker] = useState<HTMLImageElement | null>(null);
+  useEffect(() => { if (dashOn) void loadDashSticker(dashBodyNow()).then(setSticker); }, [dashOn]);
   const [status, setStatus] = useState("");
   const dragging = useRef(false);
   const site = location.host || "apex-coaching-os-web.vercel.app";
@@ -19,8 +26,10 @@ export function ShareWorkout({ data, onClose }: { data: ShareCardData; onClose: 
 
   useEffect(() => { void loadShareFonts().then(() => setReady(true)); }, []);
   useEffect(() => {
-    if (canvas.current) drawShareCard(canvas.current, { style, data: { ...data, coach: showCoach ? data.coach : null }, photo, crown, site });
-  }, [style, data, showCoach, photo, crown, ready, site]);
+    if (!canvas.current) return;
+    drawShareCard(canvas.current, { style, data: { ...data, coach: showCoach ? data.coach : null }, photo, crown, site });
+    if (withDash && sticker) stampDash(canvas.current, sticker, { corner: style === "crown" ? "bottom-left" : "top-right", size: 0.3 });
+  }, [style, data, showCoach, photo, crown, ready, site, withDash, sticker]);
 
   const pick = (file: File | undefined) => {
     if (!file) return;
@@ -92,6 +101,7 @@ export function ShareWorkout({ data, onClose }: { data: ShareCardData; onClose: 
           <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => pick(e.target.files?.[0])} />
         </label>
         {data.coach && <button className="btn ghost" style={{ flex: 1 }} aria-pressed={showCoach} onClick={() => setShowCoach((v) => !v)}>{showCoach ? `Hide ${data.coach}` : `Show ${data.coach}`}</button>}
+        {dashOn && sticker && <button className="btn ghost" style={{ flex: 1 }} aria-pressed={withDash} onClick={() => setWithDash((v) => !v)}>{withDash ? "Hide Dash" : "Add Dash"}</button>}
       </div>
       <button className="btn act block" style={{ minHeight: 52 }} onClick={() => void share()}>Share</button>
       <button className="btn ghost block" onClick={() => void save()}>Save image</button>

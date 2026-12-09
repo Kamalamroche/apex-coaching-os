@@ -1,4 +1,4 @@
-import { DRINKS, DASH_REWARDS, openDashBox, collectionLine, unlockedMoves, type DashQuest, type DashReward, dashGreeting, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
+import { DRINKS, DASH_REWARDS, boxDraft, isNewThisMonth, openDashBox, collectionLine, unlockedMoves, type DashQuest, type DashReward, dashGreeting, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
 import { BoxReveal, QuestCard, CountUp, dashPop, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashPeek, DashStage, DashVessel, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +10,8 @@ import { createPortal } from "react-dom";
 import { useAppInfo } from "./AppContext";
 import { useLaurels } from "./RewardParts";
 import { shareCards, siteName } from "./shareImage";
+import { PostToTeam } from "./TeamParts";
+import { useTeamApi } from "../data/team";
 
 /* Dash on the client app: Today's card and page, and the water fill. Words and rules live in core/dash.ts. */
 
@@ -22,31 +24,38 @@ const readBody = (): DashBody => { try { const b = localStorage.getItem(BODY_KEY
 
 /* Dash's boxes, kept on the phone: what's been found, and which day's box opened to what. */
 const BOX_KEY = "apex.dash.box";
-interface BoxStore { owned: string[]; opened: Record<string, string> }
+interface BoxStore { owned: string[]; opened: Record<string, string>; doubles?: string[] }
 const readBoxes = (): BoxStore => {
   if (typeof location !== "undefined") { const u = new URLSearchParams(location.search); if (u.has("demo") && u.get("quest") === "fresh") return { owned: [], opened: {} }; }
   try { const v = JSON.parse(localStorage.getItem(BOX_KEY) ?? "null") as BoxStore | null; if (v && Array.isArray(v.owned) && v.opened) return v; } catch { /* fresh */ }
   return { owned: [], opened: {} };
 };
+export const monthOf = (day: string) => day.slice(0, 7);
 
-/** The daily quest's box: locked until the quest is done, then opened once that day. */
+/** The daily quest's box: locked until the quest is done, then opened once that day. Repeats become stickers. */
 export function useDashBoxes() {
   const [store, setStore] = useState<BoxStore>(readBoxes);
   const open = (day: string, seed: string): { reward: DashReward; isNew: boolean } => {
     const already = store.opened[day];
     if (already) { const r = DASH_REWARDS.find((x) => x.id === already)!; return { reward: r, isNew: false }; }
-    const reward = openDashBox(seed, store.owned, Object.keys(store.opened).length);
+    const reward = openDashBox(seed, store.owned, Object.keys(store.opened).length, monthOf(day));
     const isNew = !store.owned.includes(reward.id);
-    const next = { owned: isNew ? [...store.owned, reward.id] : store.owned, opened: { ...store.opened, [day]: reward.id } };
+    const doubles = store.doubles ?? [];
+    const next = { owned: isNew ? [...store.owned, reward.id] : store.owned, opened: { ...store.opened, [day]: reward.id }, doubles: isNew || doubles.includes(reward.id) ? doubles : [...doubles, reward.id] };
     setStore(next);
     try { localStorage.setItem(BOX_KEY, JSON.stringify(next)); } catch { /* private mode: still opened for this visit */ }
     return { reward, isNew };
   };
-  return { owned: store.owned, todays: (day: string) => DASH_REWARDS.find((x) => x.id === store.opened[day]) ?? null, open };
+  const stickers = (store.doubles ?? []).map((id) => DASH_REWARDS.find((x) => x.id === id)).filter((x): x is DashReward => !!x)
+    .map((r) => (r.kind === "kit" ? dashLookSrc(`kit-${r.id}`) : `/dash/${r.clip}.webp`));
+  return { owned: store.owned, stickers, todays: (day: string) => DASH_REWARDS.find((x) => x.id === store.opened[day]) ?? null, open };
 }
 
 /** Sample app only: ?quest=done shows the box ready to open; ?quest=fresh also forgets earlier boxes. */
 const demoQuestDone = () => { if (typeof location === "undefined") return false; const q = new URLSearchParams(location.search).get("quest"); return q === "done" || q === "fresh"; };
+
+/** Dash's body as Today last saw it, for share stickers elsewhere. */
+export const dashBodyNow = readBody;
 
 /** Dash on Today, following today's rings and the streak. */
 export function TodayDash({ rings, streakDays, clientName, say, frequency, chatter, quest }: { rings: Ring[]; streakDays: number; clientName: string; say?: (m: string) => void; frequency?: DashFrequency | null; chatter?: string[]; quest?: DashQuest | null }) {
@@ -56,9 +65,20 @@ export function TodayDash({ rings, streakDays, clientName, say, frequency, chatt
   const [picked, setPicked] = useState<string | null>(readLook);
   const boxes = useDashBoxes();
   const [reveal, setReveal] = useState<{ reward: DashReward; isNew: boolean } | null>(null);
+  const [posting, setPosting] = useState<DashReward | null>(null);
+  const on = useFeatures();
+  const team = useTeamApi();
   const day = localDate(new Date());
   const q = quest && mode === "demo" && demoQuestDone() ? { ...quest, progress: 1, done: true, detail: "Done today" } : quest;
   const todays = boxes.todays(day);
+  // The moment the quest is done, Dash pops up to say her box is waiting (once a day).
+  useEffect(() => {
+    if (!q?.done || todays) return;
+    const key = `apex.dash.quest.${day}`;
+    try { if (localStorage.getItem(key)) return; } catch { return; }
+    const t = window.setTimeout(() => { try { localStorage.setItem(key, "1"); } catch { /* private mode */ } dashPop("cheer", "Quest done! Dash found a box for you on Today."); }, 900);
+    return () => window.clearTimeout(t);
+  }, [q?.done, todays?.id, day]); // eslint-disable-line react-hooks/exhaustive-deps
   const moves = unlockedMoves(boxes.owned);
   const mood = dashMood(rings, new Date().getHours());
   const body = dashBody(streakDays);
@@ -101,17 +121,26 @@ export function TodayDash({ rings, streakDays, clientName, say, frequency, chatt
   }, [frequency?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const share = async () => {
     const text = dashShareLine(mood);
-    const card = await drawDashCard({ picture: dashLookSrc(worn), line: text, name: clientName.split(" ")[0] ?? clientName, coach: coachName, site: siteName() });
-    const msg = await shareCards([card], "dash-and-me", `${text} Trained by ${coachName} on APEX.`);
+    const card = await drawDashCard({ picture: dashLookSrc(worn), line: text, name: clientName.split(" ")[0] ?? clientName, coach: coachName, site: siteName(), stickers: boxes.stickers });
+    const msg = await shareCards([card], "dash-and-me", `${text} Coached by ${coachName} on APEX. https://${siteName()}`);
+    if (msg) say?.(msg);
+  };
+  const shareFind = async (r: DashReward) => {
+    const text = `Dash and I found the ${r.name.toLowerCase()}.`;
+    const card = await drawDashCard({ picture: r.kind === "kit" ? dashLookSrc(`kit-${r.id}`) : `/dash/${r.clip}.webp`, line: text, name: clientName.split(" ")[0] ?? clientName, coach: coachName, site: siteName() });
+    const msg = await shareCards([card], "dash-and-me", `${text} Coached by ${coachName} on APEX. https://${siteName()}`);
     if (msg) say?.(msg);
   };
   return (
     <>
-      {q && <QuestCard quest={q} box={todays ? "opened" : q.done ? "ready" : "locked"} reward={todays} collection={collectionLine(boxes.owned)}
+      {q && <QuestCard quest={q} box={todays ? "opened" : q.done ? "ready" : "locked"} reward={todays} collection={collectionLine(boxes.owned, monthOf(day))}
         onOpenBox={() => setReveal(boxes.open(day, `${day}|${clientName}`))} onSeeReward={() => setOpen(true)} />}
       <DashStage clip={clip} intro={frequency?.intro} mood={frequency?.kind ?? mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} chatter={frequency ? undefined : chatter} moves={moves} />
-      {reveal && <BoxReveal reward={reveal.reward} isNew={reveal.isNew} onClose={() => setReveal(null)}
-        onWear={reveal.reward.kind === "kit" ? () => { wear(`kit-${reveal.reward.id}`); setReveal(null); setOpen(true); } : undefined} />}
+      {reveal && <BoxReveal reward={reveal.reward} isNew={reveal.isNew} fresh={reveal.isNew && isNewThisMonth(reveal.reward, monthOf(day))} onClose={() => setReveal(null)}
+        onWear={reveal.reward.kind === "kit" && reveal.isNew ? () => { wear(`kit-${reveal.reward.id}`); setReveal(null); setOpen(true); } : undefined}
+        onPost={team && on("community") && reveal.reward.rarity !== "common" ? () => { setPosting(reveal.reward); setReveal(null); } : undefined}
+        onShare={() => void shareFind(reveal.reward)} />}
+      {posting && <PostToTeam draft={boxDraft(posting, coachName)} say={say} onClose={() => setPosting(null)} />}
       {open && createPortal(
         <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={looks} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} owned={boxes.owned} moves={moves} />,
         document.body,
