@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashFood, dashFrequency, dashPeek, dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
+import { dashFood, dashFrequency, dashReminder, dashPeek, dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
 import type { Ring } from "./rings";
 
 const r = (key: Ring["key"], value: number, detail = ""): Ring => ({ key, label: key, value, closed: value >= 0.999, detail });
@@ -27,6 +27,7 @@ describe("Dash only moves when the client does", () => {
   it("stands still with nothing done, rests late", () => {
     expect(dashMood(day(0, 0, 0), 9)).toBe("idle");
     expect(dashMood(day(0, 0, 0), 22)).toBe("rest");
+    expect(dashMood(day(0, 0, 0), 15)).toBe("bored");
   });
   it("drinks, walks, runs, flexes and cheers", () => {
     expect(dashMood(day(0, 0, 0.4), 9)).toBe("drink");
@@ -37,6 +38,7 @@ describe("Dash only moves when the client does", () => {
   });
   it("shows her body only when standing still", () => {
     expect(dashClip("idle", "soft")).toBe("idle-soft");
+    expect(dashClip("cheer", "fit")).toBe("dance");
     expect(dashClip("run", "soft")).toBe("run");
   });
   it("writes the line from the ring details", () => {
@@ -109,6 +111,7 @@ describe("Dash and training frequency", () => {
   });
   it("holds up the stopwatch late on a planned day", () => {
     expect(f(["2026-12-07"], "2026-12-09", 17)?.kind).toBe("nudge");
+    expect(f(["2026-12-07"], "2026-12-09", 17)?.clip).toBe("knock");
   });
   it("hides her head after one missed session, and says today brings her out", () => {
     const d = f(["2026-12-04"]);
@@ -116,20 +119,30 @@ describe("Dash and training frequency", () => {
     expect(d?.clip).toBe("hide");
     expect(d?.missed).toBe(1);
     expect(d?.line).toContain("Today's session");
+    expect(d?.intro).toBe("dive");
   });
   it("counts several missed sessions and a whole week off", () => {
     expect(f(["2026-11-30"])?.missed).toBe(3);
+    expect(f(["2026-11-30"])?.clip).toBe("faint");
     expect(f([])?.line).toContain("A week without training");
+    expect(f([])?.clip).toBe("knock");
   });
   it("welcomes the client back after a gap", () => {
     expect(f(["2026-12-04", "2026-12-09"])?.kind).toBe("welcome");
+    expect(f(["2026-12-04", "2026-12-09"])?.intro).toBe("zoom");
     expect(f(["2026-11-30", "2026-12-09"])?.kind).toBe("welcome");
   });
   it("is sad at the end of a short week, and not after a full one", () => {
     const s = f(["2026-12-07", "2026-12-09"], "2026-12-13");
     expect(s?.kind).toBe("sad");
+    expect(s?.clip).toBe("noodle");
     expect(s?.line).toContain("2 of 3");
     expect(f(["2026-12-07", "2026-12-09", "2026-12-11"], "2026-12-13")).toBeNull();
+  });
+  it("comes knocking after 5 days of rest, even with nothing planned missed", () => {
+    const d = dashFrequency({ today: "2026-12-09", trainedDays: ["2026-12-03"], plannedDays: [2], hour: 10 });
+    expect(d?.clip).toBe("knock");
+    expect(d?.line).toContain("5 days");
   });
   it("never counts days before the client joined, or with no plan", () => {
     expect(f([], "2026-12-09", 10, "2026-12-08")).toBeNull();
@@ -142,8 +155,28 @@ describe("Dash on every page", () => {
     expect(dashPeek("train", { hour: 9, plannedToday: true, coach: "Kamal Amroche" }).line).toContain("Kamal");
     expect(dashPeek("train", { hour: 9, trainedToday: true }).clip).toBe("flex");
     expect(dashPeek("train", { hour: 9 }).clip).toBe("rest");
+    expect(dashPeek("train", { hour: 17, plannedToday: true }).clip).toBe("nudge");
     expect(dashPeek("progress", { hour: 9 }).clip).toBe("think");
     expect(dashPeek("messages", { hour: 9, unread: 2 }).line).toContain("written");
     expect(dashPeek("more", { hour: 22 }).clip).toBe("sleepy");
+  });
+});
+
+describe("Dash's reminders", () => {
+  it("reminds about bedtime in the last 45 minutes, with bedtime supplements", () => {
+    expect(dashReminder({ hour: 21, minute: 50, bedtime: 270 })?.clip).toBe("sleepy");
+    expect(dashReminder({ hour: 21, minute: 50, bedtime: 270, supplements: [{ name: "Magnesium", when: "bed", taken: false }] })?.line).toContain("Magnesium");
+    expect(dashReminder({ hour: 20, minute: 0, bedtime: 270 })).toBeNull();
+  });
+  it("reminds about untaken supplements in their window only", () => {
+    const s = [{ name: "Creatine", when: "breakfast", taken: false }, { name: "Omega-3", when: "evening", taken: true }];
+    expect(dashReminder({ hour: 9, supplements: s })?.key).toBe("supp-am");
+    expect(dashReminder({ hour: 19, supplements: s })).toBeNull();
+    expect(dashReminder({ hour: 13, supplements: s })).toBeNull();
+  });
+  it("nudges water when well behind the day's pace", () => {
+    expect(dashReminder({ hour: 14, water: { ml: 500, goal: 2500 } })?.clip).toBe("thirsty");
+    expect(dashReminder({ hour: 14, water: { ml: 1200, goal: 2500 } })).toBeNull();
+    expect(dashReminder({ hour: 8, water: { ml: 0, goal: 2500 } })).toBeNull();
   });
 });

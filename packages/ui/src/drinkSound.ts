@@ -82,3 +82,47 @@ export function fullSound() {
   const t = a.currentTime;
   [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(a, f, t + i * 0.09, 0.4, 0.08, "triangle"));
 }
+
+/* Dash's moments (9 Dec 2026): a tap on the phone and a tiny sound, timed with what she does.
+   Same mute as the drinks. Sounds only play once the client has touched the page (browser rule). */
+export type DashFx = "pop" | "whoosh" | "knock" | "sad" | "cheer" | "faint" | "yawn" | "dive";
+
+function swoosh(a: AudioContext, at: number, dur: number, gain: number, from: number, to: number) {
+  const n = Math.floor(a.sampleRate * dur);
+  const buf = a.createBuffer(1, n, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const f = a.createBiquadFilter();
+  f.type = "bandpass";
+  f.Q.value = 1.2;
+  f.frequency.setValueAtTime(from, at);
+  f.frequency.exponentialRampToValueAtTime(to, at + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + dur * 0.4);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  src.connect(f).connect(g).connect(a.destination);
+  src.start(at);
+}
+
+export function dashFx(kind: DashFx) {
+  const taps: Record<DashFx, number | number[]> = {
+    pop: 14, whoosh: [10, 30, 10], knock: [22, 90, 22], sad: 40, cheer: [20, 40, 20, 40, 60], faint: [12, 60, 50], yawn: 30, dive: [10, 40, 30],
+  };
+  buzz(taps[kind]);
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime;
+  switch (kind) {
+    case "pop": tone(a, 660, t, 0.09, 0.1, "sine", 990); break;
+    case "whoosh": swoosh(a, t, 0.45, 0.08, 400, 2400); break;
+    case "knock": tone(a, 180, t, 0.07, 0.25, "triangle"); tone(a, 180, t + 0.16, 0.07, 0.25, "triangle"); break;
+    case "sad": tone(a, 440, t, 0.25, 0.08, "sine", 392); tone(a, 349, t + 0.28, 0.45, 0.08, "sine", 294); break;
+    case "cheer": [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.08, 0.22, 0.08, "triangle")); break;
+    case "faint": tone(a, 880, t, 0.6, 0.07, "sine", 220); tone(a, 110, t + 0.62, 0.12, 0.2, "triangle"); break;
+    case "yawn": tone(a, 300, t, 0.7, 0.05, "sine", 180); break;
+    case "dive": swoosh(a, t, 0.25, 0.06, 2000, 300); fizz(a, t + 0.22, 0.3, 0.04); break;
+  }
+}

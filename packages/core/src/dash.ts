@@ -8,7 +8,7 @@ import type { Ring } from "./rings";
    - Each Laurel rank (lifetime workouts) unlocks a new look to collect.
    Pure: the screens pick the clip and the words from here. The coach can hide Dash per client (feature "dash"). */
 
-export type DashMood = "idle" | "walk" | "run" | "drink" | "flex" | "cheer" | "rest";
+export type DashMood = "idle" | "bored" | "walk" | "run" | "drink" | "flex" | "cheer" | "rest";
 export type DashBody = "soft" | "fit" | "ripped";
 
 /** Streak days needed for each body. */
@@ -44,12 +44,13 @@ export function dashMood(rings: Ring[], hour: number): DashMood {
   if (move && move.value >= 0.5) return "run";
   if ((move && move.value > 0) || (train && train.value > 0)) return "walk";
   if (fuel && fuel.value > 0) return "drink";
-  return hour >= 21 ? "rest" : "idle";
+  return hour >= 21 ? "rest" : hour >= 14 ? "bored" : "idle";
 }
 
 /** The clip for a mood and body. Only standing still shows her body; when she moves, she moves in her fit shape. */
 export function dashClip(mood: DashMood, body: DashBody): string {
-  return mood === "idle" ? `idle-${body}` : mood;
+  // All rings closed gets her victory dance; the jump (cheer) stays for pop-ups and new bests.
+  return mood === "idle" ? `idle-${body}` : mood === "cheer" ? "dance" : mood;
 }
 
 /** One short line under Dash on Today. */
@@ -63,6 +64,7 @@ export function dashLine(mood: DashMood, rings: Ring[]): string {
     case "walk": return "Dash is on the move with you. Keep going and she'll run.";
     case "drink": return `Dash is topping up with you. Fuel: ${fuel?.detail ?? "on its way"}.`;
     case "rest": return "Rest is part of the plan. Dash is putting her feet up.";
+    case "bored": return "Dash is bored stiff. Close a ring before she comes knocking.";
     default: return "Dash is ready when you are. Close a ring and she gets moving.";
   }
 }
@@ -177,7 +179,8 @@ export function dashWin(win: DashWin, name = ""): { clip: string; line: string }
    the next session the COACH planned, so the coach's plan stays in charge. */
 
 export type DashFrequencyKind = "welcome" | "hide" | "sad" | "nudge";
-export interface DashFrequency { kind: DashFrequencyKind; clip: string; line: string; missed: number }
+/** intro: a one-off entrance clip that plays first (once a day), then the loop takes over. */
+export interface DashFrequency { kind: DashFrequencyKind; clip: string; line: string; missed: number; intro?: string }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const shift = (day: string, n: number) => { const t = new Date(`${day}T12:00:00`); t.setDate(t.getDate() + n); return ymd(t); };
@@ -210,7 +213,7 @@ export function dashFrequency(input: { today: string; trainedDays: string[]; pla
   const weekGone = !lastFound && gap >= 7;
   if (trainedToday) {
     return missed >= 2 || (lastFound && gap >= 4) || weekGone
-      ? { kind: "welcome", clip: "welcome", missed, line: "You're back, and Dash couldn't be happier. That's the hardest session done." }
+      ? { kind: "welcome", clip: "welcome", intro: "zoom", missed, line: "You're back, and Dash couldn't be happier. That's the hardest session done." }
       : null;
   }
   // End of the training week: nothing planned left from today to Sunday.
@@ -223,18 +226,22 @@ export function dashFrequency(input: { today: string; trainedDays: string[]; pla
     if (d < input.today && trained.has(d)) done++;
   }
   if (left === 0 && done < planned && missed > 0) {
-    return { kind: "sad", clip: "sad", missed, line: done === 0
+    return { kind: "sad", clip: "noodle", missed, line: done === 0
       ? "No sessions this week. Dash misses training with you. A fresh week starts Monday."
-      : `${done} of ${planned} sessions this week. Dash is a bit low, but next week is a clean slate.` };
+      : `${done} of ${planned} sessions this week. Dash is sulking, but next week is a clean slate.` };
   }
   const todayPlanned = plan.has(wd);
   if (weekGone || missed > 0) {
-    const lead = weekGone ? "A week without training. Dash has her head in the sand."
-      : missed === 1 ? "Dash missed you last session. She's hiding her head in the sand."
-      : `${missed} sessions missed. Dash has buried her head in the sand.`;
-    return { kind: "hide", clip: "hide", missed, line: `${lead} ${todayPlanned ? "Today's session brings her out." : "Your next session brings her out."}` };
+    // The longer the gap, the bigger the drama: head in the sand, then a theatrical faint, then cobwebs.
+    const next = todayPlanned ? "Today's session" : "Your next session";
+    // Gone quiet for a week: she comes to the glass and knocks.
+    if (weekGone) return { kind: "hide", clip: "knock", missed, line: `Knock knock, anyone in there? A week without training, so Dash came looking. ${next} is ready.` };
+    if (missed >= 2) return { kind: "hide", clip: "faint", missed, line: `${missed} sessions missed. Dash has fainted from the drama. ${next} brings her round.` };
+    return { kind: "hide", clip: "hide", intro: "dive", missed, line: `Dash missed you last session, so her head went in the sand. ${next} brings her out.` };
   }
-  if (todayPlanned && input.hour >= 16) return { kind: "nudge", clip: "nudge", missed, line: "Today's session is still waiting. Dash has the stopwatch ready." };
+  // Resting a lot (5+ days since the last workout) without missing a planned day: she still comes knocking.
+  if (lastFound && gap >= 5) return { kind: "nudge", clip: "knock", missed, line: `Knock knock. ${gap} days since your last workout. Dash came to check you're OK.` };
+  if (todayPlanned && input.hour >= 16) return { kind: "nudge", clip: "knock", missed, line: "Knock knock. Today's session is still waiting for you." };
   return null;
 }
 
@@ -246,6 +253,7 @@ export function dashPeek(page: DashPeekPage, ctx: { hour: number; trainedToday?:
   switch (page) {
     case "train":
       if (ctx.trainedToday) return { clip: "flex", line: "Session done. Dash is showing off for you." };
+      if (ctx.plannedToday && ctx.hour >= 16) return { clip: "nudge", line: `The clock's ticking. ${coach}'s session is ready when you are.` };
       if (ctx.plannedToday) return { clip: "stretch", line: `Warm up with Dash. ${coach} has today's session ready.` };
       return { clip: "rest", line: "No session planned today. Rest is part of the plan." };
     case "progress": return { clip: "think", line: "Dash is reading your numbers. Every session adds a line to the chart." };
@@ -258,4 +266,44 @@ export function dashPeek(page: DashPeekPage, ctx: { hour: number; trainedToday?:
       : ctx.hour >= 21 ? { clip: "sleepy", line: "Nearly bedtime. Sleep is where the gains land." }
       : { clip: "wave", line: "Everything else lives here. Dash is waving hello." };
   }
+}
+
+/* Dash's reminders (9 Dec 2026, Kamal): water, supplements and bedtime. She pops up once per moment while the app is open.
+   Only what the coach set: the water and bedtime goals come from the coach's habits, the supplements from the coach's plan. */
+export interface DashReminder { key: string; clip: string; line: string }
+
+/** Supplement times and the hours they are "due now". Training ones are left out: training times vary. */
+const SUPP_WINDOWS: { when: string[]; from: number; to: number; slot: string; label: string }[] = [
+  { when: ["morning", "breakfast"], from: 7, to: 11, slot: "am", label: "this morning's" },
+  { when: ["evening"], from: 18, to: 21, slot: "pm", label: "tonight's" },
+];
+
+export function dashReminder(input: {
+  hour: number; minute?: number;
+  water?: { ml: number; goal: number } | null;
+  /** Bedtime goal in minutes after 18:00 (bedtimeGoal). */
+  bedtime?: number | null;
+  supplements?: { name: string; when: string; taken: boolean }[];
+}): DashReminder | null {
+  const now = ((input.hour * 60 + (input.minute ?? 0) - 1080) + 1440) % 1440;
+  if (input.bedtime != null && input.bedtime - now >= 0 && input.bedtime - now <= 45) {
+    const bedSupps = (input.supplements ?? []).filter((s) => s.when === "bed" && !s.taken).map((s) => s.name);
+    return { key: "bed", clip: "sleepy", line: bedSupps.length
+      ? `Bedtime soon. Dash is yawning already. Don't forget your ${bedSupps.join(", ")}.`
+      : `Bedtime in ${input.bedtime - now} minutes. Dash is yawning already. Screens off soon.` };
+  }
+  for (const w of SUPP_WINDOWS) {
+    if (input.hour < w.from || input.hour >= w.to) continue;
+    const left = (input.supplements ?? []).filter((s) => w.when.includes(s.when) && !s.taken).map((s) => s.name);
+    if (left.length) return { key: `supp-${w.slot}`, clip: "pills", line: `Supplement time: ${left.slice(0, 3).join(", ")}${left.length > 3 ? " and more" : ""}. Dash is rattling the bottle.` };
+  }
+  const water = input.water;
+  if (water && water.goal > 0 && input.hour >= 10 && input.hour < 21) {
+    const expected = water.goal * Math.min(1, (input.hour - 8) / 12);
+    if (water.ml < expected * 0.6) {
+      const l = (ml: number) => (ml >= 1000 ? `${(ml / 1000).toFixed(1).replace(/\.0$/, "")} L` : `${ml} ml`);
+      return { key: `water-${Math.floor(input.hour / 3)}`, clip: "thirsty", line: `Thirsty? ${l(water.ml)} of ${l(water.goal)} so far. Dash says grab a glass.` };
+    }
+  }
+  return null;
 }
