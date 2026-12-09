@@ -80,5 +80,8 @@ describe("Dash's live wins", () => {
     expect(dashWin("checkin", "Kamal").line).toBe("Check-in sent. Kamal will see it.");
     expect(dashWin("rank", "Bronze").line).toContain("Bronze Dash unlocked");
     expect(dashWin("meal").clip).toBe("meal");
+    expect(dashWin("supplements").line).toContain("supplement");
+    expect(dashWin("protein").clip).toBe("flex");
+    expect(dashWin("on-target").clip).toBe("cheer");
   });
 });

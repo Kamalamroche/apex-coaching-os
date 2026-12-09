@@ -1,6 +1,7 @@
 import {
   addDays, fromMealPlanRow, toMealPlanRow, fromFoodRow, fromWaterRow, toWaterRow, fromHabitRow, fromIntakeRow, fromTargetsRow, fromTickRow, healthFlags, localDate, toFoodRow, toggleTick, toHabitRow, toTargetsRow,
   cleanPortions, fromSavedMealRow, isTrackingStyle, toSavedMealRow, SAVED_MEALS_MAX, type SavedMealRow, type FoodEntryRow, type HabitRow, type HabitTickRow, type IntakeRow, type LifestyleState, type MealPlanRow, type LifestyleStore, type NutritionTargetsRow, type WaterRow,
+  cleanSupplements, fromSupplementPlanRow, fromSupplementTickRow, toSupplementPlanRow, toggleSupplementTick, type SupplementPlanRow, type SupplementTickRow,
 } from "@apex/core";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
@@ -9,7 +10,8 @@ const isMissingTable = (e: { code?: string } | null) => e?.code === "42P01" || e
 const TICK_DAYS = 60;
 const FOOD_DAYS = 31;
 const WATER_DAYS = 14;
-const TABLES = ["client_habits", "habit_ticks", "nutrition_targets", "food_entries", "intake_forms", "water_entries", "meal_plans", "saved_meals"];
+const SUPPLEMENT_DAYS = 31;
+const TABLES = ["client_habits", "habit_ticks", "nutrition_targets", "food_entries", "intake_forms", "water_entries", "meal_plans", "saved_meals", "supplement_plans", "supplement_ticks"];
 const isMissingColumn = (e: { code?: string } | null) => e?.code === "42703" || e?.code === "PGRST204";
 const PHOTOS = "meal-photos";
 
@@ -19,7 +21,7 @@ export interface LiveLifestyleStore extends LifestyleStore {
 
 /** LifestyleStore backed by the habits, nutrition and questionnaire tables, kept live with Realtime. */
 export function createSupabaseLifestyle(db: SupabaseClient, clientId: string): LiveLifestyleStore {
-  let state: LifestyleState = { habits: [], ticks: [], targets: null, food: [], intake: null, water: [], waterReady: true, mealPlan: null, planReady: true, style: "macros", portionTargets: null, savedMeals: [], styleReady: true, status: "loading" };
+  let state: LifestyleState = { habits: [], ticks: [], targets: null, food: [], intake: null, water: [], waterReady: true, mealPlan: null, planReady: true, style: "macros", portionTargets: null, savedMeals: [], styleReady: true, supplements: [], supplementTicks: [], supplementsReady: true, status: "loading" };
   let channel: RealtimeChannel | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let seq = 0;
@@ -38,7 +40,7 @@ export function createSupabaseLifestyle(db: SupabaseClient, clientId: string): L
   async function load() {
     const mine = ++seq;
     const today = localDate(new Date());
-    const [h, t, n, f, i, wa, mp, st, sm] = await Promise.all([
+    const [h, t, n, f, i, wa, mp, st, sm, sp, stk] = await Promise.all([
       db.from("client_habits").select("*").eq("client_id", clientId).order("created_at").returns<HabitRow[]>(),
       db.from("habit_ticks").select("*").eq("client_id", clientId).gte("day", addDays(today, -TICK_DAYS)).returns<HabitTickRow[]>(),
       db.from("nutrition_targets").select("*").eq("client_id", clientId).maybeSingle<NutritionTargetsRow>(),
@@ -49,6 +51,8 @@ export function createSupabaseLifestyle(db: SupabaseClient, clientId: string): L
       // The coach's tracking style for this client sits on their link (the client reads their own, the coach theirs).
       db.from("coach_clients").select("nutrition_style, nutrition_portions").eq("client_id", clientId).neq("status", "ended").order("started_at", { ascending: false }).limit(1).maybeSingle<{ nutrition_style: string | null; nutrition_portions: Record<string, unknown> | null }>(),
       db.from("saved_meals").select("*").eq("client_id", clientId).order("created_at", { ascending: false }).limit(SAVED_MEALS_MAX).returns<SavedMealRow[]>(),
+      db.from("supplement_plans").select("*").eq("client_id", clientId).maybeSingle<SupplementPlanRow>(),
+      db.from("supplement_ticks").select("*").eq("client_id", clientId).gte("day", addDays(today, -SUPPLEMENT_DAYS)).returns<SupplementTickRow[]>(),
     ]);
     if (mine !== seq) return;
     const err = h.error ?? t.error ?? n.error ?? f.error ?? i.error;
@@ -60,7 +64,10 @@ export function createSupabaseLifestyle(db: SupabaseClient, clientId: string): L
     // Nutrition styles and saved meals came later still: without them everyone tracks full macros, as before.
     const styleReady = !st.error && !sm.error;
     const style = !st.error && isTrackingStyle(st.data?.nutrition_style) ? st.data!.nutrition_style as LifestyleState["style"] : "macros";
+    // Supplements came last: without their tables the card stays hidden and everything else works.
+    const supplementsReady = !sp.error && !stk.error;
     set({
+      supplements: supplementsReady ? fromSupplementPlanRow(sp.data ?? null) : [], supplementTicks: supplementsReady ? (stk.data ?? []).map(fromSupplementTickRow) : [], supplementsReady,
       style, portionTargets: !st.error && st.data?.nutrition_portions ? cleanPortions(st.data.nutrition_portions) : null,
       savedMeals: sm.error ? [] : (sm.data ?? []).map(fromSavedMealRow), styleReady,
       water: wa.error ? [] : (wa.data ?? []).map(fromWaterRow), waterReady: !wa.error,
@@ -156,6 +163,17 @@ export function createSupabaseLifestyle(db: SupabaseClient, clientId: string): L
     removeSavedMeal(id) {
       set({ savedMeals: state.savedMeals.filter((x) => x.id !== id) });
       write(db.from("saved_meals").delete().eq("id", id));
+    },
+    setSupplements(items) {
+      const list = cleanSupplements(items);
+      set({ supplements: list, supplementTicks: state.supplementTicks.filter((t) => list.some((x) => x.id === t.supplementId)) });
+      write(list.length ? db.from("supplement_plans").upsert(toSupplementPlanRow(list, clientId)) : db.from("supplement_plans").delete().eq("client_id", clientId));
+    },
+    setSupplementTaken(id, day, taken) {
+      set({ supplementTicks: toggleSupplementTick(state.supplementTicks, id, day, taken) });
+      write(taken
+        ? db.from("supplement_ticks").upsert({ client_id: clientId, supplement_id: id, day }, { ignoreDuplicates: true })
+        : db.from("supplement_ticks").delete().eq("client_id", clientId).eq("supplement_id", id).eq("day", day));
     },
     async uploadMealPhoto(file) {
       const path = `${clientId}/${localDate(new Date())}-${crypto.randomUUID()}.jpg`;

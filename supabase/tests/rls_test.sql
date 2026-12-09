@@ -422,6 +422,43 @@ do $$ begin
 end $$;
 reset role;
 
+-- supplements: the coach writes their own client's plan, the client only reads it and ticks their own, nobody else sees either
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+insert into supplement_plans (client_id, plan) values ('00000000-0000-0000-0000-0000000000c1','{"items":[{"id":"s1","name":"Creatine","dose":"5 g","when":"breakfast"}]}');
+do $$ begin
+  assert (select plan->'items'->0->>'name' from supplement_plans) = 'Creatine', 'coach writes client supplements';
+  begin
+    insert into supplement_plans (client_id, plan) values ('00000000-0000-0000-0000-0000000000c2','{"items":[]}');
+    raise exception 'coach wrote supplements for a client that is not theirs';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into supplement_ticks (client_id, supplement_id, day) values ('00000000-0000-0000-0000-0000000000c1','s1', current_date);
+    raise exception 'coach ticked for the client';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+update supplement_plans set plan = '{"items":[]}';
+insert into supplement_ticks (client_id, supplement_id, day) values ('00000000-0000-0000-0000-0000000000c1','s1', current_date);
+do $$ begin
+  assert jsonb_array_length((select plan->'items' from supplement_plans)) = 1, 'client cannot change the supplement plan';
+  assert (select count(*) from supplement_ticks) = 1, 'client ticks own supplement';
+  begin
+    insert into supplement_ticks (client_id, supplement_id, day) values ('00000000-0000-0000-0000-0000000000c2','s1', current_date);
+    raise exception 'client ticked for someone else';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  assert (select count(*) from supplement_ticks) = 1, 'coach sees client supplement ticks';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+do $$ begin
+  assert (select count(*) from supplement_plans) = 0, 'rival sees no supplement plan';
+  assert (select count(*) from supplement_ticks) = 0, 'rival sees no supplement ticks';
+end $$;
+reset role;
+
 -- automatic messages
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 set role authenticated;

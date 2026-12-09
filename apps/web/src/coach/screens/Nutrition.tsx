@@ -28,7 +28,7 @@ export function CoachNutrition({ live, say }: { live?: CoachLiveProps; say: (m: 
         </select>
       )}
       {live ? (live.activeClientId && <CoachNutritionPanel clientName={clientName} say={say} />) : clientId === DEMO_CLIENT_ID ? <CoachNutritionPanel clientName={clientName} say={say} /> : <SampleTargets clientId={clientId} />}
-      {!live && <section>
+      {!live && clientId !== DEMO_CLIENT_ID && <section>
         <div className="sect"><h2 className="h2">Supplement plan</h2></div>
         <SampleNote />
         <div className="card flat list">

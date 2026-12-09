@@ -915,3 +915,15 @@ button.gy-client:hover{border-color:var(--line2)}
 .gr-reward svg{flex:none;margin-top:2px}
 .gr-intro{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:7px 12px;border-radius:var(--pill);background:var(--act);color:var(--act-ink);font:700 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;animation:m-rise .5s var(--ease-out) .35s backwards}
 @media (prefers-reduced-motion:reduce){.rv-pick label.on svg,.rv-score,.rv-quote,.gr-intro{animation:none}}
+
+/* Recipe gallery: tiles rise one after another, photos ease in on press */
+.rg-card{animation:m-rise .45s var(--ease-out) backwards;animation-delay:calc(var(--i,0) * 40ms)}
+.rg-photo img{transition:scale .5s var(--ease-out)}
+.rg-open:active .rg-photo img,.rg-pick:active .rg-pick-img{scale:1.04}
+.rg-pick{animation:m-rise .55s var(--ease-out) backwards}
+.rg-pick-img{animation:m-settle 1.4s var(--ease-out) backwards}
+.rg-heart.on svg{animation:m-pop .35s var(--ease-out)}
+/* Supplements: the tick pops */
+.sup-item.on .sup-tick svg{animation:m-pop .35s var(--ease-out)}
+.sup-item:active{scale:.98}
+@media (prefers-reduced-motion:reduce){.rg-card,.rg-pick,.rg-pick-img,.rg-heart.on svg,.sup-item.on .sup-tick svg{animation:none}.rg-photo img{transition:none}}
