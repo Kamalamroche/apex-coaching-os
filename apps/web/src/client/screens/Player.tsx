@@ -13,6 +13,8 @@ import { ExerciseCommentSheet } from "./ExerciseComment";
 import { PlateCalculator } from "./PlateCalculator";
 import { ReadinessCheck } from "./Readiness";
 import { ShareWorkout } from "./ShareWorkout";
+import { DashClip } from "@apex/ui";
+import { useFeatures } from "../../data/features";
 import { PostToTeam } from "../../app/TeamParts";
 import { useTeamApi } from "../../data/team";
 import { useStravaPost } from "../../data/ActivityContext";
@@ -403,6 +405,7 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, onDon
   const store = useStore();
   const u = useUnits();
   const { clientName, coachName } = useAppInfo();
+  const dashOn = useFeatures()("dash");
   const [sessionRpe, setSessionRpe] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [sharing, setSharing] = useState(false);
@@ -463,6 +466,7 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, onDon
         {step === "summary" && !best && !cars && <Celebrate big={prs > 0} />}
         <div className="eyebrow" style={{ color: "var(--good)" }}>Workout complete{prs > 0 ? ` · ${prs} personal best${prs > 1 ? "s" : ""}` : ""}</div>
         <h1 className="h1">Nice work, {clientName.split(" ")[0]}.</h1>
+        {dashOn && <div className="dash-done"><DashClip clip={prs > 0 ? "cheer" : "flex"} label={prs > 0 ? "Dash jumps for your new best" : "Dash flexes: workout done"} /><span>{prs > 0 ? "Dash saw that new best." : "Dash and you, done for today."}</span></div>}
         <div className="kpis">
           <div className="kpi"><b><CountUp value={count} /></b><small>Sets · {summary.totalReps ?? 0} reps</small></div>
           <div className="kpi"><b><CountUp value={u.w(volume, 0)} duration={1400} /></b><small>{u.weight} lifted</small></div>

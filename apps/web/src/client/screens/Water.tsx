@@ -3,6 +3,8 @@ import { CountUp, Icons, LiquidTank, NumberSheet, enableTilt, useToast } from "@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
+import { useFeatures } from "../../data/features";
+import { WaterDash } from "../../app/DashParts";
 
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `w-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -56,6 +58,7 @@ export function WaterTracker() {
   const [custom, setCustom] = useState(false);
   const [full, setFull] = useState(false);
   const [toast, show] = useToast();
+  const on = useFeatures();
   if (!w.habit) return null;
   if (!w.ready) return <div className="card small">The water tracker needs a quick database update. Ask your coach to run the water SQL in Supabase. Your habits still work as normal.</div>;
   const pct = w.goal ? w.total / w.goal : 0;
@@ -74,6 +77,7 @@ export function WaterTracker() {
   const sheet = custom && <NumberSheet title="Add water" value={300} min={50} max={2000} step={50} unit="ml" onClose={() => setCustom(false)} onConfirm={(ml) => { setCustom(false); drink(ml); }} />;
   return (
     <section aria-label="Water today">
+      {on("dash") && <WaterDash pct={pct} total={w.total} goal={w.goal} />}
       <LiquidTank pct={pct} className="lq-scene lq-card" label={`Water: ${formatMl(w.total)} of ${formatMl(w.goal)}, ${Math.round(pct * 100)}%`} top={0.5} bottom={0.06} numberTop={168}>
         <div className="lq-head">
           <div>{head}</div>
