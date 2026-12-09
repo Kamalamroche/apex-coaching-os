@@ -1,5 +1,5 @@
 import { DRINKS, drinkLayers, drinkOf, formatMl, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
-import { CountUp, DashPage, DashStage, DashVessel, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
+import { CountUp, DashPage, DashStage, DashVessel, DrinkGlass, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -78,7 +78,7 @@ function Stage({ log, total, goal }: { log: WaterEntry[]; total: number; goal: n
       <div className="dw-side">
         <div className="dw-pct num"><CountUp value={Math.round(Math.min(1, pct) * 100)} /><small>%</small></div>
         <div className="dw-mix">
-          {mix.length ? mix.map((m) => <span key={m.id}><i style={{ background: m.colour }} />{m.label}<em>{m.ml.toLocaleString("en-GB")} ml</em></span>)
+          {mix.length ? mix.map((m) => <span key={m.id}><DrinkGlass drink={m.id} colour={m.colour} />{m.label}<em>{m.ml.toLocaleString("en-GB")} ml</em></span>)
             : <span style={{ color: "#5E5752" }}>Empty. Your first drink starts filling her.</span>}
         </div>
       </div>
@@ -142,7 +142,7 @@ export function DashWaterFull(p: WaterProps & { onBack: () => void; onRemove: (e
             const d = drinkOf(e.drink);
             return (
               <div key={e.id} className="wlog">
-                <i style={{ background: d.colour }} />
+                <DrinkGlass drink={d.id} colour={d.colour} />
                 <span className="grow ml">{d.label} (+{e.ml} ml)</span>
                 <time className="small">{p.clock(e.at)}</time>
                 <button className="iconbtn" onClick={() => p.onRemove(e)} aria-label={`Remove ${e.ml} ml of ${d.label.toLowerCase()} at ${p.clock(e.at)}`}>Undo</button>

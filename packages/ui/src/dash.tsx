@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { DashBody, DashLook, DashLookId } from "@apex/core";
 import { drawApexMark } from "./brandMark";
 import { Icons } from "./icons";
@@ -86,13 +86,50 @@ export function DashVessel({ layers, goal, body = "fit", size = "big", label }: 
   );
 }
 
-/** Pick what's being drunk: a pill per drink, with its colour. */
+type GlassShape = "tumbler" | "highball" | "mug" | "teacup" | "bottle";
+const SHAPE: Record<string, GlassShape> = { water: "tumbler", sparkling: "tumbler", milk: "tumbler", juice: "highball", soda: "highball", coffee: "mug", tea: "teacup", sports: "bottle" };
+const OUTLINE: Record<GlassShape, string> = {
+  tumbler: "M11 8h26l-3.2 41.5a3 3 0 0 1-3 2.5H17.2a3 3 0 0 1-3-2.5z",
+  highball: "M14 6h20l-1.6 44a2 2 0 0 1-2 2H17.6a2 2 0 0 1-2-2z",
+  mug: "M9 14h24v32a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z",
+  teacup: "M6 20h30c0 13-6.5 23-15 23S6 33 6 20z",
+  bottle: "M19 3h10v6l5 7v31a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V16l5-7z",
+};
+const LEVEL: Record<GlassShape, number> = { tumbler: 20, highball: 18, mug: 21, teacup: 25, bottle: 23 };
+
+/** A small drawn glass or cup of one drink, filled in its colour. */
+export function DrinkGlass({ drink, colour }: { drink: string; colour: string }) {
+  const shape = SHAPE[drink] ?? "tumbler";
+  const id = useId();
+  const fizz = drink === "sparkling" || drink === "soda";
+  return (
+    <svg className="dv-glass" viewBox="0 0 48 56" aria-hidden="true">
+      <defs><clipPath id={id}><path d={OUTLINE[shape]} /></clipPath></defs>
+      {shape === "teacup" && <ellipse cx="21" cy="47" rx="17" ry="3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />}
+      <path d={OUTLINE[shape]} fill="rgba(255,255,255,.55)" />
+      <g clipPath={`url(#${id})`}>
+        <rect x="0" y={LEVEL[shape]} width="48" height="56" fill={colour} />
+        <rect x="0" y={LEVEL[shape]} width="48" height="2" fill="rgba(255,255,255,.45)" />
+        {fizz && <g fill="rgba(255,255,255,.75)"><circle cx="20" cy="40" r="1.4" /><circle cx="27" cy="33" r="1.1" /><circle cx="23" cy="27" r="1" /><circle cx="29" cy="44" r="1.3" /></g>}
+        <rect x={shape === "mug" ? 13 : 16} y="4" width="2.6" height="44" rx="1.3" fill="rgba(255,255,255,.5)" />
+      </g>
+      {shape === "highball" && <path d="M27 24 37 1" stroke={drink === "soda" ? "#EE3F1E" : "#1F1D1B"} strokeWidth="2.4" strokeLinecap="round" />}
+      {shape === "mug" && <path d="M33 21h3.5a5.5 5.5 0 0 1 0 11H33" fill="none" stroke="currentColor" strokeWidth="1.6" />}
+      {shape === "teacup" && <path d="M35.5 24.5a4.5 4.5 0 0 1 0 9h-2" fill="none" stroke="currentColor" strokeWidth="1.6" />}
+      {shape === "bottle" && <rect x="18" y="1" width="12" height="4" rx="1.5" fill="#1F1D1B" />}
+      <path d={OUTLINE[shape]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Pick what's being drunk: a glass or cup per drink, filled in its colour. */
 export function DrinkPicker({ drinks, value, onChange }: { drinks: { id: string; label: string; colour: string }[]; value: string; onChange: (id: string) => void }) {
   return (
     <div className="dv-drinks" role="radiogroup" aria-label="What are you drinking?">
       {drinks.map((d) => (
         <button key={d.id} role="radio" aria-checked={d.id === value} className={`dv-drink${d.id === value ? " on" : ""}`} onClick={() => onChange(d.id)}>
-          <i style={{ background: d.colour }} />{d.label}
+          <DrinkGlass drink={d.id} colour={d.colour} />
+          <span>{d.label}</span>
         </button>
       ))}
     </div>

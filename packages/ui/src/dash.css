@@ -39,14 +39,16 @@
 .dw-pct small{font-size:18px;margin-left:2px}
 .dw-mix{display:flex;flex-direction:column;gap:5px;font:500 12.5px/1.2 var(--ui)}
 .dw-mix span{display:flex;align-items:center;gap:7px}
-.dw-mix i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.dw-mix .dv-glass{width:16px;height:19px;flex:none;color:#3A3532}
 .dw-mix em{font-style:normal;color:#5E5752;margin-left:auto;font-variant-numeric:tabular-nums}
 .dw-goal{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--ui);color:var(--good)}
 .dv-drinks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 .dv-drinks::-webkit-scrollbar{display:none}
-.dv-drink{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:0 14px 0 10px;border-radius:var(--pill);border:1px solid var(--line);background:var(--card);color:var(--text);font:600 13.5px/1 var(--ui);white-space:nowrap}
-.dv-drink i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
-.dv-drink.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.dv-drink{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:76px;padding:10px 4px 9px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 12px/1.1 var(--ui);white-space:nowrap}
+.dv-glass{width:40px;height:46px;color:#3A3532;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.dv-drink.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);background:color-mix(in srgb,var(--card) 70%,#D9D1CC)}
+.dv-drink.on .dv-glass{transform:translateY(-2px) scale(1.08)}
+:root[data-theme="dark"] .dv-glass{color:#E8E2DE}
 .dw-sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dw-sizes .btn{min-height:46px;padding:0 4px;font-variant-numeric:tabular-nums}
 .dwx{position:fixed;inset:0;z-index:70;overflow:auto;background:var(--bg);padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));animation:dash-in .3s cubic-bezier(.2,.7,.2,1)}
@@ -55,7 +57,7 @@
 .dwx .dw-stage .dv{max-height:420px}
 .dwx-log{display:flex;flex-direction:column;margin-top:6px}
 .dwx-log .wlog{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.dwx-log .wlog i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.dwx-log .wlog .dv-glass{width:24px;height:28px;flex:none}
 
 .dash-page{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;animation:dash-in .35s cubic-bezier(.2,.7,.2,1)}
 @keyframes dash-in{from{opacity:0;transform:translateY(12px)}}
