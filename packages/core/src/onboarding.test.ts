@@ -9,6 +9,10 @@ describe("onboarding", () => {
     expect(onboardingSteps(base)[2]!.caption).toContain("Kamal");
   });
 
+  it("opens with Dash and ends with the first wins when the coach has Dash on", () => {
+    expect(onboardingSteps({ ...base, dash: true }).map((s) => s.id)).toEqual(["dash", "sign", "about", "book", "reminders", "wins"]);
+  });
+
   it("leaves out what is done or impossible", () => {
     const ids = onboardingSteps({ ...base, toSign: 0, canBook: false, remindersOn: null }).map((s) => s.id);
     expect(ids).toEqual(["about"]);

@@ -30,6 +30,7 @@ export { CoverPicker, IncludesList, ProgrammeCover, ProgrammeFacts, ProgrammePos
 export { ReportHero, ReportView } from "./report";
 export { FirstWeekCard } from "./firstWeek";
 export { OnboardingDone, OnboardingHeader } from "./onboarding";
+export { DashMeet, FirstWins } from "./dashWelcome";
 export { WeeklyReportCard } from "./weeklyReport";
 export { CreditBalance, SessionMonthStats, SessionsHero } from "./sessions";
 export { PlanChangedCard } from "./planUpdate";
@@ -56,5 +57,6 @@ export { QuickFind, useQuickFindKeys } from "./quickFind";
 export { MatchStepView, TrainerCardView, TrustStrip, VerifiedBadge } from "./marketplace";
 export { GoalMeter, StarterOffer, SuccessStoryCard } from "./stories";
 export { drawApexLogo, drawApexMark, logoSvg, markSvg, LOGO_BLUE, LOGO_ORANGE } from "./brandMark";
+export { Bento, BentoCard, HomeHeader, HomeSect, StreakCard, WaveCard, WeekPills, withTransition, type HomeFill, type HomeTone, type WeekPill } from "./home";
 export { DashClip, type DashThen, DashHabitTile, DashPage, DashPeek, DashPopHost, dashPop, DashVessel, DrinkPicker, DashStage, dashLookSrc, drawDashCard, type DashLayer } from "./dash";
 export { dashFx, type DashFx, drinkSoundsMuted, fullSound, pickDrinkSound, pourSound, setDrinkSoundsMuted } from "./drinkSound";

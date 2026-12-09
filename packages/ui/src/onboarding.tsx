@@ -23,10 +23,10 @@ export function OnboardingHeader({ step, index, total, onSkip, skipLabel = "Do t
 }
 
 /** The last screen of the flow. */
-export function OnboardingDone({ coach, children }: { coach: string; children?: ReactNode }) {
+export function OnboardingDone({ coach, children, art }: { coach: string; children?: ReactNode; art?: ReactNode }) {
   return (
     <section className="card ob-done" aria-label="You're all set">
-      <span className="ob-tick" aria-hidden="true"><Icons.check width={26} height={26} /></span>
+      {art ?? <span className="ob-tick" aria-hidden="true"><Icons.check width={26} height={26} /></span>}
       <EditorialTitle as="h2" text="You're all set" caption={`${coach} has everything needed to get you started`} />
       {children}
     </section>

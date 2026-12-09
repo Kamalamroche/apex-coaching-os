@@ -1,6 +1,7 @@
-import { HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
+import { AREA_ART, HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { BackLink, EditorialTitle, HeroBackdrop, Icons } from "@apex/ui";
+import { BackLink, Bento, BentoCard, EditorialTitle, HeroBackdrop, HomeSect, Icons } from "@apex/ui";
+import { useTrainingWeek } from "./Today";
 import { useMemo, useState } from "react";
 import { useStore } from "../../data/StoreContext";
 import { Cardio } from "./Cardio";
@@ -23,9 +24,10 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
   const list = useMemo(() => filterLibrary({ query, area, type }), [query, area, type]);
   const refilter = (fn: () => void) => { fn(); setShown(PAGE); };
   const frequency = useDashFrequency();
+  const tw = useTrainingWeek();
 
   const modes = (
-    <div className="chips" role="tablist" aria-label="Training type">
+    <div className="chips hm-seg" role="tablist" aria-label="Training type">
       <button role="tab" aria-selected={mode === "strength"} className={`chip ${mode === "strength" ? "on" : ""}`} onClick={() => setMode("strength")}>Strength</button>
       <button role="tab" aria-selected={mode === "cardio"} className={`chip ${mode === "cardio" ? "on" : ""}`} onClick={() => setMode("cardio")}>Cardio</button>
     </div>
@@ -70,8 +72,29 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
           </ul>
         </div>
       </section>
+      <HomeSect title="Your programme" />
+      <Bento label="Your programme">
+        {(() => {
+          const ofWeeks = Math.max(1, workout.ofWeeks);
+          const share = tw.planned ? Math.min(1, tw.done / tw.planned) : 0;
+          const pct = Math.round(Math.min(1, (workout.week - 1 + share) / ofWeeks) * 100);
+          return <BentoCard tone="sand" art="/home/kettlebell.webp" kicker="Programme" value={pct} unit="% done" sub={`Week ${workout.week} of ${ofWeeks}`} label={`Programme ${pct}% done`}>
+            <span className="hm-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+          </BentoCard>;
+        })()}
+        <BentoCard tone="act" art="/home/flame.webp" kicker="This week" value={`${tw.done}/${tw.planned}`} sub={tw.done >= tw.planned && tw.planned ? "Week done. Brilliant" : "sessions done"} label={`${tw.done} of ${tw.planned} sessions done this week`} />
+      </Bento>
       <section>
         <div className="sect"><h2 className="h2">Exercise library</h2><span className="tiny num">{list.length}</span></div>
+        <div className="tr-areas" role="list" aria-label="Browse by body area">
+          {AREAS.filter((a): a is BodyArea => a !== "All").map((a, i) => (
+            <button key={a} role="listitem" className={`tr-area${area === a ? " on" : ""}`} style={{ ["--i" as string]: i }} aria-pressed={area === a}
+              onClick={() => refilter(() => setArea(area === a ? "All" : a))}>
+              <img src={AREA_ART[a].src} alt="" loading="lazy" decoding="async" />
+              <b>{a}</b>
+            </button>
+          ))}
+        </div>
         <input className="field" placeholder='Search: try "rdl", "glutes" or "band"' value={query} onChange={(e) => refilter(() => setQuery(e.target.value))} autoComplete="off" style={{ marginBottom: 10 }} />
         <div className="chips" style={{ marginBottom: 6 }}>
           {AREAS.map((c) => <button key={c} className={`chip ${area === c ? "on" : ""}`} onClick={() => refilter(() => setArea(c))}>{c}</button>)}

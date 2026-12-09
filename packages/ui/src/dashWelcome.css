@@ -1,0 +1,34 @@
+/* Welcome flow with Dash: a tall stage, her line, and the first wins. Athletic Tech tokens only. */
+:root .obd-meet,:root .obd-wins{display:flex;flex-direction:column;gap:14px}
+:root .obd-stage{position:relative;aspect-ratio:1/1;max-height:44svh;width:100%;border-radius:var(--r-lg);overflow:hidden;background:var(--bg2);box-shadow:var(--card-shadow)}
+:root .obd-stage.short{aspect-ratio:16/11;max-height:32svh}
+:root .obd-tap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 12px;border-radius:var(--pill);background:var(--glass-dim);color:#fff;font:600 12px/1 var(--ui);letter-spacing:.04em;backdrop-filter:blur(8px);animation:obd-bob 2.4s ease-in-out infinite;pointer-events:none}
+:root button.dash-clip.poke{border:0;padding:0;margin:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:root button.dash-clip.poke:active{transform:scale(.985)}
+:root button.dash-clip.poked{animation:obd-pop .45s cubic-bezier(.2,1.6,.4,1)}
+:root .obd-say{display:flex;flex-direction:column;gap:4px;text-align:center}
+:root .obd-say b{font:800 21px/1.2 var(--head);letter-spacing:-.01em;animation:obd-rise .4s cubic-bezier(.2,.7,.2,1) both}
+:root .obd-say span{color:var(--text2);font-size:14px;line-height:1.45}
+:root .obd-ring{position:absolute;right:12px;top:12px;width:64px;height:64px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+:root .obd-ring circle{fill:none;stroke:color-mix(in srgb,#fff 70%,transparent);stroke-width:7;stroke-linecap:round;transition:stroke .3s ease}
+:root .obd-ring circle.on{stroke:var(--act);animation:obd-arc .5s cubic-bezier(.2,1.4,.4,1) both}
+:root .obd-ring-n{font:800 13px/1 var(--num);fill:#fff}
+:root .obd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+:root .obd-list li{animation:obd-rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i) * 90ms)}
+:root .obd-win{width:100%;display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--text);text-align:left;cursor:pointer;transition:transform .15s ease,border-color .2s ease,background .2s ease}
+:root .obd-win:active{transform:scale(.98)}
+:root .obd-win.on{border-color:var(--act);background:var(--act-soft)}
+:root .obd-check{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--bg2);font:800 13px/1 var(--num);color:var(--text2)}
+:root .obd-win.on .obd-check{background:var(--act);color:var(--act-ink);animation:obd-pop .4s cubic-bezier(.2,1.6,.4,1)}
+:root .obd-win-copy{display:flex;flex-direction:column;gap:2px}
+:root .obd-win-copy b{font:700 15px/1.25 var(--ui)}
+:root .obd-win-copy small{color:var(--text3);font-size:12.5px}
+:root .obd-win.on .obd-win-copy b{text-decoration:line-through;text-decoration-color:var(--act);text-decoration-thickness:2px}
+:root .obd-go{animation:obd-rise .5s cubic-bezier(.2,.7,.2,1) .3s both}
+:root .ob-done .ob-dash{width:150px;height:150px;border-radius:50%;overflow:hidden;position:relative;background:var(--bg2)}
+:root .dash-said{animation:obd-rise .4s cubic-bezier(.2,.7,.2,1) both}
+@keyframes obd-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes obd-pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:none}}
+@keyframes obd-arc{from{opacity:0}to{opacity:1}}
+@keyframes obd-bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@media (prefers-reduced-motion:reduce){:root .obd-tap,:root .obd-list li,:root .obd-say b,:root .dash-said,:root .obd-go,:root button.dash-clip.poked{animation:none}}

@@ -1,10 +1,11 @@
-import { needsOnboarding, onboardingAt, onboardingSteps, upcomingBookings, type OnboardingStep, type OnboardingStepId } from "@apex/core";
-import { Icons, OnboardingDone, OnboardingHeader } from "@apex/ui";
+import { FIRST_WINS_DONE, firstWins, needsOnboarding, onboardingAt, onboardingSteps, upcomingBookings, type OnboardingStep, type OnboardingStepId } from "@apex/core";
+import { DashClip, DashMeet, FirstWins, Icons, OnboardingDone, OnboardingHeader } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { useAppInfo } from "../app/AppContext";
 import { useBookings } from "../app/BookingParts";
 import { IosSteps, usePush } from "../app/PushParts";
 import { useBookingApi } from "../data/bookings";
+import { useFeatures } from "../data/features";
 import { useLifestyle } from "../data/LifestyleContext";
 import { usePrivacyApi } from "../data/privacy";
 import { browserPushSupport } from "../data/push";
@@ -12,6 +13,7 @@ import type { Agreement } from "@apex/core";
 import { SignRequired } from "./screens/Agreements";
 import { Book } from "./screens/Book";
 import { Intake } from "./screens/Intake";
+import { useWater } from "./screens/Water";
 
 /* A brand-new client's first visit: one guided path through signing, the questionnaire, a first booking and reminders,
    instead of four separate places. Shown once, to clients who haven't answered the questionnaire yet. */
@@ -27,6 +29,7 @@ const write = () => {
 export function useOnboarding(agreements: { data: unknown; required: Agreement[] }) {
   const life = useLifestyle();
   const { coachName, mode } = useAppInfo();
+  const dash = useFeatures()("dash");
   const bookingApi = useBookingApi();
   const bookings = useBookings(bookingApi);
   const privacy = usePrivacyApi();
@@ -50,13 +53,16 @@ export function useOnboarding(agreements: { data: unknown; required: Agreement[]
       hasBooking: preview ? false : mine.length > 0,
       remindersOn: preview ? false : support === "unsupported" || support === "blocked" || !privacy ? null : !!push.on,
       coach: coachName,
+      dash,
     }));
-  }, [steps, ready, off, mode, life.intake, agreements.required.length, bookingApi, bookings.bookings, bookings.settings, push.on, privacy, coachName]);
+  }, [steps, ready, off, mode, dash, life.intake, agreements.required.length, bookingApi, bookings.bookings, bookings.settings, push.on, privacy, coachName]);
   return steps;
 }
 
 export function Onboarding({ steps, agreements, onFinish, say }: { steps: OnboardingStep[]; agreements: { required: Agreement[]; reload: () => Promise<void> }; onFinish: () => void; say: (m: string) => void }) {
-  const { coachName, mode } = useAppInfo();
+  const { coachName, clientName, mode } = useAppInfo();
+  const water = useWater();
+  const dash = steps.some((s) => s.id === "dash" || s.id === "wins");
   const [finished, setFinished] = useState<OnboardingStepId[]>([]);
   const privacy = usePrivacyApi();
   const push = usePush(privacy);
@@ -69,7 +75,7 @@ export function Onboarding({ steps, agreements, onFinish, say }: { steps: Onboar
 
   if (!at) {
     return (
-      <OnboardingDone coach={coachName}>
+      <OnboardingDone coach={coachName} art={dash ? <span className="ob-dash"><DashClip clip="cheer" poke label="Dash cheers" /></span> : undefined}>
         <button className="btn act block" onClick={finish}>See today's plan <Icons.arrow width={16} height={16} /></button>
       </OnboardingDone>
     );
@@ -79,6 +85,11 @@ export function Onboarding({ steps, agreements, onFinish, say }: { steps: Onboar
   return (
     <>
       <OnboardingHeader step={step} index={index} total={total} onSkip={skip} />
+      {step.id === "dash" && <DashMeet name={clientName} onNext={() => done("dash")} />}
+      {step.id === "wins" && (
+        <FirstWins wins={firstWins(coachName)} done={FIRST_WINS_DONE.title} doneLine={FIRST_WINS_DONE.line} doneClip={FIRST_WINS_DONE.clip}
+          onWin={(id) => { if (id === "water" && water.ready) water.add(250); }} onDone={() => done("wins")} />
+      )}
       {step.id === "sign" && <SignRequired list={agreements.required} onSigned={agreements.reload} say={say} />}
       {step.id === "about" && <Intake bare onExit={() => done("about")} onDone={() => { say(`Sent · ${coachName} can see your answers`); done("about"); }} />}
       {step.id === "book" && (

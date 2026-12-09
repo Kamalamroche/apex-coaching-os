@@ -1,5 +1,5 @@
 import { CLIENTS, dayTotals, goalProgress, habitsOn, isDone, localDate } from "@apex/core";
-import { Avatar, BackLink, Icons, type IconName, ScriptTitle, useT, useUnits } from "@apex/ui";
+import { Avatar, BackLink, Bento, BentoCard, HomeSect, Icons, type IconName, useT, useUnits, withTransition } from "@apex/ui";
 import { useState } from "react";
 import { PagePeek } from "../../app/DashParts";
 import { SampleNote } from "../../app/AppContext";
@@ -97,6 +97,7 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
     book: ["today", "c1"], programmes: ["train", "c2"], challenges: ["trophy", "c2"], resources: ["file", "c4"], goals: ["target", "c2"], food: ["food", "c3"],
     habits: ["check", "c3"], intake: ["note", "c1"], form: ["camera", "c4"], assess: ["mobility", "c3"], community: ["clients", "c1"], team: ["five", "c2"], invite: ["mail", "c1"], apps: ["link", "c3"], account: ["info", "c4"], settings: ["more", "c2"], classes: ["clients", "c3"], agreements: ["edit", "c4"], review: ["star", "c2"],
   };
+  const ART: Partial<Record<View, [string, "sand" | "sage" | "sky" | "blush" | "act"]>> = { food: ["/home/bowl.webp", "sand"], habits: ["/home/habits.webp", "sage"], goals: ["/home/target.webp", "blush"] };
   const chip = (k: View) => { const [n, c] = ICON[k]; const I = Icons[n]; return <span className={`mi ${c}`}><I /></span>; };
   if (view === "intake") return <Intake onExit={() => setView(null)} onDone={() => { setView(null); say(`Sent · ${coachName} can see your answers`); }} />;
   if (view) {
@@ -140,19 +141,35 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
   );
   return (
     <>
-      <div><p className="sub" style={{ margin: 0 }}>{t("More")}</p><ScriptTitle script={t("Everything")} className="sm">{t("else")}</ScriptTitle></div>
+      <div className="hm-title-row"><h1>{t("More")}</h1><p>{t("Everything else, in one place")}</p></div>
       <PagePeek page="more" />
       {GROUPS.map(([label, keys]) => {
         const items = keys.filter(shown).map((k) => MENU.find((m) => m[0] === k)).filter((m): m is [View, string, string] => !!m);
-        return items.length ? (
-          <section key={label} className="stack" style={{ gap: 8 }}>
-            <h2 className="eyebrow" style={{ margin: 0 }}>{t(label)}</h2>
-            <div className="card flat list">{items.map(row)}</div>
+        if (!items.length) return null;
+        // Your own day as picture cards, like the home page; the rest as a two-column grid of tiles.
+        if (label === "Your day") return (
+          <section key={label} className="stack" style={{ gap: 10 }}>
+            <HomeSect title={t(label)} />
+            <Bento label={t(label)}>
+              {items.map(([k, title, sub], i) => (
+                <BentoCard key={k} tone={ART[k]?.[1] ?? "sand"} art={ART[k]?.[0]} wide={items.length % 2 === 1 && i === items.length - 1} kicker={t(title)} sub={t(sub)} onOpen={() => setView(k)} label={t(title)} />
+              ))}
+            </Bento>
           </section>
-        ) : null;
+        );
+        return (
+          <section key={label} className="stack" style={{ gap: 10 }}>
+            <HomeSect title={t(label)} />
+            <div className="hm-tiles">{items.map(([k, title, sub], i) => (
+              <button key={k} className="hm-tile" style={{ ["--i" as string]: i }} onClick={() => withTransition(() => setView(k))}>
+                {chip(k)}<b>{t(title)}</b><small>{t(sub)}</small>
+              </button>
+            ))}</div>
+          </section>
+        );
       })}
       <section className="stack" style={{ gap: 8 }}>
-        <h2 className="eyebrow" style={{ margin: 0 }}>{t("Settings")}</h2>
+        <HomeSect title={t("Settings")} />
         <div className="card flat list">{SETTINGS.map(row)}</div>
       </section>
     </>

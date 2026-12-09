@@ -1,9 +1,10 @@
-import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
+import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
 import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
 import { useApexState } from "@apex/core/react";
-import { Avatar, DailyRings, EditorialTitle, Icons, LevelRow, RingWeek, SwipeStart, ScriptTitle, HeroBackdrop, useUnits } from "@apex/ui";
+import { Bento, BentoCard, DailyRings, EditorialTitle, HomeHeader, HomeSect, Icons, LevelRow, RingWeek, StreakCard, SwipeStart, HeroBackdrop, WaveCard, WeekPills, useUnits } from "@apex/ui";
+import type { MoreView } from "./More";
 import { useMemo, useState } from "react";
 import { useActivitiesIfAny } from "../../data/ActivityContext";
 import { useAppInfo, useStoreStatus } from "../../app/AppContext";
@@ -28,10 +29,26 @@ const MOODS = ["Rough", "Low", "OK", "Good", "Great"];
 /* Demo week pattern: the sample client trains Mon, Tue, Thu and Sat. */
 const DEMO_PLANNED = [0, 1, 3, 5];
 
-export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, openTeam, go, say }: { start: () => void; checkedIn: boolean; onCheckIn: () => void; openCheckIn: () => void; openIntake: () => void; openTeam?: () => void; go?: (id: FirstWeekStepId) => void; say?: (m: string) => void }) {
+/** This week of training: days trained, planned and today, from the real history (the demo fills in its sample week). */
+export function useTrainingWeek() {
+  const store = useStore();
+  const { mode } = useAppInfo();
+  const { log, history, program } = useApexState(store);
+  const day = localDate(new Date());
+  return useMemo(() => {
+    if (mode === "demo") {
+      const base = trainingWeek({ today: day, sessions: [], plannedDays: DEMO_PLANNED, trainedToday: !!log });
+      const days = base.days.map((d) => ({ ...d, trained: d.trained || (d.planned && d.day < day) }));
+      return { ...base, days, done: days.filter((d) => d.trained).length };
+    }
+    return trainingWeek({ today: day, sessions: history.sessions ?? [], plannedDays: [...new Set(program.days.map((d) => d.dayIndex))], trainedToday: !!log });
+  }, [mode, day, history.sessions, program.days, log]);
+}
+
+export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, openTeam, openMore, openChat, unread, go, say }: { start: () => void; checkedIn: boolean; onCheckIn: () => void; openCheckIn: () => void; openIntake: () => void; openTeam?: () => void; openMore?: (v: MoreView) => void; openChat?: () => void; unread?: boolean; go?: (id: FirstWeekStepId) => void; say?: (m: string) => void }) {
   const u = useUnits();
   const store = useStore();
-  const { clientName, coachName, mode } = useAppInfo();
+  const { clientName, coachName } = useAppInfo();
   const { status } = useStoreStatus();
   const { workout: w, log, progress, history } = useApexState(store);
   const { activities } = useActivitiesIfAny();
@@ -49,21 +66,17 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
   const totalSets = w.items.reduce((a, it) => a + it.sets, 0);
   const hero = HERO_IMAGES[heroForWorkout(w)];
   const day = localDate(new Date());
-  const { program } = useApexState(store);
-  const week = useMemo(() => {
-    if (mode === "demo") {
-      const base = trainingWeek({ today: day, sessions: [], plannedDays: DEMO_PLANNED, trainedToday: !!log });
-      const days = base.days.map((d) => ({ ...d, trained: d.trained || (d.planned && d.day < day) }));
-      return { ...base, days, done: days.filter((d) => d.trained).length };
-    }
-    return trainingWeek({ today: day, sessions: history.sessions ?? [], plannedDays: [...new Set(program.days.map((d) => d.dayIndex))], trainedToday: !!log });
-  }, [mode, day, history.sessions, program.days, log]);
+  const week = useTrainingWeek();
   const rings = useMemo(() => {
     const input: RingInput = { sessions: history.sessions ?? [], activities, habits: life.habits, ticks: life.ticks, water: life.water, food: life.food, targets: life.targets };
     const today = dayRings(input, day);
     const streak = ringStreak(input, day);
     return { today, streak, week: ringWeek(input, day), nudge: ringNudge(today, streak.days) };
   }, [history.sessions, activities, life.habits, life.ticks, life.water, life.food, life.targets, day]);
+  const home = useMemo(() => homeDay({ habits: life.habits, ticks: life.ticks, water: life.water, food: life.food, targets: life.targets }, day), [life.habits, life.ticks, life.water, life.food, life.targets, day]);
+  const first = clientName.split(" ")[0] ?? clientName;
+  const initials = clientName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  const litres = (ml: number) => `${Math.round(ml / 100) / 10}`.replace(/\.0$/, "");
   const ringLabels = rings.week.map((d) => (d.day === day ? "Today" : "MTWTFSS"[(new Date(`${d.day}T12:00:00`).getDay() + 6) % 7]!));
   const cover = status === "ready" && !log;
   const [following, setFollowing] = useState(false);
@@ -74,24 +87,11 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
       {following && <LiveFollow onClose={() => setFollowing(false)} />}
       <AssessmentBanner />
       <StoryAsk say={say} />
+      <HomeHeader hello={greeting(new Date().getHours())} name={first} date={week.todayLabel} initials={initials} unread={unread} onBell={openChat} />
+      <WeekPills days={week.days} />
       {cover ? (
         <section className="hero cover" aria-label="Today's session">
           <HeroBackdrop art={hero} word={null} />
-          <div className="cv-top">
-            <div className="cv-hi"><span>Hi {clientName.split(" ")[0]}</span><small>{week.todayLabel}</small></div>
-            <Avatar initials={clientName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase()} size={38} />
-          </div>
-          <div className="cv-days" role="list" aria-label="Your week">
-            {week.days.map(({ label: d, date, trained, planned, today }, i) => {
-              const I = trained ? Icons.flame : planned ? Icons.train : null;
-              return (
-                <span key={d} role="listitem" className={`cv-day${trained ? " done" : ""}${today ? " today" : ""}`} style={{ ["--i" as string]: i }} aria-label={`${d} ${date}${trained ? ", trained" : today ? ", today" : planned ? ", planned" : ", rest"}`}>
-                  <small>{d.slice(0, d === "Thu" || d === "Tue" || d === "Sat" || d === "Sun" ? 2 : 1)}</small>
-                  {I ? <I width={13} height={13} /> : <i />}
-                </span>
-              );
-            })}
-          </div>
           <div className="cv-title">
             <EditorialTitle as="h1" text={w.name} caption={`Today · week ${w.week} of ${w.ofWeeks}`} />
           </div>
@@ -104,12 +104,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
             <SwipeStart label="Swipe to start" onStart={start} disabled={w.items.length === 0} />
           </div>
         </section>
-      ) : (
-        <div className="hello">
-          <div><p className="sub">{week.todayLabel}</p><ScriptTitle script="Hi">{clientName.split(" ")[0]}</ScriptTitle></div>
-          <Avatar initials={clientName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase()} size={44} />
-        </div>
-      )}
+      ) : null}
 
 
       {status === "loading" ? (
@@ -158,6 +153,21 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </div>
       )}
 
+      <HomeSect title="Your day" link={openMore ? "Habits" : undefined} onLink={openMore ? () => openMore("habits") : undefined} />
+      <Bento label="Your day">
+        <WaveCard tall art="/home/water.webp" pct={home.water.pct} level={home.water.level} kicker="Water" value={home.water.ml} unit="ml" sub={`of ${litres(home.water.goal)} L today`} onOpen={openMore && on("habits") ? () => openMore("habits") : undefined} label={`Water: ${home.water.ml} of ${home.water.goal} ml. Open`} />
+        {on("nutrition") && <BentoCard tone="sand" art="/home/bowl.webp" kicker="Food" label="Food today. Open nutrition"
+          value={home.fuel?.proteinTarget ? home.fuel.proteinG : (home.fuel?.kcal ?? 0)} unit={home.fuel?.proteinTarget ? "g protein" : "kcal"}
+          sub={home.fuel?.proteinTarget ? `of ${home.fuel.proteinTarget} g · ${home.fuel.kcal.toLocaleString("en-GB")} kcal` : home.fuel?.kcalTarget ? `of ${home.fuel.kcalTarget.toLocaleString("en-GB")} kcal` : home.fuel ? `${home.fuel.meals} meal${home.fuel.meals === 1 ? "" : "s"} logged` : "Log your first meal"}
+          onOpen={openMore ? () => openMore("food") : undefined} />}
+        {on("habits") && <BentoCard tone="sage" art="/home/habits.webp" kicker="Habits" label="Habits today. Open habits"
+          value={home.habits.due ? `${home.habits.done}/${home.habits.due}` : "–"} sub={!home.habits.due ? "Nothing due today" : home.habits.done === home.habits.due ? "All done today" : `${home.habits.due - home.habits.done} to tick today`}
+          onOpen={openMore ? () => openMore("habits") : undefined} />}
+        {on("rings") && <StreakCard art="/home/flame.webp" days={rings.streak.days} best={rings.streak.best} week={rings.week.map((d, i) => ({ label: ringLabels[i] === "Today" ? "T" : ringLabels[i]!, closed: d.closed > 0, today: d.day === day }))} />}
+        {due.due && <BentoCard wide tone="sky" art="/home/checkin.webp" kicker={`Weekly check-in · ${due.daysLate === 0 ? "due today" : due.daysLate === 1 ? "due yesterday" : `due ${WEEKDAY_NAMES[progress.checkInDay]}`}`}
+          value={<span className="hm-title">Tell {coachName} how your week went</span>} sub="Weight, photos, sleep and a few words. Two minutes." onOpen={openCheckIn} label="Start your weekly check-in" />}
+      </Bento>
+
       <PlanChanged />
       {go && <FirstWeek go={go} />}
 
@@ -177,14 +187,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </section>
       )}
 
-      {due.due ? (
-        <div className="card" style={{ borderColor: "color-mix(in srgb,var(--blue) 45%,var(--line))", background: "var(--blue-soft)" }}>
-          <div className="eyebrow" style={{ color: "var(--blue)" }}>Weekly check-in · {due.daysLate === 0 ? "due today" : due.daysLate === 1 ? "due yesterday" : `due ${WEEKDAY_NAMES[progress.checkInDay]}`}</div>
-          <h2 className="h2" style={{ marginTop: 6 }}>Tell {coachName} how your week went</h2>
-          <div className="small" style={{ marginTop: 4 }}>Weight, photos, sleep, energy and a few words. About two minutes.</div>
-          <button className="btn sec block" style={{ marginTop: 12 }} onClick={openCheckIn}>Start check-in</button>
-        </div>
-      ) : freshReply ? (
+      {due.due ? null : freshReply ? (
         <div className="card">
           <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">{coachName} replied to your check-in</h3><span className="tiny">{shortDate(freshReply.submittedAt)}</span></div>
           <div className="small" style={{ color: "var(--text)" }}>{freshReply.coachReply}</div>
@@ -204,7 +207,10 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </div>
       )}
 
-      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency} /></section>}
+      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency}
+        chatter={dashChatter({ hour: new Date().getHours(), water: home.water.goal ? { ml: home.water.ml, goal: home.water.goal } : null, streakDays: rings.streak.days,
+          week: { done: week.done, planned: week.planned }, trainedToday: week.days.some((d) => d.today && d.trained), plannedToday: week.days.some((d) => d.today && d.planned),
+          habits: home.habits.due ? { done: home.habits.done, due: home.habits.due } : null, coach: coachName })} /></section>}
       {(on("rings") || (openTeam && on("community"))) && <section aria-label="Today's rings">
         {on("rings") && <>
         <DailyRings rings={rings.today} streak={rings.streak.days} best={rings.streak.best} />
@@ -221,15 +227,6 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
           <h2 className="h3">This week</h2>
           <span className="tiny num">{week.done} of {week.planned} done</span>
         </div>
-        {!cover && <div className="daystrip">
-          {week.days.map(({ label: d, date, trained, today }) => {
-            return (
-              <div key={d} className={`day ${trained ? "done" : ""} ${today ? "today" : ""}`} aria-label={`${d} ${date}${trained ? ", trained" : today ? ", today" : ""}`}>
-                <small>{d}</small><b>{date}</b><i />
-              </div>
-            );
-          })}
-        </div>}
         <WeekStoryCard onOpen={() => setStory(true)} />
         {story && <WeekStoryViewer onClose={() => setStory(false)} />}
       </section>
