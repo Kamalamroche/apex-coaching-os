@@ -12,7 +12,7 @@ import { useLifestyle } from "../../data/LifestyleContext";
 import { HabitList } from "./Habits";
 import { AsPlannedSheet } from "./AsPlanned";
 import { useFeatures } from "../../data/features";
-import { TodayDash } from "../../app/DashParts";
+import { TodayDash, useDashFrequency } from "../../app/DashParts";
 import { useStore } from "../../data/StoreContext";
 import { WeekStoryCard, WeekStoryViewer } from "./WeekStory";
 import { FreshMilestone, LevelsSheet, useLevels } from "../../app/LevelParts";
@@ -42,6 +42,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
   const lv = useLevels();
   const life = useLifestyle();
   const on = useFeatures();
+  const frequency = useDashFrequency();
   const firstWeek = useFirstWeek();
   const latest = newestFirst(progress.checkIns)[0];
   const due = checkInDue(latest?.submittedAt ?? null, progress.checkInDay);
@@ -203,7 +204,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </div>
       )}
 
-      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} /></section>}
+      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency} /></section>}
       {(on("rings") || (openTeam && on("community"))) && <section aria-label="Today's rings">
         {on("rings") && <>
         <DailyRings rings={rings.today} streak={rings.streak.days} best={rings.streak.best} />

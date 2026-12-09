@@ -107,3 +107,23 @@
 @keyframes dash-pop-in{from{opacity:0;transform:translate(-50%,24px) scale(.96)}}
 @keyframes dash-pop-out{to{opacity:0;transform:translate(-50%,16px)}}
 @media (prefers-reduced-motion:reduce){.dash-pop{animation:none}}
+
+/* Dash on every page (DashPeek): the pop-up's card, sitting in the page. */
+.dash-peek{position:relative;display:flex;align-items:stretch;margin:0 0 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;
+  animation:dash-peek-in .6s cubic-bezier(.2,1,.3,1) .12s backwards}
+.dash-peek-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:8px 40px 8px 8px;border:0;background:none;text-align:left;color:var(--text);font:inherit}
+button.dash-peek-main{cursor:pointer}
+.dash-peek-clip{position:relative;width:68px;height:68px;flex:none;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#C8BFB9,#DAD1CC)}
+.dash-peek-clip .dash-clip :is(video,img){transform:scale(1.25);transform-origin:50% 42%}
+.dash-peek-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dash-peek-copy small{font:700 10.5px/1 var(--num);letter-spacing:.16em;text-transform:uppercase;color:var(--text3)}
+.dash-peek-copy b{font:600 14px/1.35 var(--ui)}
+.dash-peek-x{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--text3);cursor:pointer}
+.dash-peek-x:hover{background:var(--card2)}
+@keyframes dash-peek-in{from{opacity:0;transform:translateX(18px)}}
+@media (prefers-reduced-motion:reduce){.dash-peek{animation:none}}
+
+/* Low poses (head in the sand, sitting): a taller stage, the square clip at the top, fading into the studio behind the caption. */
+.dash-stage.low{aspect-ratio:4/5}
+.dash-stage.low .dash-clip{bottom:auto;aspect-ratio:1}
+.dash-stage.low .dash-clip :is(video,img){object-position:50% 50%;transform:translateY(-6%);-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}

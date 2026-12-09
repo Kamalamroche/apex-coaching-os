@@ -37,10 +37,13 @@ export function DashClip({ clip, label }: { clip: string; label: string }) {
   );
 }
 
+/** Poses that sit low in the frame (head in the sand, sitting): the stage grows taller so the caption never hides her. */
+const LOW = new Set(["hide", "sad"]);
+
 /** Today's Dash: the progress shown as a character. Tapping opens her page. */
 export function DashStage({ clip, mood, line, bodyLine, onOpen }: { clip: string; mood: string; line: string; bodyLine: string; onOpen: () => void }) {
   return (
-    <button className="dash-stage" onClick={onOpen} aria-label={`Dash: ${line} Open Dash`}>
+    <button className={`dash-stage${LOW.has(clip) ? " low" : ""}`} onClick={onOpen} aria-label={`Dash: ${line} Open Dash`}>
       <DashClip clip={clip} label={`Dash the ostrich, ${mood}`} />
       <span className="dash-kick">Dash</span>
       <span className="dash-copy">
@@ -240,5 +243,31 @@ export function DashPopHost({ on }: { on: boolean }) {
       <span className="dash-pop-copy"><small>Dash</small><b>{pop.line}</b></span>
     </button>,
     document.body,
+  );
+}
+
+const PEEK_KEY = "apex.dash.peek";
+const peekDay = () => new Date().toDateString();
+const peekHidden = (page: string) => { try { return localStorage.getItem(`${PEEK_KEY}.${page}`) === peekDay(); } catch { return false; } };
+
+/** Dash's small moment at the top of a page: a live loop and one line. "Not now" hides her on that page until tomorrow. */
+export function DashPeek({ page, clip, line, onOpen }: { page: string; clip: string; line: string; onOpen?: () => void }) {
+  const [hidden, setHidden] = useState(() => peekHidden(page));
+  if (hidden) return null;
+  const hide = () => {
+    try { localStorage.setItem(`${PEEK_KEY}.${page}`, peekDay()); } catch { /* private mode: hidden for this visit */ }
+    setHidden(true);
+  };
+  const body = (
+    <>
+      <span className="dash-peek-clip"><DashClip clip={clip} label={`Dash the ostrich, ${clip}`} /></span>
+      <span className="dash-peek-copy"><small>Dash</small><b>{line}</b></span>
+    </>
+  );
+  return (
+    <div className="dash-peek" role="note">
+      {onOpen ? <button className="dash-peek-main" onClick={onOpen}>{body}</button> : <div className="dash-peek-main">{body}</div>}
+      <button className="dash-peek-x" onClick={hide} aria-label="Hide Dash here until tomorrow"><Icons.close width={14} height={14} /></button>
+    </div>
   );
 }

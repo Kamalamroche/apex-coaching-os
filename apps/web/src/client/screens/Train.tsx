@@ -4,6 +4,7 @@ import { BackLink, EditorialTitle, HeroBackdrop, Icons } from "@apex/ui";
 import { useMemo, useState } from "react";
 import { useStore } from "../../data/StoreContext";
 import { Cardio } from "./Cardio";
+import { PagePeek, useDashFrequency } from "../../app/DashParts";
 import { ExerciseCard } from "./ExerciseCard";
 
 const AREAS: ("All" | BodyArea)[] = ["All", "Legs", "Chest", "Back", "Shoulders", "Arms", "Core", "Full body"];
@@ -21,6 +22,7 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
   const [selected, setSelected] = useState<Exercise | null>(null);
   const list = useMemo(() => filterLibrary({ query, area, type }), [query, area, type]);
   const refilter = (fn: () => void) => { fn(); setShown(PAGE); };
+  const frequency = useDashFrequency();
 
   const modes = (
     <div className="chips" role="tablist" aria-label="Training type">
@@ -43,9 +45,12 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
   const schedule = week.length
     ? week.map((d) => ({ date: DAY[d.dayIndex] ?? "", name: d.name, state: d.key === activeDay ? (log ? "done" : "today") : "next" }))
     : [{ date: "Today", name: workout.name, state: log ? "done" : "today" }];
+  const todayIndex = (new Date().getDay() + 6) % 7;
+  const plannedToday = week.length ? week.some((d) => d.dayIndex === todayIndex) : workout.items.length > 0;
   return (
     <>
       {modes}
+      <PagePeek page="train" trainedToday={!!log} plannedToday={plannedToday} frequency={frequency} />
       <section className="hero cover short" aria-label="Your programme">
         <HeroBackdrop art={HERO_IMAGES[heroForWorkout(workout)]} word={null} />
         <div className="cv-title">

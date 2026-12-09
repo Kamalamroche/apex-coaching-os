@@ -171,3 +171,91 @@ export function dashWin(win: DashWin, name = ""): { clip: string; line: string }
     case "on-target": return { clip: "cheer", line: "Right on target today. Dash is impressed." };
   }
 }
+
+/* Dash and training frequency (9 Dec 2026, Kamal): when the client misses the coach's planned sessions, Dash
+   reacts the way an ostrich would: she buries her head in the sand. Kind, never guilt: every line points at
+   the next session the COACH planned, so the coach's plan stays in charge. */
+
+export type DashFrequencyKind = "welcome" | "hide" | "sad" | "nudge";
+export interface DashFrequency { kind: DashFrequencyKind; clip: string; line: string; missed: number }
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const shift = (day: string, n: number) => { const t = new Date(`${day}T12:00:00`); t.setDate(t.getDate() + n); return ymd(t); };
+/** 0 = Monday … 6 = Sunday, as the coach's programme days are numbered. */
+const weekdayOf = (day: string) => (new Date(`${day}T12:00:00`).getDay() + 6) % 7;
+
+/**
+ * How Dash feels about the client's training frequency, or null when all is on track (the rings then decide).
+ * - welcome: trained today after a gap of 4+ days or 2+ missed sessions. She opens her wings.
+ * - sad: the week is over for training (no planned day left) and fewer sessions were done than planned.
+ * - hide: 1+ planned sessions missed since the last workout, or a week with none. Head in the sand.
+ * - nudge: today is planned, not done yet, and it is 4 pm or later. She holds up the stopwatch.
+ * Looks back two weeks at most, so a new client is never told off for days before they joined.
+ */
+export function dashFrequency(input: { today: string; trainedDays: string[]; plannedDays: number[]; hour: number; since?: string }): DashFrequency | null {
+  const trained = new Set(input.trainedDays);
+  const plan = new Set(input.plannedDays);
+  if (!plan.size) return null;
+  const start = input.since && input.since > shift(input.today, -14) ? input.since : shift(input.today, -14);
+  const trainedToday = trained.has(input.today);
+  // Missed planned days before today, back to the last workout.
+  let missed = 0;
+  let gap = 0;
+  let lastFound = false;
+  for (let d = shift(input.today, -1); d >= start; d = shift(d, -1)) {
+    if (trained.has(d)) { lastFound = true; break; }
+    gap++;
+    if (plan.has(weekdayOf(d))) missed++;
+  }
+  const weekGone = !lastFound && gap >= 7;
+  if (trainedToday) {
+    return missed >= 2 || (lastFound && gap >= 4) || weekGone
+      ? { kind: "welcome", clip: "welcome", missed, line: "You're back, and Dash couldn't be happier. That's the hardest session done." }
+      : null;
+  }
+  // End of the training week: nothing planned left from today to Sunday.
+  const wd = weekdayOf(input.today);
+  const monday = shift(input.today, -wd);
+  let left = 0; let planned = 0; let done = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = shift(monday, i);
+    if (plan.has(i)) { planned++; if (d >= input.today) left++; }
+    if (d < input.today && trained.has(d)) done++;
+  }
+  if (left === 0 && done < planned && missed > 0) {
+    return { kind: "sad", clip: "sad", missed, line: done === 0
+      ? "No sessions this week. Dash misses training with you. A fresh week starts Monday."
+      : `${done} of ${planned} sessions this week. Dash is a bit low, but next week is a clean slate.` };
+  }
+  const todayPlanned = plan.has(wd);
+  if (weekGone || missed > 0) {
+    const lead = weekGone ? "A week without training. Dash has her head in the sand."
+      : missed === 1 ? "Dash missed you last session. She's hiding her head in the sand."
+      : `${missed} sessions missed. Dash has buried her head in the sand.`;
+    return { kind: "hide", clip: "hide", missed, line: `${lead} ${todayPlanned ? "Today's session brings her out." : "Your next session brings her out."}` };
+  }
+  if (todayPlanned && input.hour >= 16) return { kind: "nudge", clip: "nudge", missed, line: "Today's session is still waiting. Dash has the stopwatch ready." };
+  return null;
+}
+
+export type DashPeekPage = "train" | "progress" | "messages" | "more" | "checkin" | "habits";
+
+/** Dash's small moment at the top of a page: what she is doing there and one line. */
+export function dashPeek(page: DashPeekPage, ctx: { hour: number; trainedToday?: boolean; plannedToday?: boolean; unread?: number; coach?: string } ): { clip: string; line: string } {
+  const coach = ctx.coach?.split(" ")[0] || "your coach";
+  switch (page) {
+    case "train":
+      if (ctx.trainedToday) return { clip: "flex", line: "Session done. Dash is showing off for you." };
+      if (ctx.plannedToday) return { clip: "stretch", line: `Warm up with Dash. ${coach} has today's session ready.` };
+      return { clip: "rest", line: "No session planned today. Rest is part of the plan." };
+    case "progress": return { clip: "think", line: "Dash is reading your numbers. Every session adds a line to the chart." };
+    case "messages": return (ctx.unread ?? 0) > 0
+      ? { clip: "wave", line: `${coach} has written to you. Dash says have a read.` }
+      : { clip: "wave", line: `${coach} is one message away. Ask anything.` };
+    case "checkin": return { clip: "checkin", line: `Dash has the clipboard. Tell ${coach} how your week went.` };
+    case "habits": return { clip: ctx.hour < 11 ? "stretch" : "walk", line: "Small things every day. Dash ticks them off with you." };
+    default: return ctx.hour < 11 ? { clip: "stretch", line: "Morning. Dash is stretching, ready for your day." }
+      : ctx.hour >= 21 ? { clip: "sleepy", line: "Nearly bedtime. Sleep is where the gains land." }
+      : { clip: "wave", line: "Everything else lives here. Dash is waving hello." };
+  }
+}

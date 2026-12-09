@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashFood, dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
+import { dashFood, dashFrequency, dashPeek, dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
 import type { Ring } from "./rings";
 
 const r = (key: Ring["key"], value: number, detail = ""): Ring => ({ key, label: key, value, closed: value >= 0.999, detail });
@@ -96,5 +96,54 @@ describe("dashFood", () => {
     expect(dashFood({ kcal: 1900, proteinG: 100 }, t, 6).clip).toBe("cheer");
     expect(dashFood({ kcal: 2300, proteinG: 130 }, t, 7).clip).toBe("idle-fit");
     expect(dashFood({ kcal: 500, proteinG: 30 }, null, 1).clip).toBe("meal");
+  });
+});
+
+describe("Dash and training frequency", () => {
+  // Wednesday 9 Dec 2026; the coach plans Monday, Wednesday and Friday.
+  const plan = [0, 2, 4];
+  const f = (trainedDays: string[], today = "2026-12-09", hour = 10, since?: string) => dashFrequency({ today, trainedDays, plannedDays: plan, hour, since });
+  it("stays quiet when the client is on track", () => {
+    expect(f(["2026-12-07"])).toBeNull();
+    expect(f(["2026-12-07", "2026-12-09"])).toBeNull();
+  });
+  it("holds up the stopwatch late on a planned day", () => {
+    expect(f(["2026-12-07"], "2026-12-09", 17)?.kind).toBe("nudge");
+  });
+  it("hides her head after one missed session, and says today brings her out", () => {
+    const d = f(["2026-12-04"]);
+    expect(d?.kind).toBe("hide");
+    expect(d?.clip).toBe("hide");
+    expect(d?.missed).toBe(1);
+    expect(d?.line).toContain("Today's session");
+  });
+  it("counts several missed sessions and a whole week off", () => {
+    expect(f(["2026-11-30"])?.missed).toBe(3);
+    expect(f([])?.line).toContain("A week without training");
+  });
+  it("welcomes the client back after a gap", () => {
+    expect(f(["2026-12-04", "2026-12-09"])?.kind).toBe("welcome");
+    expect(f(["2026-11-30", "2026-12-09"])?.kind).toBe("welcome");
+  });
+  it("is sad at the end of a short week, and not after a full one", () => {
+    const s = f(["2026-12-07", "2026-12-09"], "2026-12-13");
+    expect(s?.kind).toBe("sad");
+    expect(s?.line).toContain("2 of 3");
+    expect(f(["2026-12-07", "2026-12-09", "2026-12-11"], "2026-12-13")).toBeNull();
+  });
+  it("never counts days before the client joined, or with no plan", () => {
+    expect(f([], "2026-12-09", 10, "2026-12-08")).toBeNull();
+    expect(dashFrequency({ today: "2026-12-09", trainedDays: [], plannedDays: [], hour: 10 })).toBeNull();
+  });
+});
+
+describe("Dash on every page", () => {
+  it("fits the page", () => {
+    expect(dashPeek("train", { hour: 9, plannedToday: true, coach: "Kamal Amroche" }).line).toContain("Kamal");
+    expect(dashPeek("train", { hour: 9, trainedToday: true }).clip).toBe("flex");
+    expect(dashPeek("train", { hour: 9 }).clip).toBe("rest");
+    expect(dashPeek("progress", { hour: 9 }).clip).toBe("think");
+    expect(dashPeek("messages", { hour: 9, unread: 2 }).line).toContain("written");
+    expect(dashPeek("more", { hour: 22 }).clip).toBe("sleepy");
   });
 });
