@@ -17,7 +17,7 @@ export const teamInitials = (name: string) => name.replace(/\./g, "").split(" ")
 
 /** The poster at the top of the team screens: studio photo, big word, glass pills. */
 /** The team's own studio still: two of our athletes mid high five. */
-export const TEAM_ART = { src: "/hero/team.webp", cut: "/hero/team-cut.webp", focus: "center 40%", word: "Team", ink: "light" as const };
+export const TEAM_ART = { src: "/hero/team.webp", cut: "/hero/team-cut.webp", focus: "center 40%", word: "Team", ink: "light" as const, video: "/hero/loops/team.mp4" };
 
 export function TeamHero({ eyebrow, title, pills, children }: { eyebrow: string; title: string; pills: { icon: IconName; text: string }[]; children?: ReactNode }) {
   return (

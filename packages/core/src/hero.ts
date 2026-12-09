@@ -17,7 +17,9 @@ export interface HeroArt { src: string; cut?: string; alt: string; focus: string
 /** Five-second moving versions of the stills (Higgsfield Kling image-to-video, first frame = last frame, so each loops as one
  * smooth rep), shipped with the app in /hero/loops. Covers fall back to the still for any image not listed here. */
 export const HERO_LOOPS: Partial<Record<HeroImage | "team", true>> = {
-  bench: true, calisthenics: true, coach: true, core: true, dumbbell: true, "hip-thrust": true,
+  bench: true, calisthenics: true, coach: true, core: true, dumbbell: true, hinge: true, "hip-thrust": true, kettlebell: true,
+  lower: true, meal: true, mobility: true, pull: true, recovery: true, ride: true, rings: true, run: true, ski: true,
+  sled: true, squat: true, swim: true, team: true, upper: true, "wall-ball": true,
 };
 
 const img = (file: string, alt: string, focus: string, word: string, ink: HeroInk, cut = true): HeroArt =>
