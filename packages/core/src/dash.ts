@@ -143,6 +143,18 @@ export function dashStepsClip(pct: number, done: boolean): string {
 /** Dash on the bedtime habit: tucked up asleep once it's ticked, yawning with her pillow until then. */
 export const dashBedClip = (done: boolean): string => (done ? "sleep" : "sleepy");
 
+/** Dash on the food page: what she does and says from the day's food against the coach's targets. */
+export function dashFood(eaten: { kcal: number; proteinG: number }, target: { kcal: number; proteinG: number } | null, logs: number, body: DashBody = "fit"): { clip: string; line: string } {
+  if (!logs) return { clip: `idle-${body}`, line: "Nothing logged yet. Dash is waiting for breakfast." };
+  if (!target) return { clip: "meal", line: `${logs} logged today. Dash is eating with you.` };
+  const pct = target.kcal ? eaten.kcal / target.kcal : 0;
+  if (pct > 1.05) return { clip: `idle-${body}`, line: "A little over today. One day doesn't change the week." };
+  if (pct >= 0.9) return { clip: "cheer", line: "Right on target. Dash is cheering." };
+  if (target.proteinG && eaten.proteinG >= target.proteinG) return { clip: "flex", line: "Protein goal hit. Dash is flexing." };
+  const left = Math.max(0, Math.round(target.proteinG - eaten.proteinG));
+  return { clip: "meal", line: left ? `${left} g of protein to go. Dash is on it.` : "Good fuel so far. Keep going." };
+}
+
 /** The wins Dash pops up for, live, anywhere in the client app. */
 export type DashWin = "habit" | "habits-all" | "meal" | "checkin" | "rank" | "supplements" | "protein" | "on-target";
 

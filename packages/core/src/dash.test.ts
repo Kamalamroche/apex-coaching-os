@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
+import { dashFood, dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
 import type { Ring } from "./rings";
 
 const r = (key: Ring["key"], value: number, detail = ""): Ring => ({ key, label: key, value, closed: value >= 0.999, detail });
@@ -83,5 +83,18 @@ describe("Dash's live wins", () => {
     expect(dashWin("supplements").line).toContain("supplement");
     expect(dashWin("protein").clip).toBe("flex");
     expect(dashWin("on-target").clip).toBe("cheer");
+  });
+});
+
+describe("dashFood", () => {
+  const t = { kcal: 2000, proteinG: 120 };
+  it("waits, eats, flexes, cheers and calms down", () => {
+    expect(dashFood({ kcal: 0, proteinG: 0 }, t, 0, "soft").clip).toBe("idle-soft");
+    expect(dashFood({ kcal: 600, proteinG: 40 }, t, 2).clip).toBe("meal");
+    expect(dashFood({ kcal: 600, proteinG: 40 }, t, 2).line).toContain("80 g of protein");
+    expect(dashFood({ kcal: 1500, proteinG: 125 }, t, 5).clip).toBe("flex");
+    expect(dashFood({ kcal: 1900, proteinG: 100 }, t, 6).clip).toBe("cheer");
+    expect(dashFood({ kcal: 2300, proteinG: 130 }, t, 7).clip).toBe("idle-fit");
+    expect(dashFood({ kcal: 500, proteinG: 30 }, null, 1).clip).toBe("meal");
   });
 });

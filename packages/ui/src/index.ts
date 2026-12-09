@@ -35,6 +35,7 @@ export { CreditBalance, SessionMonthStats, SessionsHero } from "./sessions";
 export { PlanChangedCard } from "./planUpdate";
 export { BusinessGlance, BusinessHero, ClientFlow, HealthBadge, HealthBandPill, HealthParts, HealthTrend, IncomeBars, SourceRows, VoiceNote } from "./business";
 export { MicroStrip } from "./micros";
+export { FuelHero, type FuelMacro } from "./fuelHero";
 export { ClassCard, AgreementPaper, AnswerHit, TeamBubble } from "./extras";
 export { ClientTable, type ClientTableProps } from "./clientTable";
 export { NoteAudience, NoteTimeline, RunProgress, RunStats, ShareSwitch } from "./oneToOne";

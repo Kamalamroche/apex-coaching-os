@@ -459,6 +459,33 @@ do $$ begin
 end $$;
 reset role;
 
+-- meal notes: the coach comments on their own client's meals, the client only reads them, nobody else sees them
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+insert into meal_notes (id, client_id, day, meal, body) values ('00000000-0000-0000-0000-00000000a001','00000000-0000-0000-0000-0000000000c1', current_date, 'lunch', 'Good protein here');
+do $$ begin
+  assert (select count(*) from meal_notes) = 1, 'coach comments on a client meal';
+  begin
+    insert into meal_notes (id, client_id, day, meal, body) values ('00000000-0000-0000-0000-00000000a002','00000000-0000-0000-0000-0000000000c2', current_date, 'lunch', 'x');
+    raise exception 'coach commented on a client that is not theirs';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+update meal_notes set body = 'hacked';
+delete from meal_notes;
+do $$ begin
+  assert (select body from meal_notes) = 'Good protein here', 'client cannot change or delete coach notes';
+  begin
+    insert into meal_notes (id, client_id, day, meal, body) values ('00000000-0000-0000-0000-00000000a003','00000000-0000-0000-0000-0000000000c1', current_date, 'lunch', 'self');
+    raise exception 'client wrote a coach note';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+do $$ begin
+  assert (select count(*) from meal_notes) = 0, 'rival sees no meal notes';
+end $$;
+reset role;
+
 -- automatic messages
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 set role authenticated;

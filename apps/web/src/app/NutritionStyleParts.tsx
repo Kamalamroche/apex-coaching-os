@@ -238,7 +238,7 @@ export function SavedMeals({ meal, onLog }: { meal: Meal; onLog: (m: SavedMeal) 
         return (
           <div key={m.id} role="listitem" className="sm-card">
             <button type="button" className="sm-log" onClick={() => onLog(m)} aria-label={`Log ${m.name} to ${mealLabel(meal).toLowerCase()}`}>
-              <span className="tiny">{mealLabel(m.meal)} · {m.items.length} food{m.items.length === 1 ? "" : "s"}</span>
+              <span className="tiny">{m.items.length === 1 ? "My food" : `${mealLabel(m.meal)} · ${m.items.length} foods`}</span>
               <b>{m.name}</b>
               <span className="tiny num">{t.kcal} kcal · P {t.proteinG}</span>
               <span className="sm-plus"><Icons.plus width={16} height={16} /></span>
