@@ -55,4 +55,5 @@ export { QuickFind, useQuickFindKeys } from "./quickFind";
 export { MatchStepView, TrainerCardView, TrustStrip, VerifiedBadge } from "./marketplace";
 export { GoalMeter, StarterOffer, SuccessStoryCard } from "./stories";
 export { drawApexLogo, drawApexMark, logoSvg, markSvg, LOGO_BLUE, LOGO_ORANGE } from "./brandMark";
-export { DashClip, DashPage, DashVessel, DrinkGlass, DrinkPicker, DashStage, dashLookSrc, drawDashCard, type DashLayer } from "./dash";
+export { DashClip, DashHabitTile, DashPage, DashVessel, DrinkGlass, DrinkPicker, DashStage, dashLookSrc, drawDashCard, type DashLayer } from "./dash";
+export { drinkSoundsMuted, fullSound, pickDrinkSound, pourSound, setDrinkSoundsMuted } from "./drinkSound";

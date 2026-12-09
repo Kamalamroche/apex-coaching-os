@@ -1,5 +1,5 @@
 import { DRINKS, drinkLayers, drinkOf, formatMl, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
-import { CountUp, DashPage, DashStage, DashVessel, DrinkGlass, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
+import { CountUp, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashStage, DashVessel, DrinkGlass, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -90,7 +90,7 @@ function Controls({ drink, onPick, onDrink, onCustom }: Pick<WaterProps, "drink"
   const sizes = drink === "coffee" ? [60, 150, 250] : drink === "milk" || drink === "tea" ? [100, 250, 350] : [150, 250, 500];
   return (
     <>
-      <DrinkPicker drinks={DRINKS} value={drink} onChange={(id) => onPick(id as DrinkKind)} />
+      <DrinkPicker drinks={DRINKS} value={drink} onChange={(id) => { if (id !== drink) pickDrinkSound(id); onPick(id as DrinkKind); }} />
       <div className="dw-sizes" role="group" aria-label={`Add ${drinkOf(drink).label.toLowerCase()}`}>
         {sizes.map((ml) => <button key={ml} className="btn sec" onClick={() => onDrink(ml)} aria-label={`Add ${ml} ml of ${drinkOf(drink).label.toLowerCase()}`}>+{ml} ml</button>)}
         <button className="btn" onClick={onCustom}>Custom</button>
@@ -112,12 +112,20 @@ const headOf = (total: number, goal: number): ReactNode => {
 };
 
 /** Water on Habits with Dash on: she is the glass, and each drink fills her in its own colour. */
+/** Sounds on or off for the drinks tracker; kept on the phone. */
+function SoundToggle() {
+  const [muted, setMuted] = useState(drinkSoundsMuted);
+  const flip = () => { setDrinkSoundsMuted(!muted); setMuted(!muted); };
+  const I = muted ? Icons.soundOff : Icons.sound;
+  return <button className="iconbtn" onClick={flip} aria-pressed={!muted} aria-label={muted ? "Turn drink sounds on" : "Turn drink sounds off"}><I width={17} height={17} /></button>;
+}
+
 export function DashWaterCard(p: WaterProps & { onOpen: () => void }) {
   return (
     <div className="card dw-card">
       <div className="dw-head">
         <div>{headOf(p.total, p.goal)}</div>
-        <button className="btn sm" onClick={p.onOpen}>Open <Icons.forward width={14} height={14} /></button>
+        <div style={{ display: "flex", gap: 8 }}><SoundToggle /><button className="btn sm" onClick={p.onOpen}>Open <Icons.forward width={14} height={14} /></button></div>
       </div>
       <Stage log={p.log} total={p.total} goal={p.goal} />
       <Controls {...p} />
@@ -132,6 +140,7 @@ export function DashWaterFull(p: WaterProps & { onBack: () => void; onRemove: (e
       <div className="stack" style={{ gap: 14 }}>
         <div className="dw-head">
           <button className="iconbtn" onClick={p.onBack} aria-label="Back to habits"><Icons.back width={18} height={18} /></button>
+          <SoundToggle />
         </div>
         <div>{headOf(p.total, p.goal)}</div>
         <Stage log={p.log} total={p.total} goal={p.goal} />
