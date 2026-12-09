@@ -144,7 +144,7 @@ export function dashStepsClip(pct: number, done: boolean): string {
 export const dashBedClip = (done: boolean): string => (done ? "sleep" : "sleepy");
 
 /** The wins Dash pops up for, live, anywhere in the client app. */
-export type DashWin = "habit" | "habits-all" | "meal" | "checkin" | "rank";
+export type DashWin = "habit" | "habits-all" | "meal" | "checkin" | "rank" | "supplements" | "protein" | "on-target";
 
 /** Dash's clip and line for a win. `name` is the coach for a check-in, or the rank for a new Laurel rank. */
 export function dashWin(win: DashWin, name = ""): { clip: string; line: string } {
@@ -154,5 +154,8 @@ export function dashWin(win: DashWin, name = ""): { clip: string; line: string }
     case "meal": return { clip: "meal", line: "Logged. Good fuel for the work." };
     case "checkin": return { clip: "checkin", line: name ? `Check-in sent. ${name} will see it.` : "Check-in sent." };
     case "rank": return { clip: "podium", line: name ? `${name} Dash unlocked. New look in her collection.` : "New look in Dash's collection." };
+    case "supplements": return { clip: "drink", line: "Every supplement taken today. Dash approves." };
+    case "protein": return { clip: "flex", line: "Protein goal hit. That's how muscle gets built." };
+    case "on-target": return { clip: "cheer", line: "Right on target today. Dash is impressed." };
   }
 }

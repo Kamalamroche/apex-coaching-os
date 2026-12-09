@@ -1,6 +1,6 @@
-import { FOODS, HERO_IMAGES, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
-import { FuelGauge, Icons, dashPop, MacroRings, MacroTable, MicroStrip, ScriptTitle, WeekFuel, useUnits } from "@apex/ui";
-import { useState } from "react";
+import { FOODS, RECIPES, HERO_IMAGES, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
+import { FuelGauge, Icons, Sheet, dashPop, MacroRings, MacroTable, MicroStrip, ScriptTitle, WeekFuel, useUnits } from "@apex/ui";
+import { useRef, useState } from "react";
 import { useApexState } from "@apex/core/react";
 import { ClientPlan, RecipeSheet, RecipeShelf, WorkoutFuelCard } from "../../app/MealPlanParts";
 import { useStore } from "../../data/StoreContext";
@@ -10,9 +10,12 @@ import { LifestyleStatus } from "../../app/LifestyleParts";
 import { LabelScan, ProteinSpread, MealPhoto, MealPhotoButton, PortionBoard, PortionLogger, SaveMealLink, SavedMeals, portionEntry, useOnlineFoods } from "../../app/NutritionStyleParts";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { useFeatures } from "../../data/features";
+import { ClientSupplements } from "../../app/SupplementParts";
 
-type NutView = "today" | "plan" | "week";
-const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["week", "Your week"]];
+type NutView = "today" | "plan" | "recipes" | "week";
+const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["recipes", "Recipes"], ["week", "Week"]];
+
+const RECIPES_COUNT = RECIPES.length;
 
 const mealNow = (): Meal => {
   const h = new Date().getHours();
@@ -32,6 +35,9 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const [tab, setTab] = useState<"search" | "recent" | "describe">("search");
   // Three tidy views instead of one long page: what you eat today, your coach's plan and recipes, and how the week went.
   const [view, setView] = useState<NutView>("today");
+  // Adding food happens in a sheet for one meal, opened from that meal, so Today stays short.
+  const [adding, setAdding] = useState(false);
+  const openAdd = (m: Meal) => { setMeal(m); setTab("search"); setAdding(true); };
   const [said, setSaid] = useState("");
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [scan, setScan] = useState(false);
@@ -60,14 +66,27 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   // Anything not in the built-in list: Open Food Facts, once the list runs short.
   const online = useOnlineFoods(q, look.numbers && tab === "search" && hits.length < 4);
   const dashOn = useFeatures()("dash");
-  const fed = () => { if (dashOn) { const w = dashWin("meal"); dashPop(w.clip, w.line); } };
-  const logSaved = (m: SavedMeal) => { m.items.forEach((i) => store.addFood({ ...i, id: crypto.randomUUID(), day, meal })); say?.(`${m.name} logged`); fed(); };
+  // Dash pops up for the meal, or for the bigger win it just made: protein goal hit, or the day landing on target.
+  const fed = (added: { kcal: number; proteinG: number } = { kcal: 0, proteinG: 0 }) => {
+    if (!dashOn) return;
+    const before = dayTotals(store.get().food.filter((f) => f.day === day && !justAdded.current.has(f.id)), day);
+    justAdded.current.clear();
+    const win = !t || !look.numbers ? "meal"
+      : before.proteinG < t.proteinG && before.proteinG + added.proteinG >= t.proteinG ? "protein"
+      : before.kcal < t.kcal * 0.9 && before.kcal + added.kcal >= t.kcal * 0.9 && before.kcal + added.kcal <= t.kcal * 1.05 ? "on-target"
+      : "meal";
+    const w = dashWin(win);
+    dashPop(w.clip, w.line);
+  };
+  const justAdded = useRef(new Set<string>());
+  const addEntry = (f: FoodEntry) => { justAdded.current.add(f.id); store.addFood(f); };
+  const logSaved = (m: SavedMeal) => { const items = m.items.map((i) => ({ ...i, id: crypto.randomUUID(), day, meal })); items.forEach(addEntry); say?.(`${m.name} logged`); fed(items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, proteinG: a.proteinG + i.proteinG }), { kcal: 0, proteinG: 0 })); };
   const streak = loggingStreak(s.food, today);
   const yesterdayFood = todays.length ? [] : s.food.filter((f) => f.day === addDays(day, -1));
   const split = macroSplit(eaten);
   const planSplit = t ? macroSplit(t) : null;
 
-  const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { store.addFood({ ...e, id: crypto.randomUUID(), day, meal }); fed(); };
+  const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { addEntry({ ...e, id: crypto.randomUUID(), day, meal }); fed(e); };
   const qaKcal = parseNumber(qa.kcal);
   const addQuick = () => {
     if (!qa.name.trim() || qaKcal === null) return;
@@ -83,7 +102,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
       <div className="seg nut-views" role="tablist" aria-label="Nutrition">
         {NUT_VIEWS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => setView(k)}>{label}</button>)}
       </div>
-      {view !== "week" && <div className="daystrip nut-days" role="tablist" aria-label="Day of the week">
+      {(view === "today" || view === "plan") && <div className="daystrip nut-days" role="tablist" aria-label="Day of the week">
         {days.map((d) => {
           const logged = s.food.some((f) => f.day === d);
           const future = d > today;
@@ -133,6 +152,12 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         </div>
       )}
 
+      {!look.photoFirst && (
+        <button type="button" className="nut-findbar" onClick={() => openAdd(mealNow())}>
+          <Icons.search width={17} height={17} /><span className="grow">{look.numbers ? "Search, scan or describe a food" : "Log a meal with your hands"}</span><Icons.scan width={17} height={17} />
+        </button>
+      )}
+
       {yesterdayFood.length > 0 && !look.photoFirst && (
         <div className="card nut-repeat">
           <div className="grow"><div className="h3">Same day as {dayName(addDays(day, -1))}?</div><div className="tiny">{yesterdayFood.length} foods · <span className="num">{Math.round(yesterdayFood.reduce((a, f) => a + f.kcal, 0)).toLocaleString("en-GB")} kcal</span></div></div>
@@ -166,15 +191,20 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
               {look.numbers && <SaveMealLink meal={m.key} entries={list} say={say} />}
               {look.photoFirst
                 ? <div className="li"><MealPhotoButton big meal={m.key} onAdded={(photo) => store.addFood({ id: crypto.randomUUID(), day, meal: m.key, name: `${m.label} photo`, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, photo })} /></div>
-                : <button className="li link" style={{ minHeight: 44 }} onClick={() => { setMeal(m.key); setTab("search"); setTimeout(() => document.getElementById(look.portions ? "portionlog" : "foodsearch")?.focus(), 0); document.getElementById(look.portions ? "portionlog" : "foodsearch")?.scrollIntoView({ block: "center" }); }}>+ Add to {m.label.toLowerCase()}</button>}
+                : <button className="li link nut-add" style={{ minHeight: 44 }} onClick={() => openAdd(m.key)}><Icons.plus width={15} height={15} /> Add to {m.label.toLowerCase()}</button>}
             </div>
           </section>
         );
       })}
 
+      <ClientSupplements day={day} training={hasProgram ? !!session : null} coachName={coachName} dash={dashOn} />
+
+      {adding && (
+        <Sheet label="Add food" onClose={() => setAdding(false)}>
+          <div className="stack nut-addsheet">
       {look.portions && (
         <section className="card stack" id="portionlog" tabIndex={-1}>
-          <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Log with your hands</h2>{!isToday && <span className="tiny">to {dayName(day)}</span>}</div>
+          <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Log with your hands</h2>{!isToday && <span className="tiny">to {dayName(day)}</span>}{!look.numbers && <button className="iconbtn" aria-label="Close" onClick={() => setAdding(false)}><Icons.close width={16} height={16} /></button>}</div>
           <div className="chips" role="group" aria-label="Meal">
             {MEALS.map((m) => <button key={m.key} className={`chip ${meal === m.key ? "on" : ""}`} aria-pressed={meal === m.key} onClick={() => setMeal(m.key)}>{m.label}</button>)}
           </div>
@@ -182,7 +212,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         </section>
       )}
       {look.numbers && <section className="card stack">
-        <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Add food</h2>{!isToday && <span className="tiny">to {dayName(day)}</span>}</div>
+        <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Add food</h2><span className="row" style={{ gap: 8 }}>{!isToday && <span className="tiny">to {dayName(day)}</span>}<button className="iconbtn" aria-label="Close" onClick={() => setAdding(false)}><Icons.close width={16} height={16} /></button></span></div>
         <div className="chips" role="group" aria-label="Meal">
           {MEALS.map((m) => <button key={m.key} className={`chip ${meal === m.key ? "on" : ""}`} aria-pressed={meal === m.key} onClick={() => setMeal(m.key)}>{m.label}</button>)}
         </div>
@@ -206,7 +236,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         )}
         {(tab === "search" || (tab === "recent" && recent.length === 0)) && (
           <div className="row" style={{ gap: 8 }}>
-            <input id="foodsearch" className="field" style={{ flex: 1 }} placeholder="Search common foods" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input id="foodsearch" autoFocus className="field" style={{ flex: 1 }} placeholder="Search common foods" value={q} onChange={(e) => setQ(e.target.value)} />
             <button type="button" className="iconbtn nut-scan" aria-label="Scan a barcode" onClick={() => setScan(true)}><Icons.scan width={20} height={20} /></button>
             <button type="button" className="iconbtn nut-scan" aria-label="Read a nutrition label" onClick={() => setLabel(true)}><Icons.file width={20} height={20} /></button>
           </div>
@@ -264,6 +294,10 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         )}
       </section>}
 
+            {todays.filter((f) => f.meal === meal).length > 0 && <button className="btn sec block" onClick={() => setAdding(false)}>Done · {todays.filter((f) => f.meal === meal).length} in {MEALS.find((m) => m.key === meal)?.label.toLowerCase()}</button>}
+          </div>
+        </Sheet>
+      )}
       </>}
       {view === "plan" && <>
       {s.mealPlan && s.mealPlan.days.length > 0 && (
@@ -275,9 +309,10 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         <WorkoutFuelCard session={session.name} seed={Number(day.slice(8))} diet={s.intake?.answers.diet ?? []} notes={s.intake?.answers.foodNotes ?? ""} onOpen={setRecipe} />
       )}
 
-      <RecipeShelf key={(s.intake?.answers.diet ?? []).join()} diet={s.intake?.answers.diet ?? []} foodNotes={s.intake?.answers.foodNotes ?? ""} onOpen={setRecipe} />
-        {!(s.mealPlan && s.mealPlan.days.length > 0) && <div className="card small">{coachName} hasn't set you a meal plan yet. Browse the recipes below for ideas: any of them can be logged in one tap.</div>}
+        {!(s.mealPlan && s.mealPlan.days.length > 0) && <div className="card small">{coachName} hasn't set you a meal plan yet. Browse <button className="link" onClick={() => setView("recipes")}>Recipes</button> for ideas: any of them can be logged in one tap.</div>}
+        {s.mealPlan && s.mealPlan.days.length > 0 && <button type="button" className="fridge-cta" onClick={() => setView("recipes")}><span className="fridge-ic"><Icons.food width={20} height={20} /></span><span className="grow"><b>Swap a meal?</b><span className="tiny">{RECIPES_COUNT} recipes with photos, all ready to log</span></span><Icons.forward width={16} height={16} /></button>}
       </>}
+      {view === "recipes" && <RecipeShelf key={(s.intake?.answers.diet ?? []).join()} diet={s.intake?.answers.diet ?? []} foodNotes={s.intake?.answers.foodNotes ?? ""} onOpen={setRecipe} featureMeal={mealNow()} seed={Number(today.slice(8))} />}
       {view === "week" && <>
       {split && look.carbsFat && (
         <section className="card stack" style={{ gap: 10 }}>

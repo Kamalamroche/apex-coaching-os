@@ -1,5 +1,5 @@
 import {
-  FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost,
+  FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost, recipeOfTheDay, searchRecipes,
   type FoodEntry, type Meal, type MealPlan, type NutritionTargets, type PlanItem, type Recipe, type RecipeTag,
 } from "@apex/core";
 import { Icons, Label, Sheet } from "@apex/ui";
@@ -60,45 +60,82 @@ export function RecipeCard({ r, onOpen, fav = false }: { r: Recipe; onOpen: (r: 
   );
 }
 
-/** The recipe library: filter chips and a scrolling shelf of cards. */
-export function RecipeShelf({ onOpen, diet = [], foodNotes = "" }: { onOpen: (r: Recipe) => void; diet?: readonly RecipeTag[]; foodNotes?: string }) {
+/** One tile of the recipe gallery: a big photo, the name and the two numbers that matter. The heart saves it. */
+function GalleryCard({ r, onOpen, fav, onFav, i }: { r: Recipe; onOpen: (r: Recipe) => void; fav: boolean; onFav: () => void; i: number }) {
+  const m = recipeMacros(r);
+  return (
+    <div className="rg-card" style={{ ["--tone" as string]: MEAL_TONE[r.meal], ["--i" as string]: Math.min(i, 11) }}>
+      <button type="button" className="rg-open" onClick={() => onOpen(r)} aria-label={`${r.name}, ${m.kcal} kcal, ${m.proteinG} g protein, ${r.minutes} minutes`}>
+        <span className="rg-photo"><RecipeImg r={r} small /></span>
+        <span className="rg-body">
+          <b className="rg-name">{r.name}</b>
+          <span className="rg-nums tiny"><span className="num">{m.kcal} kcal</span><i /><span className="num">{m.proteinG} g protein</span></span>
+          <span className="rg-meta tiny"><Icons.clock width={11} height={11} />{r.minutes} min{r.byCoach ? " · Your coach" : ""}</span>
+        </span>
+      </button>
+      <button type="button" className={`rg-heart${fav ? " on" : ""}`} aria-pressed={fav} aria-label={fav ? `Remove ${r.name} from favourites` : `Save ${r.name} to favourites`} onClick={onFav}><Icons.heart width={15} height={15} /></button>
+    </div>
+  );
+}
+
+/** The recipe gallery: today's pick, search, quick helpers, filters and a two-column grid of photos. */
+export function RecipeShelf({ onOpen, diet = [], foodNotes = "", featureMeal, seed = new Date().getDate() }: { onOpen: (r: Recipe) => void; diet?: readonly RecipeTag[]; foodNotes?: string; featureMeal?: Meal; seed?: number }) {
   const [fridge, setFridge] = useState(false);
   const [tags, setTags] = useState<RecipeTag[]>(() => [...diet]);
   const matched = diet.length > 0 && diet.every((t) => tags.includes(t));
   const [meal, setMeal] = useState<Meal | null>(null);
+  const [q, setQ] = useState("");
   const { recipes: coach } = useCoachRecipes();
-  const { favs } = useFavouriteRecipes();
+  const { favs, toggle } = useFavouriteRecipes();
   const [onlyFavs, setOnlyFavs] = useState(false);
   const [budget, setBudget] = useState(false);
   const [eatOut, setEatOut] = useState(false);
-  const list = filterRecipes(tags, meal ?? undefined, coach).filter((r) => (!onlyFavs || favs.includes(r.id)) && (!budget || isBudget(r)));
+  const list = searchRecipes(filterRecipes(tags, meal ?? undefined, coach), q).filter((r) => (!onlyFavs || favs.includes(r.id)) && (!budget || isBudget(r)));
+  // Today's pick: one recipe for the coming meal that fits the client's diet, until they start filtering.
+  const pick = featureMeal && !q && !meal && !onlyFavs && !budget ? recipeOfTheDay(filterRecipes([...diet], undefined, coach), featureMeal, seed) : null;
+  const pm = pick ? recipeMacros(pick) : null;
   return (
-    <section>
-      <div className="sect"><h2 className="h2">Recipes</h2><span className="tiny">{list.length} of {RECIPES.length + coach.length}</span></div>
-      <button type="button" className="fridge-cta" onClick={() => setFridge(true)}>
-        <span className="fridge-ic"><Icons.fridge width={20} height={20} /></span>
-        <span className="grow"><b>What's in my fridge?</b><span className="tiny">Tick what you have and see what you can make</span></span>
-        <Icons.forward width={16} height={16} />
-      </button>
-      <button type="button" className="fridge-cta" onClick={() => setEatOut(true)}>
-        <span className="fridge-ic"><Icons.food width={20} height={20} /></span>
-        <span className="grow"><b>Eating out?</b><span className="tiny">What to order at the pub, Indian, Italian and more</span></span>
-        <Icons.forward width={16} height={16} />
-      </button>
+    <section className="rg">
+      {pick && pm && (
+        <button type="button" className="rg-pick" onClick={() => onOpen(pick)} aria-label={`Pick for ${mealLabel(pick.meal).toLowerCase()}: ${pick.name}`}>
+          <RecipeImg r={pick} className="rg-pick-img" />
+          <span className="rg-pick-text">
+            <span className="tiny caps">Pick for {mealLabel(pick.meal).toLowerCase()}</span>
+            <b>{pick.name}</b>
+            <span className="tiny num">{pm.kcal} kcal · {pm.proteinG} g protein · {pick.minutes} min</span>
+          </span>
+        </button>
+      )}
+      <label className="rg-search">
+        <Icons.search width={17} height={17} />
+        <input type="search" placeholder="Search recipes or ingredients" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search recipes" />
+        {q && <button type="button" className="iconbtn" aria-label="Clear search" onClick={() => setQ("")}><Icons.close width={14} height={14} /></button>}
+      </label>
+      <div className="rg-helpers">
+        <button type="button" className="rg-helper" onClick={() => setFridge(true)}>
+          <span className="fridge-ic"><Icons.fridge width={18} height={18} /></span>
+          <span><b>What's in my fridge?</b><span className="tiny">Cook from what you have</span></span>
+        </button>
+        <button type="button" className="rg-helper" onClick={() => setEatOut(true)}>
+          <span className="fridge-ic"><Icons.food width={18} height={18} /></span>
+          <span><b>Eating out?</b><span className="tiny">Pub, Indian, Italian…</span></span>
+        </button>
+      </div>
       {eatOut && <EatingOutSheet onClose={() => setEatOut(false)} />}
       {fridge && <FridgeSheet coach={coach} diet={diet} notes={foodNotes} onClose={() => setFridge(false)} onOpen={(r) => { setFridge(false); onOpen(r); }} />}
       <div className="seg rcp-meals" role="radiogroup" aria-label="Meal">
         {[null, ...MEALS.map((m) => m.key)].map((k) => <button key={k ?? "all"} type="button" role="radio" aria-checked={meal === k} className={meal === k ? "on" : ""} onClick={() => setMeal(k)}>{k ? mealLabel(k) : "All"}</button>)}
       </div>
       <div className="chips rcp-tags" role="group" aria-label="Filter recipes">
-        <button className={`chip ${budget ? "on" : ""}`} aria-pressed={budget} onClick={() => setBudget(!budget)}>Under £2</button>
         {favs.length > 0 && <button className={`chip ${onlyFavs ? "on" : ""}`} aria-pressed={onlyFavs} onClick={() => setOnlyFavs(!onlyFavs)}><Icons.heart width={13} height={13} /> Favourites ({favs.length})</button>}
+        <button className={`chip ${budget ? "on" : ""}`} aria-pressed={budget} onClick={() => setBudget(!budget)}>Under £2</button>
         {TAGS.map((t) => <button key={t} className={`chip ${tags.includes(t) ? "on" : ""}`} aria-pressed={tags.includes(t)} onClick={() => setTags(tags.includes(t) ? tags.filter((x) => x !== t) : [...tags, t])}>{t}</button>)}
       </div>
       {matched && <div className="tiny rcp-diet">Matched to your diet: {diet.join(", ").toLowerCase()}. Tap a filter to change it.</div>}
+      <div className="sect rg-count"><span className="tiny">{list.length} of {RECIPES.length + coach.length} recipes</span></div>
       {list.length ? (
-        <div className="rcp-shelf">{list.map((r) => <RecipeCard key={r.id} r={r} onOpen={onOpen} fav={favs.includes(r.id)} />)}</div>
-      ) : <div className="card small">No recipe has all of those. Take a filter off.</div>}
+        <div className="rg-grid" key={`${meal}-${tags.join()}-${onlyFavs}-${budget}`}>{list.map((r, i) => <GalleryCard key={r.id} r={r} i={i} onOpen={onOpen} fav={favs.includes(r.id)} onFav={() => toggle(r.id)} />)}</div>
+      ) : <div className="card small">{q ? `No recipe has “${q}”. Try one word, like chicken or oats.` : "No recipe has all of those. Take a filter off."}</div>}
     </section>
   );
 }

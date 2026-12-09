@@ -111,6 +111,23 @@ export function filterRecipes(tags: RecipeTag[], meal?: Meal, coach: Recipe[] = 
   return [...coach, ...RECIPES].filter((r) => (!meal || r.meal === meal) && tags.every((t) => recipeHasTag(r, t)));
 }
 
+/** Recipes whose name or ingredients match every word typed ("chicken rice"). Empty search keeps them all. */
+export function searchRecipes(list: Recipe[], q: string): Recipe[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return list;
+  return list.filter((r) => {
+    const text = [r.name, ...r.ingredients.map((i) => foodById.get(i.foodId)?.name ?? "")].join(" ").toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/** One recipe to feature for a meal, the same all day and different the next (seed = day of the month). */
+export function recipeOfTheDay(list: Recipe[], meal: Meal, seed: number): Recipe | null {
+  const pool = list.filter((r) => r.meal === meal);
+  const from = pool.length ? pool : list;
+  return from[Math.abs(Math.floor(seed)) % Math.max(1, from.length)] ?? null;
+}
+
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `i-${Math.random().toString(36).slice(2)}`);
 
 export function planItemFromFood(f: Food, factor = 1): PlanItem {

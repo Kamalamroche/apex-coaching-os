@@ -10,9 +10,10 @@ import { HabitDays, Icons, Label, LiquidTank, MacroBars, MacroTable, MicroStrip,
 import { useEffect, useState } from "react";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
 import { CoachPlanEditor } from "../../app/MealPlanParts";
+import { CoachSupplements } from "../../app/SupplementParts";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { MealPhoto, MealPhotoGallery, ProteinSpread, TrackingStyleCard } from "../../app/NutritionStyleParts";
-import { targetsChangeMessage } from "@apex/core";
+import { addDays, targetsChangeMessage } from "@apex/core";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -79,7 +80,7 @@ export function CoachHabits({ clientName, say }: { clientName: string; say: (m: 
   );
 }
 
-const COACH_NUT_VIEWS: ["overview" | "targets" | "plan", string][] = [["overview", "Overview"], ["targets", "Targets"], ["plan", "Meal plan"]];
+const COACH_NUT_VIEWS: ["overview" | "targets" | "plan" | "supps", string][] = [["overview", "Overview"], ["targets", "Targets"], ["plan", "Meal plan"], ["supps", "Supplements"]];
 const s0Targets = (store: { get(): { targets: unknown } }) => !!store.get().targets;
 
 /** Coach: set the client's calorie and macro targets, and see what they've logged. */
@@ -89,7 +90,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
   // Why the targets changed, sent to the client with the change so they know the reason.
   const [why, setWhy] = useState("");
   // Three views: how they're doing, what they aim for (targets and tracking style), and their meal plan.
-  const [view, setView] = useState<"overview" | "targets" | "plan">(() => (s0Targets(store) ? "overview" : "targets"));
+  const [view, setView] = useState<"overview" | "targets" | "plan" | "supps">(() => (s0Targets(store) ? "overview" : "targets"));
   const s = useLifestyle();
   const today = localDate(new Date());
   const name = firstName(clientName) || "Your client";
@@ -221,6 +222,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
         ? <CoachPlanEditor key={s.mealPlan?.updatedAt ?? "none"} plan={s.mealPlan} targets={t} name={name} diet={s.intake?.answers.diet ?? []} foodNotes={s.intake?.answers.foodNotes ?? ""} onSave={(p) => { store.setMealPlan(p); say(p ? `Meal plan saved · ${name} sees it now` : "Meal plan removed"); }} />
         : <div className="card small">Meal plans need the latest database update. Run supabase/migrations/20261111090000_meal_plans.sql in the Supabase SQL Editor.</div>}
       </>}
+      {view === "supps" && <CoachSupplements name={name} days={Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))} say={say} />}
     </>
   );
 }
