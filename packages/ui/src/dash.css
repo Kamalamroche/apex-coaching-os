@@ -39,16 +39,16 @@
 .dw-pct small{font-size:18px;margin-left:2px}
 .dw-mix{display:flex;flex-direction:column;gap:5px;font:500 12.5px/1.2 var(--ui)}
 .dw-mix span{display:flex;align-items:center;gap:7px}
-.dw-mix .dv-glass{width:16px;height:19px;flex:none;color:#3A3532}
+.dw-mix .dv-glass{width:15px;height:18px;flex:none;color:#3A3532}
 .dw-mix em{font-style:normal;color:#5E5752;margin-left:auto;font-variant-numeric:tabular-nums}
 .dw-goal{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--ui);color:var(--good)}
 .dv-drinks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
 .dv-drinks::-webkit-scrollbar{display:none}
-.dv-drink{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:76px;padding:10px 4px 9px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 12px/1.1 var(--ui);white-space:nowrap}
-.dv-glass{width:40px;height:46px;color:#3A3532;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
-.dv-drink.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);background:color-mix(in srgb,var(--card) 70%,#D9D1CC)}
-.dv-drink.on .dv-glass{transform:translateY(-2px) scale(1.08)}
-:root[data-theme="dark"] .dv-glass{color:#E8E2DE}
+.dv-drink{display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:68px;padding:9px 2px 8px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--text2);font:500 11.5px/1.1 var(--ui);letter-spacing:.01em;white-space:nowrap}
+.dv-glass{width:34px;height:40px;color:var(--text2);transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.dv-drink.on{border-color:var(--line);background:var(--card);color:var(--text);font-weight:650;box-shadow:0 6px 16px -12px rgba(0,0,0,.35)}
+.dv-drink.on .dv-glass{color:var(--text)}
+.dv-drink.on .dv-glass{transform:translateY(-1px)}
 .dw-sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dw-sizes .btn{min-height:46px;padding:0 4px;font-variant-numeric:tabular-nums}
 .dwx{position:fixed;inset:0;z-index:70;overflow:auto;background:var(--bg);padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));animation:dash-in .3s cubic-bezier(.2,.7,.2,1)}
@@ -89,3 +89,9 @@
 .dash-done{position:relative;aspect-ratio:16/10;border-radius:var(--r-lg);overflow:hidden;background:#D3CAC5}
 .dash-done .dash-clip video,.dash-done .dash-clip img{object-position:50% 30%}
 .dash-done span{position:absolute;left:10px;bottom:10px;padding:8px 12px;border-radius:12px;background:rgba(244,243,240,.88);font:650 13.5px/1.2 var(--ui);color:#1F1D1B}
+
+/* Habit icons as tiny Dash loops */
+.dash-tile{position:relative;width:44px;height:55px;flex:none;border-radius:12px;overflow:hidden;background:#D3CAC5}
+.dash-tile .dash-clip{position:absolute;inset:0}
+.dash-tile .dash-clip :is(video,img){transform:scale(1.45);transform-origin:50% 38%}
+.dash-tile-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--act);transform-origin:left;transition:transform .9s cubic-bezier(.2,.7,.2,1)}

@@ -132,3 +132,13 @@ export function dashShareLine(mood: DashMood, what?: string | null): string {
     default: return "Dash and I showed up today.";
   }
 }
+
+/** Dash on the steps habit: walking once the client is moving, running from half way, flexing when it's done. */
+export function dashStepsClip(pct: number, done: boolean): string {
+  if (done || pct >= 1) return "flex";
+  if (pct >= 0.5) return "run";
+  return pct > 0 ? "walk" : "idle-fit";
+}
+
+/** Dash on the bedtime habit: tucked up asleep once it's ticked, yawning with her pillow until then. */
+export const dashBedClip = (done: boolean): string => (done ? "sleep" : "sleepy");

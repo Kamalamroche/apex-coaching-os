@@ -86,6 +86,17 @@ export function DashVessel({ layers, goal, body = "fit", size = "big", label }: 
   );
 }
 
+/** A habit's icon as a tiny looping Dash, with an optional progress line along the bottom. */
+export function DashHabitTile({ clip, label, pct, night = false }: { clip: string; label: string; pct?: number; night?: boolean }) {
+  const p = pct == null ? null : Math.max(0, Math.min(1, pct));
+  return (
+    <div className={`dash-tile${night ? " night" : ""}`} role="img" aria-label={label}>
+      <DashClip clip={clip} label="" />
+      {p != null && <i className="dash-tile-bar" style={{ transform: `scaleX(${p})` }} />}
+    </div>
+  );
+}
+
 type GlassShape = "tumbler" | "highball" | "mug" | "teacup" | "bottle";
 const SHAPE: Record<string, GlassShape> = { water: "tumbler", sparkling: "tumbler", milk: "tumbler", juice: "highball", soda: "highball", coffee: "mug", tea: "teacup", sports: "bottle" };
 const OUTLINE: Record<GlassShape, string> = {
@@ -97,27 +108,33 @@ const OUTLINE: Record<GlassShape, string> = {
 };
 const LEVEL: Record<GlassShape, number> = { tumbler: 20, highball: 18, mug: 21, teacup: 25, bottle: 23 };
 
-/** A small drawn glass or cup of one drink, filled in its colour. */
+/** A small, quiet line drawing of a glass or cup, with the drink in its colour. Fine strokes, no cartoon extras. */
 export function DrinkGlass({ drink, colour }: { drink: string; colour: string }) {
   const shape = SHAPE[drink] ?? "tumbler";
   const id = useId();
   const fizz = drink === "sparkling" || drink === "soda";
   return (
     <svg className="dv-glass" viewBox="0 0 48 56" aria-hidden="true">
-      <defs><clipPath id={id}><path d={OUTLINE[shape]} /></clipPath></defs>
-      {shape === "teacup" && <ellipse cx="21" cy="47" rx="17" ry="3.2" fill="none" stroke="currentColor" strokeWidth="1.6" />}
-      <path d={OUTLINE[shape]} fill="rgba(255,255,255,.55)" />
-      <g clipPath={`url(#${id})`}>
-        <rect x="0" y={LEVEL[shape]} width="48" height="56" fill={colour} />
-        <rect x="0" y={LEVEL[shape]} width="48" height="2" fill="rgba(255,255,255,.45)" />
-        {fizz && <g fill="rgba(255,255,255,.75)"><circle cx="20" cy="40" r="1.4" /><circle cx="27" cy="33" r="1.1" /><circle cx="23" cy="27" r="1" /><circle cx="29" cy="44" r="1.3" /></g>}
-        <rect x={shape === "mug" ? 13 : 16} y="4" width="2.6" height="44" rx="1.3" fill="rgba(255,255,255,.5)" />
+      <defs>
+        <clipPath id={`${id}c`}><path d={OUTLINE[shape]} /></clipPath>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={colour} stopOpacity=".78" />
+          <stop offset=".45" stopColor={colour} />
+          <stop offset="1" stopColor={colour} stopOpacity=".86" />
+        </linearGradient>
+      </defs>
+      {shape === "teacup" && <path d="M5 47.5h32" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />}
+      <path d={OUTLINE[shape]} fill="currentColor" fillOpacity=".05" />
+      <g clipPath={`url(#${id}c)`}>
+        <rect x="0" y={LEVEL[shape]} width="48" height="56" fill={`url(#${id}g)`} />
+        <rect x="0" y={LEVEL[shape]} width="48" height="1" fill="#fff" fillOpacity=".5" />
+        {fizz && <g fill="#fff" fillOpacity=".55"><circle cx="21" cy="40" r=".9" /><circle cx="27" cy="33" r=".7" /><circle cx="24" cy="28" r=".6" /><circle cx="28" cy="44" r=".8" /></g>}
       </g>
-      {shape === "highball" && <path d="M27 24 37 1" stroke={drink === "soda" ? "#EE3F1E" : "#1F1D1B"} strokeWidth="2.4" strokeLinecap="round" />}
-      {shape === "mug" && <path d="M33 21h3.5a5.5 5.5 0 0 1 0 11H33" fill="none" stroke="currentColor" strokeWidth="1.6" />}
-      {shape === "teacup" && <path d="M35.5 24.5a4.5 4.5 0 0 1 0 9h-2" fill="none" stroke="currentColor" strokeWidth="1.6" />}
-      {shape === "bottle" && <rect x="18" y="1" width="12" height="4" rx="1.5" fill="#1F1D1B" />}
-      <path d={OUTLINE[shape]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      {shape === "highball" && <path d="M28 22 35 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />}
+      {shape === "mug" && <path d="M33 21h3a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="currentColor" strokeWidth="1.2" />}
+      {shape === "teacup" && <path d="M35.5 24.5a4.5 4.5 0 0 1 0 9h-2" fill="none" stroke="currentColor" strokeWidth="1.2" />}
+      {shape === "bottle" && <path d="M19 6.5h10" stroke="currentColor" strokeWidth="1.2" />}
+      <path d={OUTLINE[shape]} fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
     </svg>
   );
 }

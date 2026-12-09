@@ -1,5 +1,5 @@
 import { WATER_SIZES, formatMl, type DrinkKind, isDone, localDate, waterGoalMl, waterHabitOn, waterLogOn, waterOn, type WaterEntry } from "@apex/core";
-import { CountUp, Icons, LiquidTank, NumberSheet, enableTilt, useToast } from "@apex/ui";
+import { CountUp, Icons, LiquidTank, NumberSheet, enableTilt, fullSound, pourSound, useToast } from "@apex/ui";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
@@ -67,7 +67,9 @@ export function WaterTracker() {
   const pct = w.goal ? w.total / w.goal : 0;
   const drink = (ml: number) => {
     enableTilt();
-    if (w.add(ml, on("dash") ? drinkKind : "water")) show(on("dash") ? "Dash is full. Goal reached" : "Water goal reached");
+    const reached = w.add(ml, on("dash") ? drinkKind : "water");
+    if (on("dash")) { if (reached) fullSound(); else pourSound(ml); }
+    if (reached) show(on("dash") ? "Dash is full. Goal reached" : "Water goal reached");
   };
   const left = Math.max(0, w.goal - w.total);
   const head = (

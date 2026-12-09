@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashWornLook } from "./dash";
+import { dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWornLook } from "./dash";
 import type { Ring } from "./rings";
 
 const r = (key: Ring["key"], value: number, detail = ""): Ring => ({ key, label: key, value, closed: value >= 0.999, detail });
@@ -56,5 +56,19 @@ describe("the Dash collection", () => {
     expect(dashWornLook(44, null)).toBe("silver");
     expect(dashWornLook(44, "bronze")).toBe("bronze");
     expect(dashWornLook(44, "olympian")).toBe("silver");
+  });
+});
+
+describe("Dash on the walk and bedtime habits", () => {
+  it("walks, runs from half way and flexes when the steps are done", () => {
+    expect(dashStepsClip(0, false)).toBe("idle-fit");
+    expect(dashStepsClip(0.2, false)).toBe("walk");
+    expect(dashStepsClip(0.5, false)).toBe("run");
+    expect(dashStepsClip(1.2, false)).toBe("flex");
+    expect(dashStepsClip(0.1, true)).toBe("flex");
+  });
+  it("is sleepy until bedtime is ticked, then asleep", () => {
+    expect(dashBedClip(false)).toBe("sleepy");
+    expect(dashBedClip(true)).toBe("sleep");
   });
 });
