@@ -128,7 +128,7 @@ export const DRINKS: Drink[] = [
   { id: "juice", label: "Juice", colour: "#F6A623" },
   { id: "soda", label: "Soda", colour: "#9A3324" },
   { id: "milk", label: "Milk", colour: "#EFE9DD" },
-  { id: "sports", label: "Sports", colour: "#3FC7A4" },
+  { id: "sports", label: "Sports drink", colour: "#3FC7A4" },
 ];
 export const drinkOf = (id: string | null | undefined): Drink => DRINKS.find((d) => d.id === id) ?? DRINKS[0]!;
 const isDrink = (v: unknown): v is DrinkKind => typeof v === "string" && DRINKS.some((d) => d.id === v);

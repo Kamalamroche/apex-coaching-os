@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { DashBody, DashLook, DashLookId } from "@apex/core";
 import { createPortal } from "react-dom";
 import { drawApexMark } from "./brandMark";
@@ -98,56 +98,13 @@ export function DashHabitTile({ clip, label, pct, night = false }: { clip: strin
   );
 }
 
-type GlassShape = "tumbler" | "highball" | "mug" | "teacup" | "bottle";
-const SHAPE: Record<string, GlassShape> = { water: "tumbler", sparkling: "tumbler", milk: "tumbler", juice: "highball", soda: "highball", coffee: "mug", tea: "teacup", sports: "bottle" };
-const OUTLINE: Record<GlassShape, string> = {
-  tumbler: "M11 8h26l-3.2 41.5a3 3 0 0 1-3 2.5H17.2a3 3 0 0 1-3-2.5z",
-  highball: "M14 6h20l-1.6 44a2 2 0 0 1-2 2H17.6a2 2 0 0 1-2-2z",
-  mug: "M9 14h24v32a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5z",
-  teacup: "M6 20h30c0 13-6.5 23-15 23S6 33 6 20z",
-  bottle: "M19 3h10v6l5 7v31a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V16l5-7z",
-};
-const LEVEL: Record<GlassShape, number> = { tumbler: 20, highball: 18, mug: 21, teacup: 25, bottle: 23 };
-
-/** A small, quiet line drawing of a glass or cup, with the drink in its colour. Fine strokes, no cartoon extras. */
-export function DrinkGlass({ drink, colour }: { drink: string; colour: string }) {
-  const shape = SHAPE[drink] ?? "tumbler";
-  const id = useId();
-  const fizz = drink === "sparkling" || drink === "soda";
-  return (
-    <svg className="dv-glass" viewBox="0 0 48 56" aria-hidden="true">
-      <defs>
-        <clipPath id={`${id}c`}><path d={OUTLINE[shape]} /></clipPath>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={colour} stopOpacity=".78" />
-          <stop offset=".45" stopColor={colour} />
-          <stop offset="1" stopColor={colour} stopOpacity=".86" />
-        </linearGradient>
-      </defs>
-      {shape === "teacup" && <path d="M5 47.5h32" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />}
-      <path d={OUTLINE[shape]} fill="currentColor" fillOpacity=".05" />
-      <g clipPath={`url(#${id}c)`}>
-        <rect x="0" y={LEVEL[shape]} width="48" height="56" fill={`url(#${id}g)`} />
-        <rect x="0" y={LEVEL[shape]} width="48" height="1" fill="#fff" fillOpacity=".5" />
-        {fizz && <g fill="#fff" fillOpacity=".55"><circle cx="21" cy="40" r=".9" /><circle cx="27" cy="33" r=".7" /><circle cx="24" cy="28" r=".6" /><circle cx="28" cy="44" r=".8" /></g>}
-      </g>
-      {shape === "highball" && <path d="M28 22 35 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />}
-      {shape === "mug" && <path d="M33 21h3a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="currentColor" strokeWidth="1.2" />}
-      {shape === "teacup" && <path d="M35.5 24.5a4.5 4.5 0 0 1 0 9h-2" fill="none" stroke="currentColor" strokeWidth="1.2" />}
-      {shape === "bottle" && <path d="M19 6.5h10" stroke="currentColor" strokeWidth="1.2" />}
-      <path d={OUTLINE[shape]} fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Pick what's being drunk: a glass or cup per drink, filled in its colour. */
+/** Pick what's being drunk: a pill per drink, with its colour. */
 export function DrinkPicker({ drinks, value, onChange }: { drinks: { id: string; label: string; colour: string }[]; value: string; onChange: (id: string) => void }) {
   return (
     <div className="dv-drinks" role="radiogroup" aria-label="What are you drinking?">
       {drinks.map((d) => (
         <button key={d.id} role="radio" aria-checked={d.id === value} className={`dv-drink${d.id === value ? " on" : ""}`} onClick={() => onChange(d.id)}>
-          <DrinkGlass drink={d.id} colour={d.colour} />
-          <span>{d.label}</span>
+          <i style={{ background: d.colour }} />{d.label}
         </button>
       ))}
     </div>
