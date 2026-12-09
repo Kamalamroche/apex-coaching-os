@@ -1,7 +1,7 @@
-import { DRINKS, drinkLayers, drinkOf, formatMl, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
-import { CountUp, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashStage, DashVessel, DrinkGlass, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
+import { DRINKS, drinkLayers, drinkOf, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
+import { CountUp, dashPop, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashStage, DashVessel, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppInfo } from "./AppContext";
 import { useLaurels } from "./RewardParts";
@@ -12,6 +12,7 @@ import { shareCards, siteName } from "./shareImage";
 const LOOK_KEY = "apex.dash.look";
 const readLook = () => { try { return localStorage.getItem(LOOK_KEY); } catch { return null; } };
 const BODY_KEY = "apex.dash.body";
+const RANK_KEY = "apex.dash.rank";
 /** Dash's body as Today last worked it out from the streak, so the water tracker shows the same Dash. */
 const readBody = (): DashBody => { try { const b = localStorage.getItem(BODY_KEY); return b === "soft" || b === "ripped" ? b : "fit"; } catch { return "fit"; } };
 
@@ -32,6 +33,16 @@ export function TodayDash({ rings, streakDays, clientName, say }: { rings: Ring[
     setPicked(id);
     try { localStorage.setItem(LOOK_KEY, id); } catch { /* private mode: still worn for this visit */ }
   };
+  // A new Laurel rank unlocks a new look: Dash pops up once to say so.
+  const looks = dashLooks(state.workouts);
+  const unlocked = looks.filter((l) => l.unlocked);
+  const newest = unlocked[unlocked.length - 1];
+  useEffect(() => {
+    if (!newest || newest.id === "rookie") return;
+    let seen: string | null = null;
+    try { seen = localStorage.getItem(RANK_KEY); localStorage.setItem(RANK_KEY, newest.id); } catch { return; }
+    if (seen && seen !== newest.id) { const w = dashWin("rank", newest.name.replace(/ Dash$/, "")); dashPop(w.clip, w.line); }
+  }, [newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const share = async () => {
     const text = dashShareLine(mood);
     const card = await drawDashCard({ picture: dashLookSrc(worn), line: text, name: clientName.split(" ")[0] ?? clientName, coach: coachName, site: siteName() });
@@ -42,7 +53,7 @@ export function TodayDash({ rings, streakDays, clientName, say }: { rings: Ring[
     <>
       <DashStage clip={clip} mood={mood} line={line} bodyLine={bodyLine} onOpen={() => setOpen(true)} />
       {open && createPortal(
-        <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={dashLooks(state.workouts)} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} />,
+        <DashPage clip={clip} line={line} body={body} bodyLine={bodyLine} looks={looks} worn={worn} onWear={wear} onShare={() => void share()} onBack={() => setOpen(false)} />,
         document.body,
       )}
     </>
@@ -56,11 +67,6 @@ const mixOf = (log: WaterEntry[]) => {
   for (const e of log) by.set(e.drink ?? "water", (by.get(e.drink ?? "water") ?? 0) + e.ml);
   return DRINKS.filter((d) => by.has(d.id)).map((d) => ({ ...d, ml: by.get(d.id) ?? 0 }));
 };
-
-/** Dash as the water glass, at the size of the habit icon. */
-export function DashWaterIcon({ log, goal, total }: { log: WaterEntry[]; goal: number; total: number }) {
-  return <DashVessel size="mini" body={readBody()} goal={goal} layers={layersOf(log).map((l) => ({ colour: drinkOf(l.drink).colour, ml: l.ml }))} label={`${formatMl(total)} of ${formatMl(goal)} drunk`} />;
-}
 
 interface WaterProps {
   log: WaterEntry[]; total: number; goal: number;
@@ -78,7 +84,7 @@ function Stage({ log, total, goal }: { log: WaterEntry[]; total: number; goal: n
       <div className="dw-side">
         <div className="dw-pct num"><CountUp value={Math.round(Math.min(1, pct) * 100)} /><small>%</small></div>
         <div className="dw-mix">
-          {mix.length ? mix.map((m) => <span key={m.id}><DrinkGlass drink={m.id} colour={m.colour} />{m.label}<em>{m.ml.toLocaleString("en-GB")} ml</em></span>)
+          {mix.length ? mix.map((m) => <span key={m.id}><i style={{ background: m.colour }} />{m.label}<em>{m.ml.toLocaleString("en-GB")} ml</em></span>)
             : <span style={{ color: "#5E5752" }}>Empty. Your first drink starts filling her.</span>}
         </div>
       </div>
@@ -125,7 +131,7 @@ export function DashWaterCard(p: WaterProps & { onOpen: () => void }) {
     <div className="card dw-card">
       <div className="dw-head">
         <div>{headOf(p.total, p.goal)}</div>
-        <div style={{ display: "flex", gap: 8 }}><SoundToggle /><button className="btn sm" onClick={p.onOpen}>Open <Icons.forward width={14} height={14} /></button></div>
+        <button className="btn sm" onClick={p.onOpen}>Open <Icons.forward width={14} height={14} /></button>
       </div>
       <Stage log={p.log} total={p.total} goal={p.goal} />
       <Controls {...p} />
@@ -151,7 +157,7 @@ export function DashWaterFull(p: WaterProps & { onBack: () => void; onRemove: (e
             const d = drinkOf(e.drink);
             return (
               <div key={e.id} className="wlog">
-                <DrinkGlass drink={d.id} colour={d.colour} />
+                <i style={{ background: d.colour }} />
                 <span className="grow ml">{d.label} (+{e.ml} ml)</span>
                 <time className="small">{p.clock(e.at)}</time>
                 <button className="iconbtn" onClick={() => p.onRemove(e)} aria-label={`Remove ${e.ml} ml of ${d.label.toLowerCase()} at ${p.clock(e.at)}`}>Undo</button>

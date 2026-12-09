@@ -142,3 +142,17 @@ export function dashStepsClip(pct: number, done: boolean): string {
 
 /** Dash on the bedtime habit: tucked up asleep once it's ticked, yawning with her pillow until then. */
 export const dashBedClip = (done: boolean): string => (done ? "sleep" : "sleepy");
+
+/** The wins Dash pops up for, live, anywhere in the client app. */
+export type DashWin = "habit" | "habits-all" | "meal" | "checkin" | "rank";
+
+/** Dash's clip and line for a win. `name` is the coach for a check-in, or the rank for a new Laurel rank. */
+export function dashWin(win: DashWin, name = ""): { clip: string; line: string } {
+  switch (win) {
+    case "habit": return { clip: "flex", line: "Ticked. Dash felt that one." };
+    case "habits-all": return { clip: "cheer", line: "Every habit done today. Dash is buzzing." };
+    case "meal": return { clip: "meal", line: "Logged. Good fuel for the work." };
+    case "checkin": return { clip: "checkin", line: name ? `Check-in sent. ${name} will see it.` : "Check-in sent." };
+    case "rank": return { clip: "podium", line: name ? `${name} Dash unlocked. New look in her collection.` : "New look in Dash's collection." };
+  }
+}

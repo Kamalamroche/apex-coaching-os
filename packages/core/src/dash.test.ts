@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWornLook } from "./dash";
+import { dashBedClip, dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashStepsClip, dashWin, dashWornLook } from "./dash";
 import type { Ring } from "./rings";
 
 const r = (key: Ring["key"], value: number, detail = ""): Ring => ({ key, label: key, value, closed: value >= 0.999, detail });
@@ -70,5 +70,15 @@ describe("Dash on the walk and bedtime habits", () => {
   it("is sleepy until bedtime is ticked, then asleep", () => {
     expect(dashBedClip(false)).toBe("sleepy");
     expect(dashBedClip(true)).toBe("sleep");
+  });
+});
+
+describe("Dash's live wins", () => {
+  it("has a clip and a line for each win", () => {
+    expect(dashWin("habit").clip).toBe("flex");
+    expect(dashWin("habits-all").clip).toBe("cheer");
+    expect(dashWin("checkin", "Kamal").line).toBe("Check-in sent. Kamal will see it.");
+    expect(dashWin("rank", "Bronze").line).toContain("Bronze Dash unlocked");
+    expect(dashWin("meal").clip).toBe("meal");
   });
 });

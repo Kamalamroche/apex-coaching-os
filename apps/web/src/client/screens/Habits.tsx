@@ -1,6 +1,6 @@
-import { dashBedClip, dashStepsClip, bedtimeGoal, clockLabel, clockMinutes, eveningProgress, formatMl, habitDays, habitStreak, habitsOn, isDone, localDate, stepsGoal, waterGoalMl, waterOn, type Habit, type RecoveryDay } from "@apex/core";
+import { dashWin, bedtimeGoal, clockLabel, clockMinutes, eveningProgress, formatMl, habitDays, habitStreak, habitsOn, isDone, localDate, stepsGoal, waterGoalMl, waterOn, type Habit, type RecoveryDay } from "@apex/core";
 import { useEffect, useRef, useState } from "react";
-import { Celebrate, DashHabitTile, HabitDays, Icons, LiquidTile, NightTile, StepsTile } from "@apex/ui";
+import { Celebrate, dashPop, HabitDays, Icons, LiquidTile, NightTile, StepsTile } from "@apex/ui";
 import { useFeatures } from "../../data/features";
 import { useAppInfo } from "../../app/AppContext";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
@@ -28,6 +28,7 @@ export function HabitList({ compact = false }: { compact?: boolean }) {
   const tick = (id: string, done: boolean) => {
     store.setHabitDone(id, today, !done);
     if (!done && left === 1) setParty((n) => n + 1);
+    if (!done && dash) { const w = dashWin(left === 1 ? "habits-all" : "habit"); dashPop(w.clip, w.line); }
   };
   return (
     <div className="card flat list">
@@ -38,8 +39,6 @@ export function HabitList({ compact = false }: { compact?: boolean }) {
         return (
           <div key={h.id} className="hb-row">
             {h.kind === "water" && s.waterReady ? <WaterIcon />
-              : dash && h.kind === "steps" ? <DashHabitTile clip={dashStepsClip((day?.steps ?? 0) / stepsGoal(h.title), done)} pct={done ? 1 : (day?.steps ?? 0) / stepsGoal(h.title)} label={done ? "Dash is flexing: steps done" : day?.steps != null ? `Dash is walking with you: ${day.steps.toLocaleString("en-GB")} steps today` : "Dash is waiting for your first steps"} />
-              : dash && h.kind === "sleep" ? <DashHabitTile clip={dashBedClip(done)} label={done ? "Dash is tucked up in bed" : "Dash is getting sleepy"} pct={done ? undefined : eveningProgress(clockMinutes(new Date(now).toISOString()), bedtimeGoal(h.title))} />
               : h.kind === "steps" ? <StepsTile pct={done ? 1 : (day?.steps ?? 0) / stepsGoal(h.title)} label={day?.steps != null ? `${day.steps.toLocaleString("en-GB")} steps today` : h.title} />
               : h.kind === "sleep" ? <NightTile done={done} pct={eveningProgress(clockMinutes(new Date(now).toISOString()), bedtimeGoal(h.title))} label={h.title} />
               : <HabitIcon kind={h.kind} />}

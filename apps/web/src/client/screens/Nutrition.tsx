@@ -1,5 +1,5 @@
-import { FOODS, HERO_IMAGES, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
-import { FuelGauge, Icons, MacroRings, MacroTable, MicroStrip, ScriptTitle, WeekFuel, useUnits } from "@apex/ui";
+import { FOODS, HERO_IMAGES, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
+import { FuelGauge, Icons, dashPop, MacroRings, MacroTable, MicroStrip, ScriptTitle, WeekFuel, useUnits } from "@apex/ui";
 import { useState } from "react";
 import { useApexState } from "@apex/core/react";
 import { ClientPlan, RecipeSheet, RecipeShelf, WorkoutFuelCard } from "../../app/MealPlanParts";
@@ -9,6 +9,7 @@ import { useAppInfo } from "../../app/AppContext";
 import { LifestyleStatus } from "../../app/LifestyleParts";
 import { LabelScan, ProteinSpread, MealPhoto, MealPhotoButton, PortionBoard, PortionLogger, SaveMealLink, SavedMeals, portionEntry, useOnlineFoods } from "../../app/NutritionStyleParts";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
+import { useFeatures } from "../../data/features";
 
 type NutView = "today" | "plan" | "week";
 const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["week", "Your week"]];
@@ -58,13 +59,15 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const portionTarget = s.portionTargets ?? (t ? portionsForTargets(t) : { protein: 5, veg: 6, carbs: 5, fats: 4 });
   // Anything not in the built-in list: Open Food Facts, once the list runs short.
   const online = useOnlineFoods(q, look.numbers && tab === "search" && hits.length < 4);
-  const logSaved = (m: SavedMeal) => { m.items.forEach((i) => store.addFood({ ...i, id: crypto.randomUUID(), day, meal })); say?.(`${m.name} logged`); };
+  const dashOn = useFeatures()("dash");
+  const fed = () => { if (dashOn) { const w = dashWin("meal"); dashPop(w.clip, w.line); } };
+  const logSaved = (m: SavedMeal) => { m.items.forEach((i) => store.addFood({ ...i, id: crypto.randomUUID(), day, meal })); say?.(`${m.name} logged`); fed(); };
   const streak = loggingStreak(s.food, today);
   const yesterdayFood = todays.length ? [] : s.food.filter((f) => f.day === addDays(day, -1));
   const split = macroSplit(eaten);
   const planSplit = t ? macroSplit(t) : null;
 
-  const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => store.addFood({ ...e, id: crypto.randomUUID(), day, meal });
+  const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { store.addFood({ ...e, id: crypto.randomUUID(), day, meal }); fed(); };
   const qaKcal = parseNumber(qa.kcal);
   const addQuick = () => {
     if (!qa.name.trim() || qaKcal === null) return;

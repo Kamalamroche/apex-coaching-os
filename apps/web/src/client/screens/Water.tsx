@@ -4,7 +4,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { useFeatures } from "../../data/features";
-import { DashWaterCard, DashWaterFull, DashWaterIcon } from "../../app/DashParts";
+import { DashWaterCard, DashWaterFull } from "../../app/DashParts";
 
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `w-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -34,8 +34,6 @@ export function useWater() {
 /** The small water tile used as the habit's icon: the level of today's water. */
 export function WaterIcon() {
   const w = useWater();
-  const on = useFeatures();
-  if (on("dash")) return <DashWaterIcon log={w.log} total={w.total} goal={w.goal} />;
   return <LiquidTank size="mini" pct={w.goal ? w.total / w.goal : 0} label={`${formatMl(w.total)} of ${formatMl(w.goal)} water`} />;
 }
 
