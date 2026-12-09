@@ -1,0 +1,64 @@
+/* Dash's quest card, box opening and race track. Athletic Tech tokens only; rare = --viz-1, epic = --act. */
+:root .dq-card{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 16px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);box-shadow:var(--card-shadow)}
+:root .dq-card.ready{border-color:color-mix(in srgb,var(--act) 45%,var(--line))}
+:root .dq-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+:root .dq-title{font:750 17px/1.25 var(--head);letter-spacing:-.01em;color:var(--text)}
+:root .dq-copy small{color:var(--text3);font-size:12px}
+:root .dq-bar{height:7px;border-radius:var(--pill);background:var(--bg2);overflow:hidden}
+:root .dq-bar i{display:block;height:100%;border-radius:inherit;background:var(--act);transition:width .8s cubic-bezier(.2,.7,.2,1)}
+:root .dq-box,:root .dq-prize{position:relative;flex:none;width:86px;height:86px;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:root .dq-box img,:root .dq-prize img{width:100%;height:100%;object-fit:contain}
+:root .dq-box.locked img{filter:grayscale(.85) opacity(.55)}
+:root .dq-box.locked{cursor:default}
+:root .dq-box.ready img{animation:dq-wiggle 2.6s ease-in-out infinite;transform-origin:50% 90%}
+:root .dq-lock{position:absolute;right:4px;bottom:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--text3)}
+:root .dq-open{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);padding:5px 12px;border-radius:var(--pill);background:var(--act);color:var(--act-ink);font:750 12px/1 var(--ui);letter-spacing:.02em}
+:root .dq-prize img{border-radius:16px;object-fit:cover;background:#D3CAC5}
+:root .dq-rarity{display:inline-block;padding:4px 9px;border-radius:var(--pill);font:700 10.5px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;background:var(--bg2);color:var(--text2)}
+:root .dq-prize .dq-rarity{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line)}
+:root .dq-rarity.rare{color:var(--viz-1)}
+:root .dq-rarity.epic{color:var(--act)}
+
+/* The opening */
+:root .dq-reveal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);animation:dq-fade .25s ease both}
+:root .dq-reveal-in{width:min(380px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+:root .dq-reveal .h1{margin:0}
+:root .dq-big-box{width:220px;height:220px;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:root .dq-big-box img{width:100%;height:100%;object-fit:contain;animation:dq-in .5s cubic-bezier(.2,1.5,.4,1) both}
+:root .dq-big-box.t1 img{animation:dq-shake .35s ease both}
+:root .dq-big-box.t2 img{animation:dq-shake-hard .4s ease both}
+:root .dq-skip{margin-top:8px;color:var(--text3);font-size:13px}
+:root .dq-prize-big{position:relative;display:flex;flex-direction:column;align-items:center;width:100%}
+:root .dq-box-open{width:140px;height:140px;object-fit:contain;animation:dq-pop .5s cubic-bezier(.2,1.6,.4,1) both;order:2;margin-top:-26px}
+:root .dq-reward{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:16px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);box-shadow:var(--card-shadow);animation:dq-rise .7s cubic-bezier(.2,1.3,.3,1) .15s both}
+:root .dq-reveal.rare .dq-reward{border-color:color-mix(in srgb,var(--viz-1) 50%,var(--line))}
+:root .dq-reveal.epic .dq-reward{border-color:var(--act)}
+:root .dq-reward-art{width:100%;max-width:260px;aspect-ratio:1;border-radius:var(--r);overflow:hidden;background:#D3CAC5;position:relative}
+:root .dq-reward-art img{width:100%;height:100%;object-fit:cover}
+:root .dq-reward-name{font:800 22px/1.2 var(--head);letter-spacing:-.01em}
+:root .dq-reward p{margin:0;color:var(--text2)}
+:root .dq-actions{display:flex;gap:8px;width:100%}
+:root .dq-actions .btn{flex:1}
+
+/* The race track */
+:root .dq-race{display:flex;flex-direction:column;gap:6px}
+:root .dq-race:has(.dq-leader) .dq-race-line{margin-top:14px}
+:root .dq-track{position:relative;height:64px;margin:0 22px 0 4px;border-radius:14px;background:color-mix(in srgb,var(--act) 9%,var(--bg2))}
+:root .dq-lane{position:absolute;left:0;right:0;top:50%;border-top:2px dashed color-mix(in srgb,var(--text3) 45%,transparent)}
+:root .dq-flag{position:absolute;right:-18px;top:6px;bottom:6px;width:14px;border-radius:3px;background:repeating-conic-gradient(var(--text) 0 25%,var(--card) 0 50%) 0 0/7px 7px;opacity:.85}
+:root .dq-runner{position:absolute;top:50%;width:58px;height:58px;margin-left:-29px;transform:translateY(-50%);border-radius:50%;overflow:hidden;border:2px solid var(--card);background:#D3CAC5;box-shadow:0 6px 16px -8px rgba(0,0,0,.45);transition:left 1.4s cubic-bezier(.3,.8,.2,1)}
+:root .dq-runner .dash-clip{position:absolute;inset:0}
+:root .dq-runner .dash-clip video,:root .dq-runner .dash-clip img{width:100%;height:100%;object-fit:cover;transform:scale(1.5) translateY(8%)}
+:root .dq-race.done .dq-runner{margin-left:-40px;border-color:var(--act)}
+:root .dq-leader{position:absolute;top:calc(100% + 3px);transform:translateX(-50%);display:flex;flex-direction:column-reverse;white-space:nowrap;align-items:center;gap:2px;font:650 9.5px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+:root .dq-leader i{display:none}
+:root .dq-race-line{color:var(--text2);font-size:12.5px}
+
+@keyframes dq-wiggle{0%,62%,100%{transform:none}66%{transform:rotate(-7deg)}72%{transform:rotate(6deg)}78%{transform:rotate(-4deg)}84%{transform:rotate(2deg)}}
+@keyframes dq-shake{0%,100%{transform:none}25%{transform:rotate(-8deg) scale(1.04)}50%{transform:rotate(7deg) scale(1.06)}75%{transform:rotate(-4deg)}}
+@keyframes dq-shake-hard{0%,100%{transform:none}20%{transform:rotate(-13deg) scale(1.08)}40%{transform:rotate(12deg) scale(1.12)}60%{transform:rotate(-9deg) scale(1.1)}80%{transform:rotate(6deg) translateY(-6px)}}
+@keyframes dq-in{from{opacity:0;transform:scale(.6) translateY(30px)}to{opacity:1;transform:none}}
+@keyframes dq-pop{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:none}}
+@keyframes dq-rise{from{opacity:0;transform:translateY(90px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes dq-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){:root .dq-box.ready img,:root .dq-big-box img,:root .dq-box-open,:root .dq-reward,:root .dq-reveal{animation:none}:root .dq-runner,:root .dq-bar i{transition:none}}

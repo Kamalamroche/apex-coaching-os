@@ -1,4 +1,4 @@
-import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
+import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, dashQuest, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
 import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
@@ -207,7 +207,10 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </div>
       )}
 
-      {on("dash") && <section aria-label="Dash"><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency}
+      {on("dash") && <section aria-label="Dash" className="stack" style={{ gap: 12 }}><TodayDash rings={rings.today} streakDays={rings.streak.days} clientName={clientName} say={say} frequency={frequency}
+        quest={dashQuest({ day, plannedToday: week.days.some((d) => d.today && d.planned), trainedToday: !!log || week.days.some((d) => d.today && d.trained),
+          water: home.water.goal ? { ml: home.water.ml, goal: home.water.goal } : null, habits: home.habits.due ? { done: home.habits.done, due: home.habits.due } : null,
+          rings: on("rings") ? { closed: rings.today.filter((r) => r.closed).length, total: rings.today.length } : null, coach: coachName })}
         chatter={dashChatter({ hour: new Date().getHours(), water: home.water.goal ? { ml: home.water.ml, goal: home.water.goal } : null, streakDays: rings.streak.days,
           week: { done: week.done, planned: week.planned }, trainedToday: week.days.some((d) => d.today && d.trained), plannedToday: week.days.some((d) => d.today && d.planned),
           habits: home.habits.due ? { done: home.habits.done, due: home.habits.due } : null, coach: coachName })} /></section>}

@@ -129,3 +129,12 @@ button.dash-peek-main{cursor:pointer}
 .dash-stage.low .dash-clip :is(video,img){object-position:50% 50%;transform:translateY(-6%);-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 :root .dash-peek.leaving{animation:dash-peek-out .35s ease-in 1.6s forwards}
 @keyframes dash-peek-out{to{opacity:0;transform:translateX(-24px)}}
+/* Wardrobe from Dash's boxes: rarity shows as a thin coloured edge and label. */
+:root .dash-kit{position:relative}
+:root .dash-kit .dash-kit-q{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:11px;background:var(--bg2);font:800 28px/1 var(--head);color:var(--text3)}
+:root .dash-kit .dash-kit-play{position:absolute;left:12px;top:12px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--glass-dim);color:#fff;backdrop-filter:blur(6px)}
+:root .dash-kit.rare .dash-rarity{color:var(--viz-1);font-weight:650}
+:root .dash-kit.epic .dash-rarity{color:var(--act);font-weight:650}
+:root .dash-kit.rare:not(.locked){border-color:color-mix(in srgb,var(--viz-1) 45%,var(--line))}
+:root .dash-kit.epic:not(.locked){border-color:color-mix(in srgb,var(--act) 50%,var(--line))}
+:root .dash-kit.worn{border-color:var(--act)}

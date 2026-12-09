@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { DashBody, DashLook, DashLookId } from "@apex/core";
+import { DASH_REWARDS, RARITY_NAMES, collectionLine, type DashBody, type DashLook, type DashLookId } from "@apex/core";
 import { createPortal } from "react-dom";
 import { drawApexMark } from "./brandMark";
 import { Icons } from "./icons";
@@ -12,12 +12,13 @@ import "./dash.css";
 
 const clipSrc = (clip: string) => `/dash/${clip}.mp4`;
 const posterSrc = (clip: string) => `/dash/${clip}.webp`;
-export const dashLookSrc = (id: DashLookId) => `/dash/look-${id}.webp`;
+/** A Laurel look ("gold") or a wardrobe piece from Dash's boxes ("kit-cape"). */
+export const dashLookSrc = (id: DashLookId | string) => (id.startsWith("kit-") ? `/dash/${id}.webp` : `/dash/look-${id}.webp`);
 
 const reduceMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Which tap and sound goes with which clip, and when in the clip it lands (ms). */
-const DASH_FX: Record<string, DashFx> = { pills: "knock", thirsty: "sad", sleepy: "yawn", annoyed: "whoosh", chase: "whoosh", balance: "pop", statue: "faint", noodle: "sad", zoom: "whoosh", runin: "whoosh", runoff: "whoosh", dive: "dive", knock: "knock", rain: "sad", faint: "faint", dance: "cheer", bored: "yawn" };
+const DASH_FX: Record<string, DashFx> = { pills: "knock", thirsty: "sad", sleepy: "yawn", annoyed: "whoosh", chase: "whoosh", balance: "pop", statue: "faint", noodle: "sad", zoom: "whoosh", runin: "whoosh", runoff: "whoosh", dive: "dive", knock: "knock", rain: "sad", faint: "faint", dance: "cheer", bored: "yawn", spin: "whoosh", moonwalk: "whoosh" };
 const FX_DELAY: Record<string, number> = { annoyed: 2600, dive: 4100, faint: 900, knock: 600, runoff: 150, zoom: 200, runin: 200 };
 
 const INTRO_KEY = "apex.dash.intro";
@@ -34,7 +35,9 @@ export interface DashThen { after: number; via: string; clip: string }
 /** Her reactions when tapped, in turn (core dashPoke), with the sound that goes with each. */
 const POKES: { clip: string; fx: DashFx }[] = [{ clip: "flex", fx: "pop" }, { clip: "cheer", fx: "cheer" }, { clip: "balance", fx: "pop" }, { clip: "dance", fx: "cheer" }, { clip: "wave", fx: "pop" }];
 
-export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, then, poke = false }: { clip: string; label: string; intro?: string; introKey?: string; onDone?: () => void; gags?: string[]; then?: DashThen; poke?: boolean }) {
+export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, then, poke = false, moves }: { clip: string; label: string; intro?: string; introKey?: string; onDone?: () => void; gags?: string[]; then?: DashThen; poke?: boolean; moves?: string[] }) {
+  // Moves won from Dash's boxes join her tap reactions.
+  const pokeList = moves?.length ? [...POKES, ...moves.filter((m) => !POKES.some((p) => p.clip === m)).map((clip) => ({ clip, fx: "cheer" as DashFx }))] : POKES;
   const still = reduceMotion();
   const pokes = useRef(0);
   const [entrance, setEntrance] = useState<string | null>(() => (intro && introKey && !still && !introSeen(introKey) ? intro : null));
@@ -83,14 +86,14 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
   }, [gagList, entrance, still]);
   // Tap her and she reacts: a flex, a cheer, a dance... then back to what she was doing.
   const onPoke = () => {
-    const p = POKES[pokes.current++ % POKES.length]!;
+    const p = pokeList[pokes.current++ % pokeList.length]!;
     dashFx(p.fx);
     try { navigator.vibrate?.(18); } catch { /* not supported */ }
     if (!still) setEntrance(p.clip);
   };
   if (poke) {
     return (
-      <button type="button" className={`dash-clip poke${fading ? " fading" : ""}${entrance && POKES.some((p) => p.clip === entrance) ? " poked" : ""}`} aria-label={`${label}. Tap Dash`} onClick={onPoke}>
+      <button type="button" className={`dash-clip poke${fading ? " fading" : ""}${entrance && pokeList.some((p) => p.clip === entrance) ? " poked" : ""}`} aria-label={`${label}. Tap Dash`} onClick={onPoke}>
         {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
           <video ref={ref} key={`intro-${entrance}`} src={clipSrc(entrance)} poster={posterSrc(entrance)} autoPlay muted playsInline preload="auto" aria-hidden="true" onEnded={endEntrance} onError={endEntrance} />
         ) : (
@@ -119,7 +122,7 @@ const GAGS = ["chase", "balance"];
 const BORED_THEN: DashThen = { after: 6000, via: "annoyed", clip: "knock" };
 
 /** Today's Dash: the progress shown as a character. Tapping opens her page. */
-export function DashStage({ clip, intro, mood, line, bodyLine, onOpen, chatter }: { clip: string; intro?: string; mood: string; line: string; bodyLine: string; onOpen: () => void; chatter?: string[] }) {
+export function DashStage({ clip, intro, mood, line, bodyLine, onOpen, chatter, moves }: { clip: string; intro?: string; mood: string; line: string; bodyLine: string; onOpen: () => void; chatter?: string[]; moves?: string[] }) {
   // Now and then she says something about the client's real day, then goes back to her main line.
   const lines = [line, ...(chatter ?? []).filter((l) => l !== line)];
   const [at, setAt] = useState(0);
@@ -133,7 +136,7 @@ export function DashStage({ clip, intro, mood, line, bodyLine, onOpen, chatter }
   const said = lines[at % lines.length] ?? line;
   return (
     <button className={`dash-stage${LOW.has(clip) ? " low" : ""}`} onClick={onOpen} aria-label={`Dash: ${line} Open Dash`}>
-      <DashClip clip={clip} intro={intro} gags={mood === "idle" ? GAGS : undefined} then={clip === "bored" ? BORED_THEN : undefined} label={`Dash the ostrich, ${mood}`} />
+      <DashClip clip={clip} intro={intro} gags={mood === "idle" ? [...GAGS, ...(moves ?? [])] : undefined} then={clip === "bored" ? BORED_THEN : undefined} label={`Dash the ostrich, ${mood}`} />
       <span className="dash-kick">Dash</span>
       <span className="dash-copy">
         <b key={said} className="dash-said" aria-live="polite">{said}</b>
@@ -206,10 +209,13 @@ export function DrinkPicker({ drinks, value, onChange }: { drinks: { id: string;
 const BODY_NAMES: Record<DashBody, string> = { soft: "Soft", fit: "Fit", ripped: "Ripped" };
 
 /** Dash's page: her body (streak), the looks to collect (Laurel ranks) and the share card. */
-export function DashPage({ clip, line, body, bodyLine, looks, worn, onWear, onShare, onBack }: {
-  clip: string; line: string; body: DashBody; bodyLine: string; looks: DashLook[]; worn: DashLookId;
-  onWear: (id: DashLookId) => void; onShare: () => void; onBack: () => void;
+export function DashPage({ clip, line, body, bodyLine, looks, worn, onWear, onShare, onBack, owned, moves }: {
+  clip: string; line: string; body: DashBody; bodyLine: string; looks: DashLook[]; worn: string;
+  onWear: (id: string) => void; onShare: () => void; onBack: () => void;
+  /** Rewards found in Dash's boxes (ids from core DASH_REWARDS). */
+  owned?: string[]; moves?: string[];
 }) {
+  const [play, setPlay] = useState<string | null>(null);
   const bodies: DashBody[] = ["soft", "fit", "ripped"];
   const at = bodies.indexOf(body);
   return (
@@ -219,7 +225,7 @@ export function DashPage({ clip, line, body, bodyLine, looks, worn, onWear, onSh
         <span className="eyebrow">Your training buddy</span>
         <span style={{ width: 36 }} />
       </div>
-      <div className="dash-hero"><DashClip clip={clip} label="Dash the ostrich" poke /><img className="dash-hero-look" src={dashLookSrc(worn)} alt="" /></div>
+      <div className="dash-hero"><DashClip key={play ?? "loop"} clip={play ?? clip} label="Dash the ostrich" poke moves={moves} onDone={play ? () => setPlay(null) : undefined} /><img className="dash-hero-look" src={dashLookSrc(worn)} alt="" /></div>
       <h1 className="h1">Dash</h1>
       <p className="sub">{line}</p>
       <button className="btn act block" onClick={onShare}><Icons.share width={16} height={16} /> Share "Dash and I"</button>
@@ -236,6 +242,30 @@ export function DashPage({ clip, line, body, bodyLine, looks, worn, onWear, onSh
           ))}
         </div>
       </section>
+
+      {owned && (
+        <section className="dash-sec" aria-label="Dash's wardrobe">
+          <div className="sect"><h2 className="h3">Her wardrobe</h2><span className="tiny num">{collectionLine(owned)}</span></div>
+          <p className="small">Finish Dash's daily quest to open a mystery box. Kit to dress her in, or a new move she does when you tap her.</p>
+          <div className="dash-looks">
+            {DASH_REWARDS.map((r) => {
+              const has = owned.includes(r.id);
+              const id = `kit-${r.id}`;
+              const wearing = r.kind === "kit" && worn === id;
+              return (
+                <button key={r.id} className={`dash-look dash-kit ${r.rarity}${has ? "" : " locked"}${wearing ? " worn" : ""}`} disabled={!has}
+                  onClick={() => (r.kind === "kit" ? onWear(id) : (window.scrollTo({ top: 0, behavior: "smooth" }), setPlay(r.clip!)))}
+                  aria-pressed={r.kind === "kit" ? wearing : undefined} aria-label={has ? `${r.name}, ${RARITY_NAMES[r.rarity]}` : `Not found yet, ${RARITY_NAMES[r.rarity]}`}>
+                  {has ? (r.kind === "kit" ? <img src={dashLookSrc(id)} alt="" /> : <img src={posterSrc(r.clip!)} alt="" />) : <span className="dash-kit-q" aria-hidden>?</span>}
+                  {r.kind === "move" && has && <span className="dash-kit-play" aria-hidden><Icons.play width={12} height={12} /></span>}
+                  <b>{has ? r.name : "Not found yet"}</b>
+                  <small className="dash-rarity">{wearing ? "Wearing" : r.kind === "move" && has ? "Tap to play" : RARITY_NAMES[r.rarity]}</small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="dash-sec" aria-label="Dash collection">
         <div className="sect"><h2 className="h3">Collect her looks</h2><span className="tiny num">{looks.filter((l) => l.unlocked).length} of {looks.length}</span></div>
