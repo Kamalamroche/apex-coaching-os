@@ -29,10 +29,26 @@ const MOODS = ["Rough", "Low", "OK", "Good", "Great"];
 /* Demo week pattern: the sample client trains Mon, Tue, Thu and Sat. */
 const DEMO_PLANNED = [0, 1, 3, 5];
 
+/** This week of training: days trained, planned and today, from the real history (the demo fills in its sample week). */
+export function useTrainingWeek() {
+  const store = useStore();
+  const { mode } = useAppInfo();
+  const { log, history, program } = useApexState(store);
+  const day = localDate(new Date());
+  return useMemo(() => {
+    if (mode === "demo") {
+      const base = trainingWeek({ today: day, sessions: [], plannedDays: DEMO_PLANNED, trainedToday: !!log });
+      const days = base.days.map((d) => ({ ...d, trained: d.trained || (d.planned && d.day < day) }));
+      return { ...base, days, done: days.filter((d) => d.trained).length };
+    }
+    return trainingWeek({ today: day, sessions: history.sessions ?? [], plannedDays: [...new Set(program.days.map((d) => d.dayIndex))], trainedToday: !!log });
+  }, [mode, day, history.sessions, program.days, log]);
+}
+
 export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, openTeam, openMore, openChat, unread, go, say }: { start: () => void; checkedIn: boolean; onCheckIn: () => void; openCheckIn: () => void; openIntake: () => void; openTeam?: () => void; openMore?: (v: MoreView) => void; openChat?: () => void; unread?: boolean; go?: (id: FirstWeekStepId) => void; say?: (m: string) => void }) {
   const u = useUnits();
   const store = useStore();
-  const { clientName, coachName, mode } = useAppInfo();
+  const { clientName, coachName } = useAppInfo();
   const { status } = useStoreStatus();
   const { workout: w, log, progress, history } = useApexState(store);
   const { activities } = useActivitiesIfAny();
@@ -50,15 +66,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
   const totalSets = w.items.reduce((a, it) => a + it.sets, 0);
   const hero = HERO_IMAGES[heroForWorkout(w)];
   const day = localDate(new Date());
-  const { program } = useApexState(store);
-  const week = useMemo(() => {
-    if (mode === "demo") {
-      const base = trainingWeek({ today: day, sessions: [], plannedDays: DEMO_PLANNED, trainedToday: !!log });
-      const days = base.days.map((d) => ({ ...d, trained: d.trained || (d.planned && d.day < day) }));
-      return { ...base, days, done: days.filter((d) => d.trained).length };
-    }
-    return trainingWeek({ today: day, sessions: history.sessions ?? [], plannedDays: [...new Set(program.days.map((d) => d.dayIndex))], trainedToday: !!log });
-  }, [mode, day, history.sessions, program.days, log]);
+  const week = useTrainingWeek();
   const rings = useMemo(() => {
     const input: RingInput = { sessions: history.sessions ?? [], activities, habits: life.habits, ticks: life.ticks, water: life.water, food: life.food, targets: life.targets };
     const today = dayRings(input, day);

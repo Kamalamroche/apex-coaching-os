@@ -35,7 +35,7 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
   const weight = kpi("weightKg");
   const waist = kpi("waistCm");
   const modes = (
-    <div className="chips" role="tablist" aria-label="Progress view">
+    <div className="chips hm-seg" role="tablist" aria-label="Progress view">
       <button role="tab" aria-selected={mode === "body"} className={`chip ${mode === "body" ? "on" : ""}`} onClick={() => setMode("body")}>Body and strength</button>
       <button role="tab" aria-selected={mode !== "body"} className={`chip ${mode !== "body" ? "on" : ""}`} onClick={() => setMode("recovery")}>Recovery</button>
     </div>

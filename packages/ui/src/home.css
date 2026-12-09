@@ -126,3 +126,32 @@
 :root .hm-card.wide:not(.hm-streak){padding-right:36%}
 /* On the home page the greeting and week sit above the session photo, so the photo is shorter and the bento peeks in. */
 :root .hm-head~.hero.cover{min-height:max(330px,min(500px,calc(100svh - 345px)));border-radius:28px;padding-top:20px}
+
+/* Page titles in the home style (More, Train): big sentence-case title with a quiet line under. */
+:root .hm-title-row{display:grid;gap:4px;padding:2px 2px 0}
+:root .hm-title-row h1{margin:0;font:750 30px/1.05 var(--ui);letter-spacing:-.025em;color:var(--text);text-transform:none}
+:root .hm-title-row p{margin:0;font:450 14px/1.3 var(--ui);color:var(--text3)}
+
+/* Tiles: a two-column grid of soft cards with a tinted icon disc, title and a short line. */
+:root .hm-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:root .hm-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:128px;padding:14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:left;font:inherit;
+  box-shadow:var(--card-shadow);animation:hm-rise .7s var(--ease-spring,cubic-bezier(.3,1.3,.5,1)) backwards;animation-delay:calc(var(--i,0) * 55ms);transition:transform .3s var(--ease-spring,ease)}
+:root .hm-tile:active{transform:scale(.96)}
+:root .hm-tile .mi{width:40px;height:40px;border-radius:14px;margin-bottom:auto}
+:root .hm-tile b{font:650 15px/1.2 var(--ui);letter-spacing:-.005em}
+:root .hm-tile small{font:450 12.5px/1.3 var(--ui);color:var(--text3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root .hm-card:not(:has(.hm-val)) .hm-kick{font:650 18px/1.2 var(--ui);letter-spacing:-.01em;color:inherit}
+:root .hm-tile .mi.c1{background:color-mix(in srgb,var(--viz-1) 13%,var(--card));color:var(--viz-1)}
+:root .hm-tile .mi.c2{background:color-mix(in srgb,var(--act) 12%,var(--card));color:var(--act)}
+:root .hm-tile .mi.c3{background:color-mix(in srgb,var(--viz-3) 13%,var(--card));color:var(--viz-3)}
+:root .hm-tile .mi.c4{background:color-mix(in srgb,var(--viz-4) 13%,var(--card));color:var(--viz-4)}
+
+/* Segmented control (Train, Progress): a dark pill with the open view lit. */
+:root .chips.hm-seg{display:inline-flex;flex-wrap:nowrap;align-self:flex-start;width:max-content;max-width:100%;gap:3px;padding:4px;border-radius:var(--pill);background:var(--site-ink);box-shadow:0 14px 26px -20px rgba(0,0,0,.6)}
+:root .chips.hm-seg .chip{border:0;background:transparent;color:var(--site-on-night2);padding:10px 18px;font:600 14px/1 var(--ui);min-height:0;transition:background-color .3s,color .3s}
+:root .chips.hm-seg .chip.on{background:var(--site-on-night);color:var(--site-ink)}
+
+/* A thin progress bar inside a card. */
+:root .hm-bar{position:relative;display:block;width:100%;height:6px;margin-top:8px;border-radius:var(--pill);background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}
+:root .hm-bar i{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--act);animation:hm-grow 1.2s cubic-bezier(.25,1,.4,1) .3s backwards}
+@keyframes hm-grow{from{width:0}}
