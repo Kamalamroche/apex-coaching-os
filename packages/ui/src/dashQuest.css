@@ -62,3 +62,6 @@
 @keyframes dq-rise{from{opacity:0;transform:translateY(90px) scale(.8)}to{opacity:1;transform:none}}
 @keyframes dq-fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){:root .dq-box.ready img,:root .dq-big-box img,:root .dq-box-open,:root .dq-reward,:root .dq-reveal{animation:none}:root .dq-runner,:root .dq-bar i{transition:none}}
+:root .dq-share{display:flex;justify-content:center;gap:18px;padding-top:2px}
+:root .dq-share .link{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--text2)}
+:root .dq-race-post{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-size:13.5px}

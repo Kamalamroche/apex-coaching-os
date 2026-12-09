@@ -1,11 +1,13 @@
 import { MEASURES, POSES, beforeAfterPair, bodyChange, measurementSeries, recentBests, shortDate, signedUnit, storyCaption, type MeasureKey, type Pose } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { Sheet, cardHeight, drawBeforeAfter, drawBestCard, drawMeasureCard, loadStoryFonts, type CardFormat, useUnits } from "@apex/ui";
+import { Sheet, cardHeight, loadDashSticker, stampDash, drawBeforeAfter, drawBestCard, drawMeasureCard, loadStoryFonts, type CardFormat, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { PlaceDrag, SizeSlider } from "../../app/PlaceDrag";
 import { loadPhoto, playIn, shareCards, siteName } from "../../app/shareImage";
 import { useStore } from "../../data/StoreContext";
+import { useFeatures } from "../../data/features";
+import { dashBodyNow } from "../../app/DashParts";
 import { PhotoPick, useWeekStory } from "./WeekStory";
 
 type Kind = "photos" | "body" | "best";
@@ -30,6 +32,10 @@ export function ShareProgress({ onClose, openWeek }: { onClose: () => void; open
   const [showValues, setShowValues] = useState(false);
   const [bestIdx, setBestIdx] = useState(0);
   const [showCoach, setShowCoach] = useState(true);
+  const dashOn = useFeatures()("dash");
+  const [withDash, setWithDash] = useState(dashOn);
+  const [sticker, setSticker] = useState<HTMLImageElement | null>(null);
+  useEffect(() => { if (dashOn) void loadDashSticker(dashBodyNow()).then(setSticker); }, [dashOn]);
   const [imgs, setImgs] = useState<{ before: HTMLImageElement | null; after: HTMLImageElement | null }>({ before: null, after: null });
   const [fonts, setFonts] = useState(false);
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
@@ -70,7 +76,10 @@ export function ShareProgress({ onClose, openWeek }: { onClose: () => void; open
       cv.height = cardHeight(format);
       const c = cv.getContext("2d");
       if (c) { c.fillStyle = "#0D0F13"; c.fillRect(0, 0, cv.width, cv.height); }
+      return;
     }
+    // Dash peeks in on PB and measurement cards (never on body photos), once the card has played in.
+    if (withDash && sticker && kind !== "photos" && t >= 1) stampDash(cv, sticker, { corner: "top-right", size: 0.3 });
   };
 
   useEffect(() => {
@@ -79,7 +88,7 @@ export function ShareProgress({ onClose, openWeek }: { onClose: () => void; open
     if (dragged.current) { dragged.current = false; draw(cv, 1); return; }
     return playIn((t) => draw(cv, t), 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, format, pose, hideFace, numbers, measure, showValues, bestIdx, coach, imgs, fonts, progress.measurements, photo, place, size]);
+  }, [kind, format, pose, hideFace, numbers, measure, showValues, bestIdx, coach, imgs, fonts, progress.measurements, photo, place, size, withDash, sticker]);
 
   const ready = (kind === "photos" && !!pair) || (kind === "body" && !!change) || (kind === "best" && !!best);
   const share = async () => {
@@ -148,6 +157,7 @@ export function ShareProgress({ onClose, openWeek }: { onClose: () => void; open
       {kind !== "photos" && <div className="sp-photo"><PhotoPick photo={photo} onPhoto={setPhoto} /><span className="tiny">{photo ? "Drag to move, pinch to resize" : "Your picture behind the numbers"}</span></div>}
       {kind !== "photos" && photo && <SizeSlider size={size} onSize={(z) => { dragged.current = true; setSize(z); }} />}
       {coachName && <label className="sp-opt"><input type="checkbox" checked={showCoach} onChange={(e) => setShowCoach(e.target.checked)} /> Show "Coached by {coachName}"</label>}
+      {dashOn && sticker && kind !== "photos" && <label className="sp-opt"><input type="checkbox" checked={withDash} onChange={(e) => setWithDash(e.target.checked)} /> Dash sticker</label>}
       <button className="btn act block" style={{ minHeight: 52 }} disabled={!ready} onClick={() => void share()}>Share</button>
       <div className="tiny" style={{ textAlign: "center" }}>{status || "Your photos stay on your phone unless you share them."}</div>
     </Sheet>

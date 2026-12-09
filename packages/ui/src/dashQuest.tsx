@@ -46,7 +46,15 @@ export function QuestCard({ quest, box, reward, collection, onOpenBox, onSeeRewa
 }
 
 /** The box opening: three taps to shake it open, a burst, and the reward rises out. */
-export function BoxReveal({ reward, isNew, onClose, onWear }: { reward: DashReward; isNew: boolean; onClose: () => void; onWear?: () => void }) {
+export function BoxReveal({ reward, isNew, fresh, onClose, onWear, onPost, onShare }: {
+  reward: DashReward; isNew: boolean; onClose: () => void; onWear?: () => void;
+  /** From this month's drop. */
+  fresh?: boolean;
+  /** Post the find to the coach's team feed. */
+  onPost?: () => void;
+  /** Share a "Dash and I" card with the find. */
+  onShare?: () => void;
+}) {
   const [taps, setTaps] = useState(0);
   const open = taps >= 3;
   useEffect(() => {
@@ -82,16 +90,22 @@ export function BoxReveal({ reward, isNew, onClose, onWear }: { reward: DashRewa
           <div className="dq-prize-big">
             <img className="dq-box-open" src="/home/box-open.webp" alt="" />
             <div className="dq-reward">
-              <span className={`dq-rarity ${reward.rarity}`}>{RARITY_NAMES[reward.rarity]}{isNew ? " · New" : " · Again"}</span>
+              <span className={`dq-rarity ${reward.rarity}`}>{RARITY_NAMES[reward.rarity]}{fresh ? " · New this month" : isNew ? " · New" : " · Sticker"}</span>
               <div className="dq-reward-art">
                 {reward.kind === "move" ? <DashClip clip={reward.clip!} label={`Dash: ${reward.name}`} /> : <img src={rewardArt(reward)} alt="" />}
               </div>
               <b className="dq-reward-name">{reward.name}</b>
-              <p className="small">{isNew ? reward.line : "She has this one already. She's wearing it with pride."}</p>
+              <p className="small">{isNew ? reward.line : "Dash has this one already, so it's a sticker for your \"Dash and I\" card."}</p>
               <div className="dq-actions">
                 {reward.kind === "kit" && onWear && <button className="btn act" onClick={onWear}>Dress Dash</button>}
                 <button className={`btn ${reward.kind === "kit" && onWear ? "sec" : "act"}`} onClick={onClose}>{reward.kind === "move" ? "Love it" : "Later"}</button>
               </div>
+              {(onPost || onShare) && (
+                <div className="dq-share">
+                  {onPost && <button className="link" onClick={onPost}><Icons.clients width={15} height={15} /> Post to the team</button>}
+                  {onShare && <button className="link" onClick={onShare}><Icons.share width={15} height={15} /> Share card</button>}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -103,13 +117,13 @@ export function BoxReveal({ reward, isNew, onClose, onWear }: { reward: DashRewa
 }
 
 /** Dash running the coach's challenge alongside the client: start, lane lines, the finish flag, and whoever is ahead. */
-export function RaceTrack({ race, label }: { race: DashRace; label: string }) {
+export function RaceTrack({ race, label, onPost }: { race: DashRace; label: string; onPost?: () => void }) {
   const [shown, setShown] = useState(0);
   // She runs in from the start line each time the card appears.
   useEffect(() => { const t = window.setTimeout(() => setShown(race.pct), 120); return () => window.clearTimeout(t); }, [race.pct]);
   useEffect(() => { if (race.finished) dashFx("cheer"); }, [race.finished]);
   return (
-    <div className={`dq-race${race.finished ? " done" : ""}`} aria-label={`${label}: ${race.line}`} role="img">
+    <div className={`dq-race${race.finished ? " done" : ""}`} aria-label={`${label}: ${race.line}`}>
       <div className="dq-track">
         <span className="dq-lane" aria-hidden />
         <span className="dq-flag" aria-hidden />
@@ -119,6 +133,7 @@ export function RaceTrack({ race, label }: { race: DashRace; label: string }) {
         </span>
       </div>
       <small className="dq-race-line">{race.line}</small>
+      {race.finished && onPost && <button className="link dq-race-post" onClick={onPost}><Icons.clients width={15} height={15} /> Tell the team</button>}
     </div>
   );
 }

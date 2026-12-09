@@ -32,6 +32,7 @@ export { FirstWeekCard } from "./firstWeek";
 export { OnboardingDone, OnboardingHeader } from "./onboarding";
 export { DashMeet, FirstWins } from "./dashWelcome";
 export { BoxReveal, QuestCard, RaceTrack, type BoxState } from "./dashQuest";
+export { loadDashSticker, stampDash } from "./dashSticker";
 export { WeeklyReportCard } from "./weeklyReport";
 export { CreditBalance, SessionMonthStats, SessionsHero } from "./sessions";
 export { PlanChangedCard } from "./planUpdate";
