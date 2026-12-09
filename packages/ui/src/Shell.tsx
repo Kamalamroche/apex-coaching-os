@@ -49,7 +49,7 @@ export function Shell<T extends string>({ side, switchHref, tabs, tab, setTab, w
     return () => ro?.disconnect();
   }, [tab, tabs.length]);
   return (
-    <div className={`shell ${wide ? "wide" : ""}`}>
+    <div className={`shell ${side.toLowerCase()} ${wide ? "wide" : ""}`}>
       <div className="top">
         <a className="iconbtn" href={switchHref} aria-label="Switch app" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{tr("← Switch")}</a>
         <div className="wordmark" style={{ gap: 7 }}>

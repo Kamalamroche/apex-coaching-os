@@ -1,0 +1,128 @@
+/* Client home (9 Dec 2026): greeting, week pills, bento cards with floating 3D objects and liquid fills.
+   Rules start with :root so they beat motion.css's page stagger and the site look layer. */
+
+:root .hm-head{display:flex;align-items:center;gap:12px;padding:2px 2px 0}
+:root .hm-av{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;font:750 15px/1 var(--ui);letter-spacing:.02em;
+  background:linear-gradient(140deg,var(--act),color-mix(in srgb,var(--act) 55%,var(--gold)));color:#FFFFFF;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--act) 80%,transparent)}
+:root .hm-hi{display:grid;gap:3px;min-width:0;flex:1}
+:root .hm-hi b{font:700 19px/1.15 var(--ui);letter-spacing:-.01em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .hm-hi small{font:450 13.5px/1.2 var(--ui);color:var(--text3)}
+:root .hm-bell{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--text);box-shadow:var(--card-shadow)}
+:root .hm-bell i{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:var(--act);border:2px solid var(--card);animation:hm-ping 2.4s var(--ease-out,ease-out) infinite}
+@keyframes hm-ping{0%,70%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--act) 45%,transparent)}35%{box-shadow:0 0 0 6px transparent}}
+
+/* Week pills */
+:root .hm-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+:root .hm-day{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 8px;border-radius:var(--pill);border:1px solid var(--line);background:var(--card);color:var(--text);
+  animation:hm-pill .6s var(--ease-spring,cubic-bezier(.3,1.4,.5,1)) backwards;animation-delay:calc(var(--i,0) * 45ms + 80ms)}
+:root .hm-day small{font:500 11px/1 var(--ui);color:var(--text3)}
+:root .hm-day b{font:650 16px/1 var(--ui);font-variant-numeric:tabular-nums}
+:root .hm-day i{width:5px;height:5px;border-radius:50%;background:transparent}
+:root .hm-day i.on{background:var(--text3)}
+:root .hm-day svg{color:var(--act)}
+:root .hm-day.today{background:var(--text);border-color:var(--text);color:var(--bg);box-shadow:0 12px 22px -14px rgba(0,0,0,.55);transform:translateY(-2px)}
+:root .hm-day.today small{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+:root .hm-day.today i.on{background:var(--act)}
+@keyframes hm-pill{from{opacity:0;transform:translateY(10px) scale(.9)}}
+
+/* Section title */
+:root .hm-sect{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 2px -2px}
+:root .hm-sect h2{margin:0;font:700 21px/1.1 var(--ui);letter-spacing:-.015em;color:var(--text);text-transform:none}
+:root .hm-sect button{border:0;background:none;padding:6px 0;font:600 13.5px/1 var(--ui);color:var(--text3)}
+
+/* Bento */
+:root .hm-bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;perspective:900px}
+:root .hm-bento>*{animation:hm-rise .75s var(--ease-spring,cubic-bezier(.3,1.3,.5,1)) backwards}
+:root .hm-bento>:nth-child(2){animation-delay:.07s}
+:root .hm-bento>:nth-child(3){animation-delay:.14s}
+:root .hm-bento>:nth-child(4){animation-delay:.21s}
+:root .hm-bento>:nth-child(5){animation-delay:.28s}
+:root .hm-bento>:nth-child(n+6){animation-delay:.34s}
+@keyframes hm-rise{from{opacity:0;transform:translateY(26px) rotateX(10deg) scale(.96)}}
+
+:root .hm-card{--tint:var(--gold);position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;min-height:158px;padding:15px 15px 14px;margin:0;
+  border-radius:26px;border:1px solid color-mix(in srgb,var(--tint) 18%,var(--line));overflow:hidden;text-align:left;color:var(--text);font:inherit;
+  background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--tint) 26%,var(--card)),transparent 70%),color-mix(in srgb,var(--tint) 11%,var(--card));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 18px 30px -24px color-mix(in srgb,var(--tint) 60%,rgba(0,0,0,.6));
+  transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--ease-spring,cubic-bezier(.3,1.4,.5,1)),box-shadow .3s;-webkit-tap-highlight-color:transparent}
+:root button.hm-card{cursor:pointer}
+:root .hm-card.pressing{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(.965);transition-duration:.18s}
+:root .hm-card.wide{grid-column:span 2;min-height:132px}
+:root .hm-card.tall{grid-row:span 2;min-height:328px}
+:root .hm-card.t-sand{--tint:var(--gold)}
+:root .hm-card.t-sky{--tint:var(--viz-1)}
+:root .hm-card.t-sage{--tint:var(--viz-3)}
+:root .hm-card.t-blush{--tint:var(--viz-2)}
+:root .hm-card.t-act{--tint:var(--act)}
+:root .hm-card.t-ink{--tint:var(--text);background:var(--site-ink);color:var(--site-on-night);border-color:var(--site-ink)}
+
+:root .hm-art{position:absolute;top:-4px;right:-8px;width:62%;max-width:150px;aspect-ratio:1;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 14px 14px rgba(31,24,16,.16));animation:hm-float 6.5s ease-in-out infinite alternate;transform-origin:50% 80%}
+:root .hm-card.wide .hm-art{width:34%;top:50%;margin-top:-17%;right:4px}
+:root .hm-card:nth-child(2n) .hm-art{animation-duration:7.4s;animation-delay:-2s}
+@keyframes hm-float{0%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(1.5deg)}100%{transform:translateY(-2px) rotate(3deg)}}
+:root .hm-card.pressing .hm-art{transform:translateY(-10px) scale(1.06) rotate(2deg);transition:transform .25s}
+
+:root .hm-kick{font:600 13px/1.2 var(--ui);color:color-mix(in srgb,currentColor 66%,transparent);position:relative}
+:root .hm-val{font:300 36px/1 var(--ui);letter-spacing:-.04em;font-variant-numeric:tabular-nums;position:relative;display:flex;align-items:baseline;gap:4px;margin-top:2px}
+:root .hm-val small{font:550 13px/1 var(--ui);letter-spacing:0;color:color-mix(in srgb,currentColor 60%,transparent)}
+:root .hm-sub{font:450 12.5px/1.3 var(--ui);color:color-mix(in srgb,currentColor 62%,transparent);position:relative}
+:root .hm-go{position:absolute;top:12px;left:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:var(--bg);opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s var(--ease-spring,ease)}
+:root .hm-card:hover .hm-go,:root .hm-card:focus-visible .hm-go{opacity:1;transform:none}
+:root .hm-card .hm-kick{margin-top:auto}
+
+/* The liquid tile: dark glass, waves drift, the level rises on a spring and its colour shows how far along it is. */
+/* Liquid colours are the dark-theme values of --crit, --warn and --good on both themes (as LiquidPill does): the light-theme
+   ones go muddy on the dark tile. */
+:root .hm-wave{--liq:#F0524A;background:var(--site-ink);color:var(--site-on-night);border-color:var(--site-ink);justify-content:space-between;box-shadow:0 22px 34px -24px rgba(0,0,0,.7)}
+:root .hm-wave.lv-mid{--liq:#F59E0B}
+:root .hm-wave.lv-high,:root .hm-wave.lv-done{--liq:#22C55E}
+:root .hm-wart{width:34%;top:8px;right:6px;z-index:1;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+:root .hm-liquid{position:absolute;left:0;right:0;bottom:0;height:calc(var(--fill,0) * 100%);transition:height 1.8s cubic-bezier(.25,1.25,.4,1);pointer-events:none}
+:root .hm-liquid i{position:absolute;left:0;right:0;display:block;color:color-mix(in srgb,var(--liq) 88%,#FFFFFF)}
+:root .hm-liquid .body{top:0;bottom:0;background:linear-gradient(180deg,currentColor,color-mix(in srgb,var(--liq) 70%,#000000))}
+:root .hm-liquid .w1,:root .hm-liquid .w2{height:18px;top:-17px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18'%3E%3Cpath d='M0 18V9C20 9 40 1 60 1s40 8 60 8v9z'/%3E%3C/svg%3E") 0 0/120px 18px repeat-x;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18'%3E%3Cpath d='M0 18V9C20 9 40 1 60 1s40 8 60 8v9z'/%3E%3C/svg%3E") 0 0/120px 18px repeat-x;
+  animation:hm-wave 3.2s linear infinite}
+:root .hm-liquid .w2{top:-23px;opacity:.42;animation-duration:4.6s;animation-direction:reverse;-webkit-mask-size:150px 18px;mask-size:150px 18px}
+@keyframes hm-wave{to{-webkit-mask-position:120px 0;mask-position:120px 0}}
+:root .hm-wave .hm-kick{margin:0;color:rgba(246,242,240,.72);position:relative;z-index:1}
+:root .hm-wpill{position:relative;z-index:1;align-self:center;display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:var(--pill);
+  background:rgba(14,13,12,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:600 17px/1 var(--ui);font-variant-numeric:tabular-nums;color:#FFFFFF;border:1px solid rgba(255,255,255,.18)}
+:root .hm-wfoot{position:relative;z-index:1;display:grid;gap:2px;color:#FFFFFF}
+:root .hm-wfoot .hm-sub{color:rgba(255,255,255,.82)}
+:root .hm-wfoot .hm-val small{color:rgba(255,255,255,.8)}
+
+/* Streak dots */
+:root .hm-streak{min-height:142px;padding-right:38%}
+:root .hm-dots{display:flex;gap:6px;margin-top:10px;position:relative}
+:root .hm-dots span{display:grid;justify-items:center;gap:7px;font:500 10.5px/1 var(--ui);color:color-mix(in srgb,currentColor 55%,transparent)}
+:root .hm-dots i{width:20px;height:20px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--act) 45%,transparent);animation:hm-pill .5s var(--ease-spring,ease) backwards;animation-delay:calc(var(--i) * 60ms + .3s)}
+:root .hm-dots span.on i{border:0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--act) 55%,#FFFFFF),var(--act))}
+:root .hm-dots span.today{color:var(--text)}
+:root .hm-dots span.today i{outline:2px solid var(--text);outline-offset:2px}
+
+/* Client tab bar: a dark floating bar with a light sliding pill (the orange icon disc stays). */
+:root .shell.client .tabs{background:rgba(31,29,27,.94);border-color:rgba(255,255,255,.06);box-shadow:0 22px 40px -22px rgba(0,0,0,.6)}
+:root .shell.client .tab{color:rgba(246,242,240,.62)}
+:root .shell.client .tab:hover{color:var(--site-on-night)}
+:root .shell.client .tab.on{color:var(--site-ink)}
+:root .shell.client .tab-pill{background:var(--site-on-night)}
+:root .shell.client .tab .dot{border-color:var(--site-ink)}
+
+/* Screen changes melt rather than cut (View Transitions, where the browser has them). */
+::view-transition-old(root){animation:hm-vt-out .28s cubic-bezier(.4,0,.2,1) both}
+::view-transition-new(root){animation:hm-vt-in .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hm-vt-out{to{opacity:0;transform:scale(.97);filter:blur(2px)}}
+@keyframes hm-vt-in{from{opacity:0;transform:scale(1.03) translateY(10px)}}
+
+@media (prefers-reduced-motion: reduce){
+  :root .hm-art,:root .hm-liquid i,:root .hm-bell i{animation:none}
+  :root .hm-bento>*,:root .hm-day,:root .hm-dots i{animation:none}
+  :root .hm-liquid{transition:none}
+}
+:root .hm-val .hm-title{font:650 18px/1.22 var(--ui);letter-spacing:-.01em;max-width:15em}
+:root .hm-card.wide:not(.hm-streak){padding-right:36%}
+/* On the home page the greeting and week sit above the session photo, so the photo is shorter and the bento peeks in. */
+:root .hm-head~.hero.cover{min-height:max(330px,min(500px,calc(100svh - 345px)));border-radius:28px;padding-top:20px}
