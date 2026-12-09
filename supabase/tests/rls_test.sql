@@ -373,6 +373,13 @@ do $$ begin
     insert into water_entries (client_id, day, ml) values ('00000000-0000-0000-0000-0000000000c1','2026-11-02',0);
     raise exception 'logged an empty drink';
   exception when check_violation then null; end;
+  insert into water_entries (client_id, day, ml, drink) values ('00000000-0000-0000-0000-0000000000c1','2026-11-02',200,'coffee');
+  assert (select drink from water_entries where ml = 250 limit 1) = 'water', 'old drinks default to water';
+  delete from water_entries where drink = 'coffee';
+  begin
+    insert into water_entries (client_id, day, ml, drink) values ('00000000-0000-0000-0000-0000000000c1','2026-11-02',200,'beer');
+    raise exception 'logged an unknown drink';
+  exception when check_violation then null; end;
 end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 do $$ begin

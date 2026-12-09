@@ -130,7 +130,13 @@ export function createSupabaseLifestyle(db: SupabaseClient, clientId: string): L
     },
     addWater(e) {
       set({ water: [...state.water, e] });
-      write(db.from("water_entries").insert(toWaterRow(e, clientId)));
+      const row = toWaterRow(e, clientId);
+      // Before the drinks SQL is run the table has no "drink" column: save the amount anyway.
+      write(Promise.resolve(db.from("water_entries").insert(row)).then((r) => {
+        if (!row.drink || !isMissingColumn(r.error)) return r;
+        const { drink: _d, ...plain } = row;
+        return db.from("water_entries").insert(plain);
+      }));
     },
     removeWater(id) {
       set({ water: state.water.filter((e) => e.id !== id) });

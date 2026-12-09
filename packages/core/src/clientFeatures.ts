@@ -9,6 +9,7 @@ export const CLIENT_FEATURES = [
   { key: "form", label: "Form checks", note: "Filming a set for you to check" },
   { key: "mood", label: "Daily mood", note: "The “How are you feeling?” card on Today" },
   { key: "rings", label: "Rings and levels", note: "Daily rings, streaks and levels on Today" },
+  { key: "dash", label: "Dash the ostrich", note: "The training buddy who moves with their day and fills up with their water" },
   { key: "community", label: "Team and community", note: "Your team, high fives and the leaderboard" },
   { key: "challenges", label: "Challenges", note: "Joining your challenges" },
   { key: "programmes", label: "Ready-made programmes", note: "Starting one of your ready-made plans themselves" },

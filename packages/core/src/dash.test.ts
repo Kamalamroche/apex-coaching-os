@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { dashBody, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashNextBody, dashShareLine, dashWornLook } from "./dash";
+import type { Ring } from "./rings";
+
+const r = (key: Ring["key"], value: number, detail = ""): Ring => ({ key, label: key, value, closed: value >= 0.999, detail });
+const day = (train: number, move: number, fuel: number) => [r("train", train), r("move", move, "4,000 of 8,000 steps"), r("fuel", fuel, "1 of 2.5 L")];
+
+describe("Dash's body follows the streak", () => {
+  it("starts soft, gets fit at 3 days and ripped at 10", () => {
+    expect(dashBody(0)).toBe("soft");
+    expect(dashBody(2)).toBe("soft");
+    expect(dashBody(3)).toBe("fit");
+    expect(dashBody(9)).toBe("fit");
+    expect(dashBody(10)).toBe("ripped");
+    expect(dashBody(NaN)).toBe("soft");
+  });
+  it("says how far the next body is", () => {
+    expect(dashNextBody(1)).toEqual({ body: "fit", days: 2 });
+    expect(dashNextBody(4)).toEqual({ body: "ripped", days: 6 });
+    expect(dashNextBody(12)).toBeNull();
+    expect(dashBodyLine(9)).toBe("9-day streak. Dash is getting strong. 1 more day and she's ripped.");
+    expect(dashBodyLine(0)).toContain("No streak yet");
+  });
+});
+
+describe("Dash only moves when the client does", () => {
+  it("stands still with nothing done, rests late", () => {
+    expect(dashMood(day(0, 0, 0), 9)).toBe("idle");
+    expect(dashMood(day(0, 0, 0), 22)).toBe("rest");
+  });
+  it("drinks, walks, runs, flexes and cheers", () => {
+    expect(dashMood(day(0, 0, 0.4), 9)).toBe("drink");
+    expect(dashMood(day(0, 0.2, 0.4), 9)).toBe("walk");
+    expect(dashMood(day(0, 0.6, 0), 9)).toBe("run");
+    expect(dashMood(day(1, 0.6, 0.2), 9)).toBe("flex");
+    expect(dashMood(day(1, 1, 1), 9)).toBe("cheer");
+  });
+  it("shows her body only when standing still", () => {
+    expect(dashClip("idle", "soft")).toBe("idle-soft");
+    expect(dashClip("run", "soft")).toBe("run");
+  });
+  it("writes the line from the ring details", () => {
+    expect(dashLine("run", day(0, 0.6, 0))).toBe("Dash is flying with you. Move: 4,000 of 8,000 steps.");
+    expect(dashShareLine("flex", "Lower A")).toBe("Dash and I smashed Lower A today.");
+  });
+});
+
+describe("the Dash collection", () => {
+  it("unlocks one look per Laurel rank", () => {
+    const looks = dashLooks(44);
+    expect(looks.map((l) => l.id)).toEqual(["rookie", "bronze", "silver", "gold", "marble", "olympian"]);
+    expect(looks.filter((l) => l.unlocked).map((l) => l.id)).toEqual(["rookie", "bronze", "silver"]);
+    expect(looks[3]!.status).toBe("6 more workouts");
+  });
+  it("wears the picked look only once it is earned", () => {
+    expect(dashWornLook(44, null)).toBe("silver");
+    expect(dashWornLook(44, "bronze")).toBe("bronze");
+    expect(dashWornLook(44, "olympian")).toBe("silver");
+  });
+});

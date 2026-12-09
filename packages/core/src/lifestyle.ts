@@ -113,6 +113,35 @@ export interface WaterEntry {
   ml: number;
   /** When it was logged, ISO. */
   at: string;
+  /** What was drunk. Missing means water (entries from before drinks had a type). */
+  drink?: DrinkKind;
+}
+
+/** The drinks a client can log. Every drink counts towards the day's fluid goal. */
+export type DrinkKind = "water" | "sparkling" | "tea" | "coffee" | "juice" | "soda" | "milk" | "sports";
+export interface Drink { id: DrinkKind; label: string; /** The liquid's colour where it fills Dash. */ colour: string }
+export const DRINKS: Drink[] = [
+  { id: "water", label: "Water", colour: "#4DA8E8" },
+  { id: "sparkling", label: "Sparkling", colour: "#8FD3F0" },
+  { id: "tea", label: "Tea", colour: "#C68642" },
+  { id: "coffee", label: "Coffee", colour: "#6F4A2F" },
+  { id: "juice", label: "Juice", colour: "#F6A623" },
+  { id: "soda", label: "Soda", colour: "#9A3324" },
+  { id: "milk", label: "Milk", colour: "#EFE9DD" },
+  { id: "sports", label: "Sports", colour: "#3FC7A4" },
+];
+export const drinkOf = (id: string | null | undefined): Drink => DRINKS.find((d) => d.id === id) ?? DRINKS[0]!;
+const isDrink = (v: unknown): v is DrinkKind => typeof v === "string" && DRINKS.some((d) => d.id === v);
+
+/** The day's drinks as coloured layers, oldest at the bottom; drinks of the same kind in a row share one layer. */
+export function drinkLayers(entries: WaterEntry[], day: string): { drink: DrinkKind; ml: number }[] {
+  const out: { drink: DrinkKind; ml: number }[] = [];
+  for (const e of entries.filter((x) => x.day === day).sort((a, b) => a.at.localeCompare(b.at))) {
+    const drink = e.drink ?? "water";
+    const last = out[out.length - 1];
+    if (last && last.drink === drink) last.ml += e.ml; else out.push({ drink, ml: e.ml });
+  }
+  return out;
 }
 
 /** Quick-add sizes, in ml. */
@@ -374,7 +403,7 @@ export interface FoodEntryRow { id: string; client_id: string; day: string; meal
 export interface SavedMealRow { id: string; client_id: string; name: string; meal: Meal; items: SavedItem[]; created_at: string }
 export const toSavedMealRow = (m: SavedMeal, clientId: string): SavedMealRow => ({ id: m.id, client_id: clientId, name: m.name.slice(0, 60), meal: m.meal, items: m.items.slice(0, 30), created_at: m.createdAt });
 export const fromSavedMealRow = (r: SavedMealRow): SavedMeal => ({ id: r.id, name: r.name, meal: r.meal, items: Array.isArray(r.items) ? r.items : [], createdAt: r.created_at });
-export interface WaterRow { id: string; client_id: string; day: string; ml: number; created_at: string }
+export interface WaterRow { id: string; client_id: string; day: string; ml: number; created_at: string; drink?: string | null }
 export interface IntakeRow { client_id: string; answers: IntakeAnswers; health_flags: number; submitted_at: string }
 
 export const toHabitRow = (h: Habit, clientId: string): HabitRow => ({ id: h.id, client_id: clientId, kind: h.kind, title: h.title.slice(0, 120), days: [...h.days].sort(), created_at: h.createdAt });
@@ -411,8 +440,8 @@ export const fromFoodRow = (r: FoodEntryRow): FoodEntry => ({
   ...(r.photo_path ? { photo: r.photo_path } : {}),
 });
 
-export const toWaterRow = (e: WaterEntry, clientId: string): WaterRow => ({ id: e.id, client_id: clientId, day: e.day, ml: Math.round(Math.min(5000, Math.max(1, e.ml))), created_at: e.at });
-export const fromWaterRow = (r: WaterRow): WaterEntry => ({ id: r.id, day: r.day.slice(0, 10), ml: num(r.ml), at: r.created_at });
+export const toWaterRow = (e: WaterEntry, clientId: string): WaterRow => ({ id: e.id, client_id: clientId, day: e.day, ml: Math.round(Math.min(5000, Math.max(1, e.ml))), created_at: e.at, ...(e.drink && e.drink !== "water" ? { drink: e.drink } : {}) });
+export const fromWaterRow = (r: WaterRow): WaterEntry => ({ id: r.id, day: r.day.slice(0, 10), ml: num(r.ml), at: r.created_at, ...(isDrink(r.drink) && r.drink !== "water" ? { drink: r.drink } : {}) });
 
 export const fromIntakeRow = (r: IntakeRow): IntakeForm => ({ answers: { ...blankIntake(), ...r.answers }, submittedAt: r.submitted_at });
 
@@ -449,15 +478,15 @@ export function sampleLifestyle(now = new Date()): Omit<LifestyleState, "status"
       meal(102 + i * 3, "dinner", "Dinner (quick add)", 980 - (i % 5) * 20, 50, 100, 34, addDays(today, -d)),
     ]),
   ];
-  const sip = (i: number, ml: number, h: number, m: number, day = today): WaterEntry => {
+  const sip = (i: number, ml: number, h: number, m: number, day = today, drink?: DrinkKind): WaterEntry => {
     const d = new Date(`${day}T00:00:00`);
     d.setHours(h, m);
-    return { id: `demo-water-${i}`, day, ml, at: d.toISOString() };
+    return { id: `demo-water-${i}`, day, ml, at: d.toISOString(), ...(drink ? { drink } : {}) };
   };
   // Yesterday finished the goal; today is part way, so the tracker has somewhere to go.
   const water: WaterEntry[] = [
     sip(1, 500, 8, 5, addDays(today, -1)), sip(2, 500, 11, 30, addDays(today, -1)), sip(3, 750, 14, 10, addDays(today, -1)), sip(4, 750, 18, 40, addDays(today, -1)),
-    sip(5, 250, 7, 40), sip(6, 500, 10, 15), sip(7, 250, 12, 30),
+    sip(5, 250, 7, 40), sip(8, 200, 8, 10, today, "coffee"), sip(6, 500, 10, 15), sip(7, 250, 12, 30, today, "juice"),
   ];
   return { habits, ticks, water, waterReady: true, mealPlan: sampleMealPlan(now), planReady: true, targets: { kcal: 1900, proteinG: 120, carbsG: 210, fatG: 60, note: "Aim for 30 g of protein at breakfast." }, food, intake: null, style: "macros", portionTargets: null, savedMeals: [], styleReady: true };
 }
