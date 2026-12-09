@@ -2,6 +2,7 @@ import { useApexState } from "@apex/core/react";
 import { Celebrate, DashPopHost, Shell, dashPop, useT, useToast, type TabDef } from "@apex/ui";
 import { dashWin } from "@apex/core";
 import { useFeatures } from "../data/features";
+import { useDashReminders } from "../app/DashParts";
 import { useEffect, useState } from "react";
 import { OfflineBanner, useAppInfo } from "../app/AppContext";
 import { useOpenFromNotification } from "../app/PushParts";
@@ -29,6 +30,7 @@ export function ClientApp({ notice }: { notice?: string | null }) {
   const [checkedIn, setCheckedIn] = useState(false);
   const [party, setParty] = useState(0); // confetti when a check-in is sent
   const dashOn = useFeatures()("dash");
+  useDashReminders(dashOn);
   const [checkingIn, setCheckingIn] = useState(false);
   const [intaking, setIntaking] = useState(false);
   // Opens More straight on a screen, e.g. Team from Today.

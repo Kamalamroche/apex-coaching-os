@@ -1,9 +1,10 @@
-import { DRINKS, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
+import { DRINKS, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
 import { CountUp, dashPop, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashPeek, DashStage, DashVessel, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useApexState } from "@apex/core/react";
 import { useFeatures } from "../data/features";
+import { useLifestyle } from "../data/LifestyleContext";
 import { useStore } from "../data/StoreContext";
 import { createPortal } from "react-dom";
 import { useAppInfo } from "./AppContext";
@@ -181,16 +182,16 @@ export function DashWaterFull(p: WaterProps & { onBack: () => void; onRemove: (e
   );
 }
 
-const PREVIEW = ["hide", "faint", "cobweb", "sad", "nudge", "welcome"] as const;
-/** Sample app only: ?dash=hide (or faint, cobweb, sad, nudge, welcome) shows that moment, so the coach can preview it. */
+const PREVIEW = ["hide", "faint", "away", "sad", "nudge", "welcome"] as const;
+/** Sample app only: ?dash=hide (or faint, away, sad, nudge, welcome) shows that moment, so the coach can preview it. */
 function demoPreview(): DashFrequency | null {
   if (typeof location === "undefined") return null;
   const k = new URLSearchParams(location.search).get("dash");
   if (!k || !(PREVIEW as readonly string[]).includes(k)) return null;
   const today = localDate(new Date());
   const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return localDate(d); };
-  if (k === "sad") return { kind: "sad", clip: "rain", missed: 2, line: "2 of 4 sessions this week. Dash is under a cloud, but next week is a clean slate." };
-  const days = { hide: [ago(2)], faint: [ago(3)], cobweb: [], nudge: [ago(1)], welcome: [ago(6), today] }[k as "hide"] ?? [];
+  if (k === "sad") return { kind: "sad", clip: "noodle", missed: 2, line: "2 of 4 sessions this week. Dash is sulking, but next week is a clean slate." };
+  const days = { hide: [ago(2)], faint: [ago(3)], away: [], nudge: [ago(1)], welcome: [ago(6), today] }[k as "hide"] ?? [];
   return dashFrequency({ today, trainedDays: days, plannedDays: [0, 1, 2, 3, 4, 5, 6], hour: 17, since: ago(10) });
 }
 
@@ -218,4 +219,46 @@ export function PagePeek({ page, trainedToday, plannedToday, unread, frequency, 
   if (!on("dash")) return null;
   const p = frequency && frequency.kind !== "nudge" ? frequency : dashPeek(page, { hour: new Date().getHours(), trainedToday, plannedToday, unread, coach: coachName });
   return <DashPeek page={page} clip={p.clip} intro={(p as { intro?: string }).intro} line={p.line} onOpen={onOpen} />;
+}
+
+const REMIND_KEY = "apex.dash.remind";
+/** Dash's reminders for water, supplements and bedtime: a pop-up once per moment, checked every few minutes while the app is open. */
+export function useDashReminders(on: boolean) {
+  const life = useLifestyle();
+  const { mode } = useAppInfo();
+  // Sample app preview: ?dash=water, pills or bed pops that reminder.
+  useEffect(() => {
+    if (!on || mode !== "demo" || typeof location === "undefined") return;
+    const k = new URLSearchParams(location.search).get("dash");
+    const demo = k === "water" ? dashReminder({ hour: 14, water: { ml: 600, goal: 2500 } })
+      : k === "pills" ? dashReminder({ hour: 9, supplements: [{ name: "Creatine", when: "breakfast", taken: false }, { name: "Vitamin D", when: "breakfast", taken: false }] })
+      : k === "bed" ? dashReminder({ hour: 22, minute: 0, bedtime: 270 }) : null;
+    if (!demo) return;
+    const t = window.setTimeout(() => dashPop(demo.clip, demo.line), 2500);
+    return () => window.clearTimeout(t);
+  }, [on, mode]);
+  useEffect(() => {
+    if (!on || life.status !== "ready" || mode === "demo") return;
+    const check = () => {
+      const d = new Date();
+      const day = localDate(d);
+      const waterHabit = life.habits.find((h) => h.kind === "water");
+      const sleepHabit = life.habits.find((h) => h.kind === "sleep");
+      const r = dashReminder({
+        hour: d.getHours(), minute: d.getMinutes(),
+        water: waterHabit ? { ml: waterOn(life.water, day), goal: waterGoalMl(waterHabit.title) } : null,
+        bedtime: sleepHabit ? bedtimeGoal(sleepHabit.title) : null,
+        supplements: (life.supplementsReady ? life.supplements : []).map((s) => ({ name: s.name, when: s.when, taken: isTaken(life.supplementTicks, s.id, day) })),
+      });
+      if (!r) return;
+      const key = `${REMIND_KEY}.${day}.${r.key}`;
+      try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
+      dashPop(r.clip, r.line);
+    };
+    const first = window.setTimeout(check, 4000);
+    const every = window.setInterval(check, 5 * 60 * 1000);
+    const vis = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { window.clearTimeout(first); window.clearInterval(every); document.removeEventListener("visibilitychange", vis); };
+  }, [on, life]); // eslint-disable-line react-hooks/exhaustive-deps
 }
