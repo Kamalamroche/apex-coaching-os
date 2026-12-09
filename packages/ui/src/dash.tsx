@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { DashBody, DashLook, DashLookId } from "@apex/core";
 import { drawApexMark } from "./brandMark";
 import { Icons } from "./icons";
@@ -51,15 +51,50 @@ export function DashStage({ clip, mood, line, bodyLine, onOpen }: { clip: string
   );
 }
 
-/** Water: Dash fills with colour as the client drinks. Grey where the water hasn't reached yet. */
-export function DashFill({ pct, label }: { pct: number; label: string }) {
-  const p = Math.max(0, Math.min(1, Number.isFinite(pct) ? pct : 0));
+/** How far up her the goal fills: to the neck, so her face always shows. */
+const NECK = 0.71;
+
+/** One drink's share of the fill: its colour and how much was drunk. */
+export interface DashLayer { colour: string; ml: number }
+
+/**
+ * Water: Dash is the glass. Each drink pours into her in its own colour, stacked in the order drunk,
+ * until she is full at the day's goal. Where nothing has reached yet she stays a pale outline.
+ */
+export function DashVessel({ layers, goal, body = "fit", size = "big", label }: { layers: DashLayer[]; goal: number; body?: DashBody; size?: "big" | "mini"; label: string }) {
+  const cap = (goal > 0 ? goal : 1) / NECK;
+  const src = `/dash/cut-${body}.webp`;
+  let at = 0;
+  const bands = layers.filter((l) => l.ml > 0).map((l) => {
+    const bottom = Math.min(1, at / cap);
+    at += l.ml;
+    return { colour: l.colour, bottom, h: Math.min(1, at / cap) - bottom };
+  }).filter((b) => b.h > 0);
+  const pct = Math.min(NECK, at / cap);
+  const top = bands[bands.length - 1];
+  const mask = { WebkitMaskImage: `url(${src})`, maskImage: `url(${src})` } as CSSProperties;
   return (
-    <div className="dash-fill" role="img" aria-label={label}>
-      <img className="dash-fill-base" src={posterSrc("drink")} alt="" />
-      <img className="dash-fill-top" src={posterSrc("drink")} alt="" style={{ clipPath: `inset(${(1 - p) * 100}% 0 0 0)` }} />
-      <i className="dash-fill-line" style={{ top: `${(1 - p) * 100}%`, opacity: p > 0 && p < 1 ? 1 : 0 }} />
-      <span className="dash-fill-pct num">{Math.round(p * 100)}%</span>
+    <div className={`dv dv-${size}${pct >= NECK ? " full" : ""}`} role="img" aria-label={label}>
+      <img className="dv-ghost" src={src} alt="" />
+      <div className="dv-liquid" style={mask}>
+        {bands.map((b, i) => <i key={i} style={{ bottom: `${b.bottom * 100}%`, height: `${b.h * 100}%`, background: b.colour }} />)}
+        {top && pct < NECK && <i className="dv-wave" style={{ bottom: `${pct * 100}%`, color: top.colour }} />}
+      </div>
+      <img className="dv-shade" src={src} alt="" style={{ clipPath: `inset(${(1 - pct) * 100}% 0 0 0)` }} />
+      <img className="dv-head" src={src} alt="" />
+    </div>
+  );
+}
+
+/** Pick what's being drunk: a pill per drink, with its colour. */
+export function DrinkPicker({ drinks, value, onChange }: { drinks: { id: string; label: string; colour: string }[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <div className="dv-drinks" role="radiogroup" aria-label="What are you drinking?">
+      {drinks.map((d) => (
+        <button key={d.id} role="radio" aria-checked={d.id === value} className={`dv-drink${d.id === value ? " on" : ""}`} onClick={() => onChange(d.id)}>
+          <i style={{ background: d.colour }} />{d.label}
+        </button>
+      ))}
     </div>
   );
 }

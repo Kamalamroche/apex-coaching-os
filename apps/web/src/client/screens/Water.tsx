@@ -1,10 +1,10 @@
-import { WATER_SIZES, formatMl, isDone, localDate, waterGoalMl, waterHabitOn, waterLogOn, waterOn, type WaterEntry } from "@apex/core";
+import { WATER_SIZES, formatMl, type DrinkKind, isDone, localDate, waterGoalMl, waterHabitOn, waterLogOn, waterOn, type WaterEntry } from "@apex/core";
 import { CountUp, Icons, LiquidTank, NumberSheet, enableTilt, useToast } from "@apex/ui";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { useFeatures } from "../../data/features";
-import { WaterDash } from "../../app/DashParts";
+import { DashWaterCard, DashWaterFull, DashWaterIcon } from "../../app/DashParts";
 
 const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `w-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -17,8 +17,8 @@ export function useWater() {
   const habit = waterHabitOn(s.habits, today);
   const goal = habit ? waterGoalMl(habit.title) : 0;
   const total = waterOn(s.water, today);
-  const add = (ml: number): boolean => {
-    const e: WaterEntry = { id: newId(), day: today, ml, at: new Date().toISOString() };
+  const add = (ml: number, drink: DrinkKind = "water"): boolean => {
+    const e: WaterEntry = { id: newId(), day: today, ml, at: new Date().toISOString(), ...(drink !== "water" ? { drink } : {}) };
     store.addWater(e);
     const reached = !!habit && total < goal && total + ml >= goal;
     if (reached && habit && !isDone(s.ticks, habit.id, today)) store.setHabitDone(habit.id, today, true);
@@ -34,6 +34,8 @@ export function useWater() {
 /** The small water tile used as the habit's icon: the level of today's water. */
 export function WaterIcon() {
   const w = useWater();
+  const on = useFeatures();
+  if (on("dash")) return <DashWaterIcon log={w.log} total={w.total} goal={w.goal} />;
   return <LiquidTank size="mini" pct={w.goal ? w.total / w.goal : 0} label={`${formatMl(w.total)} of ${formatMl(w.goal)} water`} />;
 }
 
@@ -58,13 +60,14 @@ export function WaterTracker() {
   const [custom, setCustom] = useState(false);
   const [full, setFull] = useState(false);
   const [toast, show] = useToast();
+  const [drinkKind, setDrinkKind] = useState<DrinkKind>("water");
   const on = useFeatures();
   if (!w.habit) return null;
   if (!w.ready) return <div className="card small">The water tracker needs a quick database update. Ask your coach to run the water SQL in Supabase. Your habits still work as normal.</div>;
   const pct = w.goal ? w.total / w.goal : 0;
   const drink = (ml: number) => {
     enableTilt();
-    if (w.add(ml)) show("Water goal reached");
+    if (w.add(ml, on("dash") ? drinkKind : "water")) show(on("dash") ? "Dash is full. Goal reached" : "Water goal reached");
   };
   const left = Math.max(0, w.goal - w.total);
   const head = (
@@ -74,10 +77,20 @@ export function WaterTracker() {
       {left ? null : <div className="lq-goal" role="status"><Icons.check width={13} height={13} strokeWidth={2.6} /> Goal reached · habit ticked</div>}
     </>
   );
-  const sheet = custom && <NumberSheet title="Add water" value={300} min={50} max={2000} step={50} unit="ml" onClose={() => setCustom(false)} onConfirm={(ml) => { setCustom(false); drink(ml); }} />;
+  const sheet = custom && <NumberSheet title={on("dash") && drinkKind !== "water" ? "Add a drink" : "Add water"} value={300} min={50} max={2000} step={50} unit="ml" onClose={() => setCustom(false)} onConfirm={(ml) => { setCustom(false); drink(ml); }} />;
+  if (on("dash")) {
+    const props = { log: w.log, total: w.total, goal: w.goal, drink: drinkKind, onPick: setDrinkKind, onDrink: drink, onCustom: () => setCustom(true) };
+    return (
+      <section aria-label="Drinks today">
+        <DashWaterCard {...props} onOpen={() => setFull(true)} />
+        {full && createPortal(<>{<DashWaterFull {...props} onBack={() => setFull(false)} onRemove={w.remove} clock={clock} />}{sheet}</>, document.body)}
+        {!full && sheet}
+        {toast}
+      </section>
+    );
+  }
   return (
     <section aria-label="Water today">
-      {on("dash") && <WaterDash pct={pct} total={w.total} goal={w.goal} />}
       <LiquidTank pct={pct} className="lq-scene lq-card" label={`Water: ${formatMl(w.total)} of ${formatMl(w.goal)}, ${Math.round(pct * 100)}%`} top={0.5} bottom={0.06} numberTop={168}>
         <div className="lq-head">
           <div>{head}</div>

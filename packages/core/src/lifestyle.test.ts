@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays, againstTarget, blankIntake, createDemoLifestyleStore, dayTotals, EVERY_DAY, fromFoodRow, fromHabitRow, fromTargetsRow, habitCompliance, habitDays,
   habitStreak, habitsOn, healthFlags, intakeProblem, kcalFromMacros, loggedAverage, toFoodRow, toggleTick, toHabitRow, toTargetsRow,
-  formatMl, fromWaterRow, toWaterRow, waterGoalMl, waterHabitOn, waterLogOn, waterOn,
+  drinkLayers, drinkOf, formatMl, fromWaterRow, toWaterRow, waterGoalMl, waterHabitOn, waterLogOn, waterOn,
   type FoodEntry, type Habit, type HabitTick, type WaterEntry,
 } from "./lifestyle";
 
@@ -267,5 +267,23 @@ describe("eveningProgress", () => {
     expect(eveningProgress(135, goal)).toBeCloseTo(0.5);
     expect(eveningProgress(300, goal)).toBe(1);
     expect(eveningProgress(16 * 60, goal)).toBe(0); // 10 am
+  });
+});
+
+describe("drinks on the water tracker", () => {
+  const e = (id: string, ml: number, at: string, drink?: "coffee" | "juice" | "water") => ({ id, day: "2026-12-09", ml, at: `2026-12-09T${at}:00.000Z`, ...(drink ? { drink } : {}) });
+  it("stacks the day's drinks oldest first and joins drinks of the same kind in a row", () => {
+    const log = [e("c", 200, "09:00", "coffee"), e("a", 250, "07:00"), e("b", 250, "08:00", "water"), e("d", 300, "12:00", "juice"), { ...e("x", 500, "10:00"), day: "2026-12-08" }];
+    expect(drinkLayers(log, "2026-12-09")).toEqual([{ drink: "water", ml: 500 }, { drink: "coffee", ml: 200 }, { drink: "juice", ml: 300 }]);
+  });
+  it("every drink counts towards the goal", () => {
+    expect(waterOn([e("a", 250, "07:00"), e("c", 200, "09:00", "coffee")], "2026-12-09")).toBe(450);
+  });
+  it("saves the drink only when it isn't water, and reads unknown drinks as water", () => {
+    expect(toWaterRow(e("c", 200, "09:00", "coffee"), "u").drink).toBe("coffee");
+    expect("drink" in toWaterRow(e("a", 200, "09:00"), "u")).toBe(false);
+    expect(fromWaterRow({ id: "1", client_id: "u", day: "2026-12-09", ml: 200, created_at: "x", drink: "beer" }).drink).toBeUndefined();
+    expect(fromWaterRow({ id: "1", client_id: "u", day: "2026-12-09", ml: 200, created_at: "x", drink: "juice" }).drink).toBe("juice");
+    expect(drinkOf("nope").id).toBe("water");
   });
 });
