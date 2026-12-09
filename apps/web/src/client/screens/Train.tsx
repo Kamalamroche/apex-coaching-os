@@ -1,4 +1,4 @@
-import { HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
+import { AREA_ART, HERO_IMAGES, filterLibrary, heroForExercise, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { BackLink, Bento, BentoCard, EditorialTitle, HeroBackdrop, HomeSect, Icons } from "@apex/ui";
 import { useTrainingWeek } from "./Today";
@@ -86,6 +86,15 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
       </Bento>
       <section>
         <div className="sect"><h2 className="h2">Exercise library</h2><span className="tiny num">{list.length}</span></div>
+        <div className="tr-areas" role="list" aria-label="Browse by body area">
+          {AREAS.filter((a): a is BodyArea => a !== "All").map((a, i) => (
+            <button key={a} role="listitem" className={`tr-area${area === a ? " on" : ""}`} style={{ ["--i" as string]: i }} aria-pressed={area === a}
+              onClick={() => refilter(() => setArea(area === a ? "All" : a))}>
+              <img src={AREA_ART[a].src} alt="" loading="lazy" decoding="async" />
+              <b>{a}</b>
+            </button>
+          ))}
+        </div>
         <input className="field" placeholder='Search: try "rdl", "glutes" or "band"' value={query} onChange={(e) => refilter(() => setQuery(e.target.value))} autoComplete="off" style={{ marginBottom: 10 }} />
         <div className="chips" style={{ marginBottom: 6 }}>
           {AREAS.map((c) => <button key={c} className={`chip ${area === c ? "on" : ""}`} onClick={() => refilter(() => setArea(c))}>{c}</button>)}
@@ -97,7 +106,7 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
           {list.length === 0 && <div className="li small">No movements match. Try another search or clear a filter.</div>}
           {list.slice(0, shown).map((e) => (
             <button key={e.id} className="li" onClick={() => setSelected(e)}>
-              <div className="ava" style={{ borderRadius: 8, background: "var(--bg2)", color: "var(--text3)" }}><Icons.figure width={26} height={26} /></div>
+              <img className="tr-thumb" src={HERO_IMAGES[heroForExercise(e)].src} alt="" loading="lazy" decoding="async" />
               <div className="grow"><div className="h3">{e.name}</div><div className="small">{e.muscles.length ? e.muscles.join(", ") : e.type} · {e.equipment}</div></div>
             </button>
           ))}
