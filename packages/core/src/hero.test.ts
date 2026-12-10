@@ -20,6 +20,7 @@ describe("hero images", () => {
     expect(heroForExercise(ex("Kettlebell Swing", "Hinge", "Full body"))).toBe("kettlebell");
     expect(heroForExercise(ex("Plank", "Core", "Core"))).toBe("core");
     expect(heroForExercise(ex("Couch stretch", "Mobility", "Legs"))).toBe("mobility");
+    expect(heroForExercise(ex("BOSU single-leg balance", "Core", "Legs"))).toBe("balance");
     expect(heroForExercise(ex("Farmer's Carry", "Carry", "Full body"))).toBe("dumbbell");
   });
   it("uses the session type when the name says it", () => {
@@ -28,6 +29,7 @@ describe("hero images", () => {
     expect(heroForWorkout({ name: "Mobility flow", items: [] })).toBe("mobility");
     expect(heroForWorkout({ name: "Circuit A · 40 on / 20 off", items: [] })).toBe("kettlebell");
     expect(heroForWorkout({ name: "HIIT finisher", items: [] })).toBe("rope");
+    expect(heroForWorkout({ name: "Balance & stability", items: [] })).toBe("balance");
     expect(heroForWorkout({ items: [] })).toBe("dumbbell");
   });
   it("picks a photo for each cardio sport and every image has a file", () => {

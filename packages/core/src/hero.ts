@@ -7,7 +7,7 @@ import type { BodyArea, Exercise, Workout } from "./types";
 export type HeroImage =
   | "squat" | "lower" | "hip-thrust" | "hinge" | "bench" | "upper" | "pull" | "dumbbell"
   | "calisthenics" | "rings" | "sled" | "wall-ball" | "ski" | "kettlebell" | "core" | "mobility"
-  | "rope" | "run" | "swim" | "ride" | "recovery" | "coach" | "meal";
+  | "rope" | "balance" | "run" | "swim" | "ride" | "recovery" | "coach" | "meal";
 
 /** Colour of the poster word: "light" (white) or "act" (orange). */
 export type HeroInk = "light" | "act";
@@ -18,7 +18,7 @@ export interface HeroArt { src: string; cut?: string; alt: string; focus: string
  * smooth rep), shipped with the app in /hero/loops. Covers fall back to the still for any image not listed here. */
 export const HERO_LOOPS: Partial<Record<HeroImage | "team", true>> = {
   bench: true, calisthenics: true, coach: true, core: true, dumbbell: true, hinge: true, "hip-thrust": true, kettlebell: true,
-  lower: true, meal: true, mobility: true, pull: true, recovery: true, rope: true, ride: true, rings: true, run: true, ski: true,
+  balance: true, lower: true, meal: true, mobility: true, pull: true, recovery: true, rope: true, ride: true, rings: true, run: true, ski: true,
   sled: true, squat: true, swim: true, team: true, upper: true, "wall-ball": true,
 };
 
@@ -28,27 +28,28 @@ const img = (file: string, alt: string, focus: string, word: string, ink: HeroIn
 export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   squat: img("squat", "HELIX athlete seen from above in a deep barbell back squat on a sunlit sea-green court with a long shadow", "center 45%", "Squat", "light"),
   lower: img("lower", "HELIX athlete in a rust tee doing a walking lunge up sunlit white stone steps under a deep blue sky", "center 0%", "Legs", "light"),
-  "hip-thrust": img("hip-thrust", "HELIX athlete in lilac at the top of a barbell hip thrust on a rooftop under open sky", "center 55%", "Glutes", "light"),
-  hinge: img("hinge", "HELIX athlete in sky blue setting up a barbell deadlift on a rooftop under open sky", "center 55%", "Hinge", "light"),
-  bench: img("bench", "HELIX athlete in a coral tee pressing dumbbells on a bench on a rooftop", "center 55%", "Press", "light"),
-  upper: img("upper", "HELIX athlete in sage green pressing dumbbells overhead under open sky", "center 30%", "Upper", "light"),
-  pull: img("pull", "HELIX athlete in sky blue doing a one-arm dumbbell row on a rooftop", "center 55%", "Back", "light"),
-  dumbbell: img("dumbbell", "HELIX athlete in a terracotta tee holding heavy dumbbells on a rooftop", "center 45%", "Strong", "light"),
+  "hip-thrust": img("hip-thrust", "HELIX athlete in a lilac top doing a deficit sumo squat on APEX plates on green turf against a black wall", "center 50%", "Glutes", "light"),
+  hinge: img("hinge", "HELIX athlete in a small APEX cap doing a single-leg dumbbell hinge from a bench in a boxing gym", "center 50%", "Hinge", "light"),
+  bench: img("bench", "HELIX athlete bench pressing a barbell in a dark moody gym", "center 50%", "Press", "light"),
+  upper: img("upper", "Two HELIX athletes in a reverse lunge pressing dumbbells overhead in a bright high-rise studio", "center 40%", "Upper", "light"),
+  pull: img("pull", "HELIX athlete seen from behind doing a pull-up on a slim chrome bar in a walnut-panelled hallway", "center 40%", "Back", "light"),
+  dumbbell: img("dumbbell", "HELIX athlete in a black cap doing a heavy farmer carry with hex dumbbells outside a garage gym", "center 40%", "Strong", "light"),
   calisthenics: img("calisthenics", "HELIX athlete doing a strict pull-up on a bar inside a terracotta arch against a deep blue sky", "center 45%", "Pull", "light"),
-  rings: img("rings", "HELIX athlete in cobalt blue holding an L-sit on rings under open sky", "center 50%", "Rings", "light"),
+  rings: img("rings", "HELIX athlete in a sage set holding a dead hang from an outdoor steel rig", "center 0%", "Rings", "light"),
   sled: img("sled", "HELIX athlete in sky blue driving a push sled across a rooftop", "center 60%", "Race", "light"),
-  "wall-ball": img("wall-ball", "HELIX athlete in lilac throwing a medicine ball under open sky", "center 35%", "Power", "light"),
-  ski: img("ski", "HELIX athlete in sage green on a rowing machine on a rooftop", "center 60%", "Engine", "light"),
+  "wall-ball": img("wall-ball", "HELIX athlete throwing a medicine ball high against a worn blue wall painted with APEX", "center 40%", "Power", "light"),
+  ski: img("ski", "HELIX athlete in a red singlet rowing under arena spotlights in front of a crowd", "center 50%", "Engine", "light"),
   kettlebell: img("kettlebell", "HELIX athlete in silhouette swinging a kettlebell on a salt flat at dusk", "center 0%", "Swing", "light"),
   core: img("core", "HELIX athlete holding a forearm plank on a boardwalk over a misty lake at dawn", "center 50%", "Core", "light"),
   mobility: img("mobility", "HELIX athlete in a black cap and grey long sleeve in a deep side lunge stretch by a concrete wall", "center 50%", "Flow", "light"),
   rope: img("rope", "HELIX athlete in shield sunglasses and a burnt-orange vest skipping with a speed rope by a sunlit concrete wall", "center 25%", "Skip", "light"),
+  balance: img("balance", "HELIX athlete in a white knotted tee balancing on one leg on a balance dome in a dance studio", "center 0%", "Poise", "light"),
   run: img("run", "HELIX athlete in silhouette running on a curved treadmill against a blue studio backdrop", "center 80%", "Run", "light"),
   swim: img("swim", "HELIX swimmer gliding on her back just above the floor of a deep blue pool", "center 50%", "Swim", "light", false),
   ride: img("ride", "HELIX cyclist in a deep red jersey seen from above on sunlit asphalt with a long shadow", "center 50%", "Ride", "light"),
-  recovery: img("recovery", "HELIX athlete foam rolling on a rooftop in soft morning light", "center 65%", "Rest", "light"),
-  coach: img("coach", "Coach talking a HELIX athlete through her plan on a rooftop under open sky", "center 45%", "Coach", "light"),
-  meal: img("meal", "A chicken, quinoa and avocado bowl on a sunlit stone table", "center 65%", "Fuel", "light", false),
+  recovery: img("recovery", "HELIX athlete seen from above foam rolling his calf on green turf", "center 50%", "Rest", "light"),
+  coach: img("coach", "Coach in an APEX cap guiding a client through a dumbbell movement in a dark gym", "center 40%", "Coach", "light"),
+  meal: img("meal", "HELIX athlete sprinkling seeds over six colourful protein bowls in a bright kitchen", "center 45%", "Fuel", "light"),
 };
 
 type HeroExercise = Pick<Exercise, "pattern" | "category" | "name"> & Partial<Pick<Exercise, "equipment" | "type">>;
@@ -63,6 +64,7 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
   if (/^run$|running/.test(name)) return "run";
   if (/jump rope|skipping|skip rope|double under/.test(name)) return "rope";
   if (/kettlebell swing|kb swing/.test(name)) return "kettlebell";
+  if (/balance|bosu|single-leg stand|stability/.test(name)) return "balance";
   if (/\bring|l-sit|muscle-up/.test(name)) return "rings";
   if (/pull-up|chin-up|pullup|\bdip/.test(name)) return "calisthenics";
   if (/split squat|lunge|step-up/.test(name)) return "lower";
@@ -82,6 +84,7 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
 const BY_NAME: [RegExp, HeroImage][] = [
   [/hyrox|race|station|hybrid/, "sled"],
   [/calisthenic|bodyweight|gymnastic|street workout/, "calisthenics"],
+  [/balance|stability|prehab/, "balance"],
   [/mobility|yoga|stretch|flexib|recovery/, "mobility"],
   [/hiit|cardio|skipping|jump rope/, "rope"],
   [/circuit|conditioning|metcon|interval|engine/, "kettlebell"],
