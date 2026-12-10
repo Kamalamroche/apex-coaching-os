@@ -22,6 +22,12 @@ describe("hero images", () => {
     expect(heroForExercise(ex("Couch stretch", "Mobility", "Legs"))).toBe("mobility");
     expect(heroForExercise(ex("BOSU single-leg balance", "Core", "Legs"))).toBe("balance");
     expect(heroForExercise(ex("Farmer's Carry", "Carry", "Full body"))).toBe("dumbbell");
+    expect(heroForExercise(ex("Downward dog", "Mobility", "Full body", { type: "Yoga" }))).toBe("yoga");
+    expect(heroForExercise(ex("Banded hamstring stretch", "Core", "Legs", { type: "Stretching" }))).toBe("stretch");
+    expect(heroForExercise(ex("Box Jump", "Squat", "Legs", { type: "Plyometric" }))).toBe("jump");
+    expect(heroForExercise(ex("Power clean", "Hinge", "Full body"))).toBe("lift");
+    expect(heroForExercise(ex("Sandbag lunge", "Squat", "Legs"))).toBe("sandbag");
+    expect(heroForExercise(ex("Handstand kick-up", "Push", "Shoulders"))).toBe("skills");
   });
   it("uses the session type when the name says it", () => {
     expect(heroForWorkout({ name: "Race circuit A", items: [] })).toBe("sled");
@@ -30,12 +36,19 @@ describe("hero images", () => {
     expect(heroForWorkout({ name: "Circuit A · 40 on / 20 off", items: [] })).toBe("kettlebell");
     expect(heroForWorkout({ name: "HIIT finisher", items: [] })).toBe("rope");
     expect(heroForWorkout({ name: "Balance & stability", items: [] })).toBe("balance");
+    expect(heroForWorkout({ name: "Sunrise yoga", items: [] })).toBe("yoga");
+    expect(heroForWorkout({ name: "Reformer Pilates", items: [] })).toBe("pilates");
+    expect(heroForWorkout({ name: "WOD · AMRAP 20", items: [] })).toBe("wod");
+    expect(heroForWorkout({ name: "Olympic lifting", items: [] })).toBe("lift");
+    expect(heroForWorkout({ name: "Plyo power", items: [] })).toBe("jump");
+    expect(heroForWorkout({ name: "Handstand skills", items: [] })).toBe("skills");
     expect(heroForWorkout({ items: [] })).toBe("dumbbell");
   });
   it("picks a photo for each cardio sport and every image has a file", () => {
     expect(heroForSport("swim")).toBe("swim");
     expect(heroForSport("ride")).toBe("ride");
     expect(heroForSport("row")).toBe("ski");
+    expect(heroForSport("hike")).toBe("hike");
     expect(heroForSport(undefined)).toBe("run");
     for (const h of Object.values(HERO_IMAGES)) {
       expect(h.src).toMatch(/^\/hero\/[a-z-]+\.webp$/);
