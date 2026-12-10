@@ -7,7 +7,7 @@ import type { BodyArea, Exercise, Workout } from "./types";
 export type HeroImage =
   | "squat" | "lower" | "hip-thrust" | "hinge" | "bench" | "upper" | "pull" | "dumbbell"
   | "calisthenics" | "rings" | "sled" | "wall-ball" | "ski" | "kettlebell" | "core" | "mobility"
-  | "run" | "swim" | "ride" | "recovery" | "coach" | "meal";
+  | "rope" | "run" | "swim" | "ride" | "recovery" | "coach" | "meal";
 
 /** Colour of the poster word: "light" (white) or "act" (orange). */
 export type HeroInk = "light" | "act";
@@ -18,7 +18,7 @@ export interface HeroArt { src: string; cut?: string; alt: string; focus: string
  * smooth rep), shipped with the app in /hero/loops. Covers fall back to the still for any image not listed here. */
 export const HERO_LOOPS: Partial<Record<HeroImage | "team", true>> = {
   bench: true, calisthenics: true, coach: true, core: true, dumbbell: true, hinge: true, "hip-thrust": true, kettlebell: true,
-  lower: true, meal: true, mobility: true, pull: true, recovery: true, ride: true, rings: true, run: true, ski: true,
+  lower: true, meal: true, mobility: true, pull: true, recovery: true, rope: true, ride: true, rings: true, run: true, ski: true,
   sled: true, squat: true, swim: true, team: true, upper: true, "wall-ball": true,
 };
 
@@ -41,9 +41,10 @@ export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   ski: img("ski", "HELIX athlete in sage green on a rowing machine on a rooftop", "center 60%", "Engine", "light"),
   kettlebell: img("kettlebell", "HELIX athlete in coral at the top of a kettlebell swing on a rooftop", "center 45%", "Swing", "light"),
   core: img("core", "HELIX athlete in cobalt blue holding a forearm plank on a rooftop", "center 60%", "Core", "light"),
-  mobility: img("mobility", "HELIX athlete in butter yellow in a low lunge with a rotation stretch under open sky", "center 50%", "Flow", "light"),
-  run: img("run", "HELIX athlete in a coral vest sprinting across a rooftop under open sky", "center 45%", "Run", "light"),
-  swim: img("swim", "HELIX swimmer taking a breath mid-stroke in a sunlit rooftop pool", "center 50%", "Swim", "light", false),
+  mobility: img("mobility", "HELIX athlete in a black cap and grey long sleeve in a deep side lunge stretch by a concrete wall", "center 50%", "Flow", "light"),
+  rope: img("rope", "HELIX athlete in shield sunglasses and a burnt-orange vest skipping with a speed rope by a sunlit concrete wall", "center 35%", "Skip", "light"),
+  run: img("run", "HELIX athlete in silhouette running on a curved treadmill against a blue studio backdrop", "center 45%", "Run", "light"),
+  swim: img("swim", "HELIX swimmer gliding on her back just above the floor of a deep blue pool", "center 50%", "Swim", "light", false),
   ride: img("ride", "HELIX athlete in an orange jersey riding a road bike along the coast", "center 60%", "Ride", "light"),
   recovery: img("recovery", "HELIX athlete foam rolling on a rooftop in soft morning light", "center 65%", "Rest", "light"),
   coach: img("coach", "Coach talking a HELIX athlete through her plan on a rooftop under open sky", "center 45%", "Coach", "light"),
@@ -60,6 +61,7 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
   if (/wall ball|thruster/.test(name)) return "wall-ball";
   if (/ski erg|rowing machine|air bike/.test(name)) return "ski";
   if (/^run$|running/.test(name)) return "run";
+  if (/jump rope|skipping|skip rope|double under/.test(name)) return "rope";
   if (/kettlebell swing|kb swing/.test(name)) return "kettlebell";
   if (/\bring|l-sit|muscle-up/.test(name)) return "rings";
   if (/pull-up|chin-up|pullup|\bdip/.test(name)) return "calisthenics";
@@ -81,7 +83,8 @@ const BY_NAME: [RegExp, HeroImage][] = [
   [/hyrox|race|station|hybrid/, "sled"],
   [/calisthenic|bodyweight|gymnastic|street workout/, "calisthenics"],
   [/mobility|yoga|stretch|flexib|recovery/, "mobility"],
-  [/circuit|conditioning|metcon|hiit|interval|engine|cardio/, "kettlebell"],
+  [/hiit|cardio|skipping|jump rope/, "rope"],
+  [/circuit|conditioning|metcon|interval|engine/, "kettlebell"],
   [/\bcore\b|\babs\b/, "core"],
   [/\brun\b|running|tempo|5 ?k|10 ?k/, "run"],
 ];
