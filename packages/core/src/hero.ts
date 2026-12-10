@@ -26,7 +26,7 @@ const img = (file: string, alt: string, focus: string, word: string, ink: HeroIn
   ({ src: `/hero/${file}.webp`, cut: cut ? `/hero/${file}-cut.webp` : undefined, alt, focus, word, ink, video: HERO_LOOPS[file as HeroImage] ? `/hero/loops/${file}.mp4` : undefined });
 
 export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
-  squat: img("squat", "HELIX athlete in a terracotta kit in a barbell back squat on a rooftop under open sky", "center 50%", "Squat", "light"),
+  squat: img("squat", "HELIX athlete seen from above in a deep barbell back squat on a sunlit sea-green court with a long shadow", "center 45%", "Squat", "light"),
   lower: img("lower", "HELIX athlete in sage green doing a dumbbell split squat off a box on a rooftop", "center 60%", "Legs", "light"),
   "hip-thrust": img("hip-thrust", "HELIX athlete in lilac at the top of a barbell hip thrust on a rooftop under open sky", "center 55%", "Glutes", "light"),
   hinge: img("hinge", "HELIX athlete in sky blue setting up a barbell deadlift on a rooftop under open sky", "center 55%", "Hinge", "light"),
