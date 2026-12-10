@@ -7,7 +7,8 @@ import type { BodyArea, Exercise, Workout } from "./types";
 export type HeroImage =
   | "squat" | "lower" | "hip-thrust" | "hinge" | "bench" | "upper" | "pull" | "dumbbell"
   | "calisthenics" | "rings" | "sled" | "wall-ball" | "ski" | "kettlebell" | "core" | "mobility"
-  | "rope" | "balance" | "run" | "swim" | "ride" | "recovery" | "coach" | "meal";
+  | "rope" | "balance" | "run" | "swim" | "ride" | "recovery" | "coach" | "meal"
+  | "yoga" | "stretch" | "pilates" | "wod" | "lift" | "jump" | "rope-pull" | "sandbag" | "skills" | "hike";
 
 /** Colour of the poster word: "light" (white) or "act" (orange). */
 export type HeroInk = "light" | "act";
@@ -20,6 +21,7 @@ export const HERO_LOOPS: Partial<Record<HeroImage | "team", true>> = {
   bench: true, calisthenics: true, coach: true, core: true, dumbbell: true, hinge: true, "hip-thrust": true, kettlebell: true,
   balance: true, lower: true, meal: true, mobility: true, pull: true, recovery: true, rope: true, ride: true, rings: true, run: true, ski: true,
   sled: true, squat: true, swim: true, team: true, upper: true, "wall-ball": true,
+  yoga: true, stretch: true, pilates: true, wod: true, lift: true, jump: true, "rope-pull": true, sandbag: true, skills: true, hike: true,
 };
 
 const img = (file: string, alt: string, focus: string, word: string, ink: HeroInk, cut = true): HeroArt =>
@@ -49,6 +51,16 @@ export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   ride: img("ride", "HELIX cyclist in a deep red jersey seen from above on sunlit asphalt with a long shadow", "center 50%", "Ride", "light"),
   recovery: img("recovery", "HELIX athlete seen from above foam rolling his calf on green turf", "center 50%", "Rest", "light"),
   coach: img("coach", "Coach in an APEX cap guiding a client through a dumbbell movement in a dark gym", "center 40%", "Coach", "light"),
+  yoga: img("yoga", "HELIX athlete seen from behind meditating cross-legged above a misty mountain valley at sunrise", "center 65%", "Yoga", "light"),
+  stretch: img("stretch", "HELIX athlete in her fifties lying on a mat easing a hamstring stretch with a terracotta band", "center 45%", "Reach", "light"),
+  pilates: img("pilates", "HELIX athlete on a Pilates reformer with her legs in the straps in a warm, moody studio", "center 100%", "Reform", "light"),
+  wod: img("wod", "HELIX athlete driving her shoulder into a huge red padded block on arena turf", "center 45%", "WOD", "light"),
+  lift: img("lift", "HELIX weightlifter in a green singlet holding a heavy clean in the front rack on a blue stage", "center 0%", "Lift", "light"),
+  jump: img("jump", "HELIX athlete landing a box jump on a wooden box in a dark gym", "center 45%", "Jump", "light"),
+  "rope-pull": img("rope-pull", "HELIX athlete in a black tee hauling a thick rope hand over hand in a race hall", "center 45%", "Haul", "light"),
+  sandbag: img("sandbag", "HELIX athlete in a walking lunge with a sandbag across his shoulders on a black race track", "center 45%", "Grit", "light"),
+  skills: img("skills", "HELIX athlete kicking up into a handstand beside a weathered concrete wall", "center 85%", "Skills", "light"),
+  hike: img("hike", "HELIX hiker in a mustard jacket stepping across a mountain stream under a bright blue sky", "center 45%", "Hike", "light"),
   meal: img("meal", "HELIX athlete sprinkling seeds over six colourful protein bowls in a bright kitchen", "center 45%", "Fuel", "light"),
 };
 
@@ -58,12 +70,19 @@ type HeroExercise = Pick<Exercise, "pattern" | "category" | "name"> & Partial<Pi
 export function heroForExercise(ex: HeroExercise): HeroImage {
   const name = ex.name.toLowerCase();
   if (/hip thrust|glute bridge/.test(name)) return "hip-thrust";
+  if (/handstand|kick-up/.test(name)) return "skills";
+  if (/rope pull|rope haul/.test(name)) return "rope-pull";
+  if (/sandbag/.test(name)) return "sandbag";
+  if (/tyre flip|tire flip/.test(name)) return "wod";
+  if (/pilates|reformer/.test(name)) return "pilates";
+  if (/\bclean\b|snatch|\bjerk\b/.test(name)) return "lift";
   if (/sled/.test(name)) return "sled";
   if (/wall ball|thruster/.test(name)) return "wall-ball";
   if (/ski erg|rowing machine|air bike/.test(name)) return "ski";
   if (/^run$|running/.test(name)) return "run";
   if (/jump rope|skipping|skip rope|double under/.test(name)) return "rope";
   if (/kettlebell swing|kb swing/.test(name)) return "kettlebell";
+  if (ex.type === "Plyometric" || /box jump|broad jump|depth jump|tuck jump/.test(name)) return "jump";
   if (/balance|bosu|single-leg stand|stability/.test(name)) return "balance";
   if (/\bring|l-sit|muscle-up/.test(name)) return "rings";
   if (/pull-up|chin-up|pullup|\bdip/.test(name)) return "calisthenics";
@@ -73,7 +92,9 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
   if (ex.pattern === "Push" || ex.category === "Chest") return "bench";
   if (ex.pattern === "Hinge" || /deadlift|good morning/.test(name)) return "hinge";
   if (ex.pattern === "Pull" || /row|pulldown/.test(name)) return "pull";
-  if (ex.pattern === "Mobility" || ex.type === "Mobility" || ex.type === "Stretching" || ex.type === "Yoga") return "mobility";
+  if (ex.type === "Yoga") return "yoga";
+  if (ex.type === "Stretching") return "stretch";
+  if (ex.pattern === "Mobility" || ex.type === "Mobility") return "mobility";
   if (ex.pattern === "Core" || ex.category === "Core") return "core";
   if (ex.category === "Shoulders" || ex.category === "Arms") return "upper";
   if (ex.category === "Legs") return "lower";
@@ -82,11 +103,21 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
 
 /** Session types a coach names a day after. Checked before the first lift, because "Race circuit" says more than its first run. */
 const BY_NAME: [RegExp, HeroImage][] = [
+  [/sandbag/, "sandbag"],
+  [/rope pull|rope haul/, "rope-pull"],
   [/hyrox|race|station|hybrid/, "sled"],
   [/calisthenic|bodyweight|gymnastic|street workout/, "calisthenics"],
+  [/handstand|\bskills?\b/, "skills"],
   [/balance|stability|prehab/, "balance"],
-  [/mobility|yoga|stretch|flexib|recovery/, "mobility"],
+  [/yoga/, "yoga"],
+  [/pilates|reformer/, "pilates"],
+  [/stretch|flexib/, "stretch"],
+  [/mobility|recovery/, "mobility"],
   [/hiit|cardio|skipping|jump rope/, "rope"],
+  [/plyo|jump|explosive/, "jump"],
+  [/olympic|weightlifting|\bclean\b|snatch/, "lift"],
+  [/\bwod\b|amrap|emom|crossfit|metcon/, "wod"],
+  [/hike|hiking|\bwalk/, "hike"],
   [/circuit|conditioning|metcon|interval|engine/, "kettlebell"],
   [/\bcore\b|\babs\b/, "core"],
   [/\brun\b|running|tempo|5 ?k|10 ?k/, "run"],
@@ -114,6 +145,7 @@ export function heroForSport(sport: Sport | undefined): HeroImage {
     case "swim": return "swim";
     case "ride": return "ride";
     case "row": return "ski";
+    case "walk": case "hike": return "hike";
     default: return "run";
   }
 }
