@@ -16,7 +16,7 @@ export const PROGRAMME_GOALS = ["Strength", "Muscle", "Fat loss", "Hybrid", "Run
 export type ProgrammeGoal = (typeof PROGRAMME_GOALS)[number];
 
 /** Cover photos a coach can pick: the HELIX studio set, nothing else. */
-export const PROGRAMME_COVERS: HeroImage[] = ["squat", "hinge", "bench", "dumbbell", "upper", "pull", "lower", "hip-thrust", "calisthenics", "rings", "kettlebell", "sled", "wall-ball", "rope", "ski", "run", "ride", "core", "mobility"];
+export const PROGRAMME_COVERS: HeroImage[] = ["squat", "hinge", "bench", "dumbbell", "upper", "pull", "lower", "hip-thrust", "calisthenics", "rings", "kettlebell", "sled", "wall-ball", "rope", "balance", "ski", "run", "ride", "core", "mobility"];
 
 export const DEFAULT_COVER: Record<ProgrammeGoal, HeroImage> = { Strength: "squat", Muscle: "dumbbell", "Fat loss": "kettlebell", Hybrid: "sled", Running: "run", Mobility: "mobility" };
 
