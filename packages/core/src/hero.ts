@@ -26,7 +26,7 @@ const img = (file: string, alt: string, focus: string, word: string, ink: HeroIn
   ({ src: `/hero/${file}.webp`, cut: cut ? `/hero/${file}-cut.webp` : undefined, alt, focus, word, ink, video: HERO_LOOPS[file as HeroImage] ? `/hero/loops/${file}.mp4` : undefined });
 
 export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
-  squat: img("squat", "HELIX athlete in a terracotta kit in a barbell back squat on a rooftop under open sky", "center 50%", "Squat", "light"),
+  squat: img("squat", "HELIX athlete seen from above in a deep barbell back squat on a sunlit sea-green court with a long shadow", "center 45%", "Squat", "light"),
   lower: img("lower", "HELIX athlete in sage green doing a dumbbell split squat off a box on a rooftop", "center 60%", "Legs", "light"),
   "hip-thrust": img("hip-thrust", "HELIX athlete in lilac at the top of a barbell hip thrust on a rooftop under open sky", "center 55%", "Glutes", "light"),
   hinge: img("hinge", "HELIX athlete in sky blue setting up a barbell deadlift on a rooftop under open sky", "center 55%", "Hinge", "light"),
@@ -40,7 +40,7 @@ export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   "wall-ball": img("wall-ball", "HELIX athlete in lilac throwing a medicine ball under open sky", "center 35%", "Power", "light"),
   ski: img("ski", "HELIX athlete in sage green on a rowing machine on a rooftop", "center 60%", "Engine", "light"),
   kettlebell: img("kettlebell", "HELIX athlete in silhouette swinging a kettlebell on a salt flat at dusk", "center 0%", "Swing", "light"),
-  core: img("core", "HELIX athlete in cobalt blue holding a forearm plank on a rooftop", "center 60%", "Core", "light"),
+  core: img("core", "HELIX athlete holding a forearm plank on a boardwalk over a misty lake at dawn", "center 50%", "Core", "light"),
   mobility: img("mobility", "HELIX athlete in a black cap and grey long sleeve in a deep side lunge stretch by a concrete wall", "center 50%", "Flow", "light"),
   rope: img("rope", "HELIX athlete in shield sunglasses and a burnt-orange vest skipping with a speed rope by a sunlit concrete wall", "center 25%", "Skip", "light"),
   run: img("run", "HELIX athlete in silhouette running on a curved treadmill against a blue studio backdrop", "center 80%", "Run", "light"),
