@@ -45,7 +45,7 @@ export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   rope: img("rope", "HELIX athlete in shield sunglasses and a burnt-orange vest skipping with a speed rope by a sunlit concrete wall", "center 25%", "Skip", "light"),
   run: img("run", "HELIX athlete in silhouette running on a curved treadmill against a blue studio backdrop", "center 80%", "Run", "light"),
   swim: img("swim", "HELIX swimmer gliding on her back just above the floor of a deep blue pool", "center 50%", "Swim", "light", false),
-  ride: img("ride", "HELIX athlete in an orange jersey riding a road bike along the coast", "center 60%", "Ride", "light"),
+  ride: img("ride", "HELIX cyclist in a deep red jersey seen from above on sunlit asphalt with a long shadow", "center 50%", "Ride", "light"),
   recovery: img("recovery", "HELIX athlete foam rolling on a rooftop in soft morning light", "center 65%", "Rest", "light"),
   coach: img("coach", "Coach talking a HELIX athlete through her plan on a rooftop under open sky", "center 45%", "Coach", "light"),
   meal: img("meal", "A chicken, quinoa and avocado bowl on a sunlit stone table", "center 65%", "Fuel", "light", false),
