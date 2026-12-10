@@ -39,7 +39,7 @@ export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   sled: img("sled", "HELIX athlete in sky blue driving a push sled across a rooftop", "center 60%", "Race", "light"),
   "wall-ball": img("wall-ball", "HELIX athlete in lilac throwing a medicine ball under open sky", "center 35%", "Power", "light"),
   ski: img("ski", "HELIX athlete in sage green on a rowing machine on a rooftop", "center 60%", "Engine", "light"),
-  kettlebell: img("kettlebell", "HELIX athlete in silhouette swinging a kettlebell on a salt flat at dusk", "center 40%", "Swing", "light"),
+  kettlebell: img("kettlebell", "HELIX athlete in silhouette swinging a kettlebell on a salt flat at dusk", "center 0%", "Swing", "light"),
   core: img("core", "HELIX athlete in cobalt blue holding a forearm plank on a rooftop", "center 60%", "Core", "light"),
   mobility: img("mobility", "HELIX athlete in a black cap and grey long sleeve in a deep side lunge stretch by a concrete wall", "center 50%", "Flow", "light"),
   rope: img("rope", "HELIX athlete in shield sunglasses and a burnt-orange vest skipping with a speed rope by a sunlit concrete wall", "center 25%", "Skip", "light"),
