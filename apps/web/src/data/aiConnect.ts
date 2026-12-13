@@ -1,4 +1,4 @@
-import { aiKeyHint, aiKeyLabelProblem, connectorUrl, hashAiKey, makeAiKey, type AiKey } from "@apex/core";
+import { SAMPLE_AI_DRAFT_BODY, aiKeyHint, aiKeyLabelProblem, connectorUrl, hashAiKey, makeAiKey, type AiDraft, type AiKey } from "@apex/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseUrl } from "./supabase";
 
@@ -7,6 +7,10 @@ export interface AiConnectApi {
   keys(): Promise<AiKey[]>;
   make(label: string): Promise<{ key: string; url: string }>;
   revoke(id: string): Promise<void>;
+  /** Programme drafts written by the assistant, newest first, not yet used. */
+  drafts(): Promise<AiDraft[]>;
+  markUsed(id: string): Promise<void>;
+  removeDraft(id: string): Promise<void>;
 }
 
 export const AI_CONNECT_NEEDS_UPDATE = "needs-update";
@@ -14,6 +18,8 @@ const isMissing = (e: { code?: string } | null) => e?.code === "42P01" || e?.cod
 const err = (e: { code?: string; message: string }) => (isMissing(e) ? new Error(AI_CONNECT_NEEDS_UPDATE) : new Error(e.message));
 
 type Row = { id: string; label: string; hint: string; created_at: string; last_used_at: string | null; revoked_at: string | null };
+type DraftRow = { id: string; name: string; body: string; note: string | null; source: string; client_id: string | null; created_at: string; used_at: string | null };
+const fromDraft = (r: DraftRow): AiDraft => ({ id: r.id, name: r.name, body: r.body, note: r.note, source: r.source, clientId: r.client_id, createdAt: r.created_at, usedAt: r.used_at });
 const fromRow = (r: Row): AiKey => ({ id: r.id, label: r.label, hint: r.hint, createdAt: r.created_at, lastUsedAt: r.last_used_at, revokedAt: r.revoked_at });
 
 export function liveAiConnect(db: SupabaseClient, coachId: string): AiConnectApi {
@@ -35,10 +41,34 @@ export function liveAiConnect(db: SupabaseClient, coachId: string): AiConnectApi
       const { error } = await db.from("coach_api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("coach_id", coachId);
       if (error) throw err(error);
     },
+    async drafts() {
+      const { data, error } = await db.from("coach_ai_drafts").select("id, name, body, note, source, client_id, created_at, used_at").eq("coach_id", coachId).is("used_at", null).order("created_at", { ascending: false }).limit(20).returns<DraftRow[]>();
+      if (error) throw err(error);
+      return (data ?? []).map(fromDraft);
+    },
+    async markUsed(id) {
+      const { error } = await db.from("coach_ai_drafts").update({ used_at: new Date().toISOString() }).eq("id", id).eq("coach_id", coachId);
+      if (error) throw err(error);
+    },
+    async removeDraft(id) {
+      const { error } = await db.from("coach_ai_drafts").delete().eq("id", id).eq("coach_id", coachId);
+      if (error) throw err(error);
+    },
   };
 }
 
 const KEY = "apex-ai-keys-v1";
+const DRAFTS = "apex-ai-drafts-v1";
+
+const SAMPLE_DRAFT: AiDraft = {
+  id: "sample-ai-draft", name: "Hybrid block 1", body: SAMPLE_AI_DRAFT_BODY, source: "Claude", clientId: null,
+  note: "Two strength days, one engine day and an easy run with mobility. Loads are starting points from her last block.",
+  createdAt: new Date(Date.now() - 20 * 60000).toISOString(), usedAt: null,
+};
+const readDrafts = (): AiDraft[] => {
+  try { const raw = localStorage.getItem(DRAFTS); return raw ? (JSON.parse(raw) as AiDraft[]) : [SAMPLE_DRAFT]; } catch { return [SAMPLE_DRAFT]; }
+};
+const writeDrafts = (v: AiDraft[]) => { try { localStorage.setItem(DRAFTS, JSON.stringify(v)); } catch { /* this visit only */ } };
 
 /** Demo: keys are kept on this device and the address points at an example project. */
 export function demoAiConnect(): AiConnectApi {
@@ -56,5 +86,8 @@ export function demoAiConnect(): AiConnectApi {
       return { key, url: connectorUrl("https://your-project.supabase.co", key) };
     },
     async revoke(id) { write(read().map((k) => (k.id === id ? { ...k, revokedAt: new Date().toISOString() } : k))); },
+    async drafts() { return readDrafts().filter((d) => !d.usedAt); },
+    async markUsed(id) { writeDrafts(readDrafts().map((d) => (d.id === id ? { ...d, usedAt: new Date().toISOString() } : d))); },
+    async removeDraft(id) { writeDrafts(readDrafts().filter((d) => d.id !== id)); },
   };
 }

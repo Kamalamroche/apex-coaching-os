@@ -4,7 +4,8 @@
 // The coach makes a personal key in APEX (Business › ChatGPT and Claude) and pastes the address
 //   https://<project>.supabase.co/functions/v1/mcp/<key>
 // into their assistant. The key may also come as "Authorization: Bearer <key>".
-// Everything here is READ ONLY and limited to that coach's own clients (coach_clients).
+// Reading is limited to that coach's own clients (coach_clients). The only thing it can write is a
+// programme DRAFT (coach_ai_drafts): nothing reaches a client until the coach checks it in Builder and accepts.
 // Deploy with "Verify JWT" switched off: assistants don't carry a Supabase sign-in.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
@@ -22,9 +23,14 @@ export type Get = <T = Record<string, unknown>>(table: string, query: string) =>
 
 export interface Db {
   get: Get;
-  /** The coach behind a key hash, or null when unknown or switched off. Marks the key as used. */
-  coachForKey(hash: string): Promise<string | null>;
+  /** Adds one row and returns it. */
+  insert<T = Record<string, unknown>>(table: string, row: Record<string, unknown>): Promise<T>;
+  /** The coach behind a key hash (and the key's name), or null when unknown or switched off. Marks the key as used. */
+  coachForKey(hash: string): Promise<{ coachId: string; label: string } | null>;
 }
+
+/** Who is calling: the coach, and the name they gave the key ("Claude", "ChatGPT"). */
+export interface Caller { coachId: string; label: string }
 
 const inList = (ids: (string | number)[]) => `in.(${ids.map((i) => encodeURIComponent(String(i))).join(",")})`;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -189,6 +195,83 @@ export async function clientCheckIns(db: Db, coachId: string, args: Record<strin
   };
 }
 
+/* ---------- Programmes ---------- */
+
+export const PROGRAMME_FORMAT = [
+  "Write the programme as plain text, one exercise per line, the way APEX reads it:",
+  "Programme name on the first line, then \"Week 1\", then day headings such as \"Day 1 – Lower strength\" or \"Monday – Run\".",
+  "Exercise lines: \"A) Back squat 4 x 6-8 @ 80kg RPE 8, rest 2 min\", supersets \"B1) …\" and \"B2) …\", holds \"Plank 3 x 40s\".",
+  "Cardio by distance or time: \"Treadmill run 1 x 5km\", \"Rowing 4 x 500m, rest 90s\", \"Bike 1 x 20 min\". Mobility: \"Pigeon stretch 2 x 60s each side\".",
+  "Mixed programmes are welcome: strength, conditioning, cardio and mobility days in the same week. Weights in kg.",
+  "Write \"Week 2\" etc. only when weeks differ; otherwise the coach repeats or progresses week 1 in APEX.",
+].join(" ");
+
+interface ExRow { id: number; name: string; aliases: string[] | null; pattern: string; body_area: string; equipment: string; owner_coach_id: string | null }
+
+export async function searchExercises(db: Db, coachId: string, args: Record<string, unknown>) {
+  const q = String(args.query ?? "").trim().toLowerCase();
+  const limit = Math.min(50, Math.max(1, Math.round(Number(args.limit) || 15)));
+  const rows = await db.get<ExRow>("exercises", `or=(owner_coach_id.is.null,owner_coach_id.eq.${coachId})&select=id,name,aliases,pattern,body_area,equipment,owner_coach_id&limit=5000`);
+  const words = q.split(/\s+/).filter(Boolean);
+  const hay = (e: ExRow) => [e.name, ...(e.aliases ?? []), e.pattern, e.body_area, e.equipment].join(" ").toLowerCase();
+  const hits = rows.filter((e) => words.every((w) => hay(e).includes(w)))
+    .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
+  return {
+    query: q, total: hits.length,
+    exercises: hits.slice(0, limit).map((e) => ({ name: e.name, pattern: e.pattern, body_area: e.body_area, equipment: e.equipment, ...(e.owner_coach_id ? { coach_own: true } : {}) })),
+  };
+}
+
+const fmtLine = (it: { group_label: string; sets: number; reps: string; load_kg: number | null; target_rpe: number | null; rest_seconds: number; notes: string | null }, name: string) =>
+  `${it.group_label}) ${name} ${it.sets} x ${it.reps}${it.load_kg ? ` @ ${Number(it.load_kg)}kg` : ""}${it.target_rpe ? ` RPE ${Number(it.target_rpe)}` : ""}, rest ${it.rest_seconds}s${it.notes ? ` (${it.notes})` : ""}`;
+const DAY_WORDS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+export async function clientProgramme(db: Db, coachId: string, args: Record<string, unknown>) {
+  const c = pickClient(await clientsOf(db, coachId, true), args.client);
+  if (typeof c === "string") return { error: c };
+  const progs = await db.get<{ id: string; name: string; weeks: number; current_version: number }>("programs", `client_id=eq.${c.id}&coach_id=eq.${coachId}&select=id,name,weeks,current_version&order=created_at.desc&limit=1`);
+  const prog = progs[0];
+  if (!prog) return { client: c.name, programme: null, note: "No programme yet." };
+  const versions = await db.get<{ id: string }>("program_versions", `program_id=eq.${prog.id}&version=eq.${prog.current_version}&select=id`);
+  const workouts = versions[0] ? await db.get<{ id: string; name: string; week: number; day_index: number }>("workouts", `program_version_id=eq.${versions[0].id}&select=id,name,week,day_index&order=week.asc,day_index.asc`) : [];
+  const items = workouts.length ? await db.get<{ workout_id: string; position: number; group_label: string; exercise_id: number; sets: number; reps: string; load_kg: number | null; target_rpe: number | null; rest_seconds: number; notes: string | null }>(
+    "workout_items", `workout_id=${inList(workouts.map((w) => w.id))}&select=workout_id,position,group_label,exercise_id,sets,reps,load_kg,target_rpe,rest_seconds,notes&order=position.asc&limit=5000`) : [];
+  const exIds = [...new Set(items.map((i) => i.exercise_id))];
+  const exs = exIds.length ? await db.get<{ id: number; name: string }>("exercises", `id=${inList(exIds)}&select=id,name`) : [];
+  const exName = new Map(exs.map((e) => [e.id, e.name]));
+  const lines: string[] = [prog.name];
+  let week = 0;
+  for (const w of workouts) {
+    if (w.week !== week) { week = w.week; lines.push(`Week ${week}`); }
+    lines.push(`${DAY_WORDS[w.day_index] ?? `Day ${w.day_index + 1}`} – ${w.name}`);
+    for (const it of items.filter((i) => i.workout_id === w.id)) lines.push(fmtLine(it, exName.get(it.exercise_id) ?? `Exercise ${it.exercise_id}`));
+  }
+  return { client: c.name, programme: prog.name, weeks: prog.weeks, sessions: workouts.length, as_text: lines.join("\n") };
+}
+
+export async function createProgrammeDraft(db: Db, who: Caller, args: Record<string, unknown>) {
+  const name = String(args.name ?? "").trim().slice(0, 120);
+  const body = String(args.programme ?? "").trim();
+  const note = args.note ? String(args.note).trim().slice(0, 2000) : null;
+  if (!name) return { error: "Give the programme a name." };
+  if (!body) return { error: "programme is empty. " + PROGRAMME_FORMAT };
+  if (body.length > 30000) return { error: "That programme is too long (over 30,000 characters). Split it into blocks." };
+  const exerciseLines = body.split("\n").filter((l) => /\d\s*(?:x|×|sets?)\s*\d/i.test(l)).length;
+  if (!exerciseLines) return { error: "No exercise lines found. " + PROGRAMME_FORMAT };
+  let clientId: string | null = null;
+  let clientName: string | null = null;
+  if (args.client) {
+    const c = pickClient(await clientsOf(db, who.coachId, true), args.client);
+    if (typeof c === "string") return { error: c };
+    clientId = c.id; clientName = c.name;
+  }
+  await db.insert("coach_ai_drafts", { coach_id: who.coachId, client_id: clientId, name, body, note, source: who.label.slice(0, 60) || "AI assistant" });
+  return {
+    saved: true, name, for_client: clientName, exercise_lines: exerciseLines,
+    next: `Saved as a draft in APEX › Builder › Drafts from ${who.label || "your AI assistant"}. The coach checks every line and accepts it before anything reaches ${clientName ?? "a client"}.`,
+  };
+}
+
 const clientArg = { client: { type: "string", description: "The client's name (first name is enough when it's unique) or id." } };
 const daysArg = (def: number, max: number) => ({ days: { type: "integer", minimum: 1, maximum: max, description: `How many days back. Default ${def}.` } });
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -199,15 +282,31 @@ export const TOOLS = [
   { name: "client_workouts", title: "Completed workouts", description: "One client's finished workouts: date, workout name, minutes, session RPE, volume and every set (kg, reps, seconds, RPE).", inputSchema: { type: "object", properties: { ...clientArg, ...daysArg(14, 90) }, required: ["client"] }, annotations: readOnly },
   { name: "client_nutrition", title: "Nutrition logs", description: "One client's logged food per day (calories, protein, carbs, fat) against their targets.", inputSchema: { type: "object", properties: { ...clientArg, ...daysArg(7, 60), include_foods: { type: "boolean", description: "Also list each food logged." } }, required: ["client"] }, annotations: readOnly },
   { name: "client_check_ins", title: "Check-ins", description: "One client's check-ins: weight, energy, mood, sleep and their note.", inputSchema: { type: "object", properties: { ...clientArg, ...daysArg(28, 180) }, required: ["client"] }, annotations: readOnly },
+  { name: "client_programme", title: "Current programme", description: "One client's current programme from APEX, every day and exercise, also as text in the APEX programme format.", inputSchema: { type: "object", properties: clientArg, required: ["client"] }, annotations: readOnly },
+  { name: "search_exercises", title: "Search the exercise library", description: "Finds exercises in the APEX library (and the coach's own) by name, muscle area, pattern or equipment, so programme drafts use names APEX recognises.", inputSchema: { type: "object", properties: { query: { type: "string", description: "e.g. \"squat\", \"kettlebell\", \"row machine\", \"hip mobility\"." }, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: ["query"] }, annotations: readOnly },
+  {
+    name: "create_programme_draft", title: "Save a programme draft for the coach",
+    description: "Saves a programme (strength, cardio, mobility or mixed) as a DRAFT in the coach's APEX Builder. It does not reach any client: the coach opens it, checks every exercise match and accepts it. " + PROGRAMME_FORMAT,
+    inputSchema: { type: "object", properties: {
+      name: { type: "string", description: "Programme name, e.g. \"Hybrid block 1\"." },
+      programme: { type: "string", description: "The whole programme as text in the APEX format described above." },
+      client: { type: "string", description: "Optional: which client it is for (name)." },
+      note: { type: "string", description: "Optional: a short note for the coach on the thinking behind it." },
+    }, required: ["name", "programme"] },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
 ] as const;
 
-type ToolFn = (db: Db, coachId: string, args: Record<string, unknown>, now: number) => Promise<unknown>;
+type ToolFn = (db: Db, who: Caller, args: Record<string, unknown>, now: number) => Promise<unknown>;
 const RUN: Record<string, ToolFn> = {
-  list_clients: (db, id, _a, now) => listClients(db, id, now),
-  clients_not_trained: clientsNotTrained,
-  client_workouts: clientWorkouts,
-  client_nutrition: clientNutrition,
-  client_check_ins: clientCheckIns,
+  list_clients: (db, w, _a, now) => listClients(db, w.coachId, now),
+  clients_not_trained: (db, w, a, now) => clientsNotTrained(db, w.coachId, a, now),
+  client_workouts: (db, w, a, now) => clientWorkouts(db, w.coachId, a, now),
+  client_nutrition: (db, w, a, now) => clientNutrition(db, w.coachId, a, now),
+  client_check_ins: (db, w, a, now) => clientCheckIns(db, w.coachId, a, now),
+  client_programme: (db, w, a) => clientProgramme(db, w.coachId, a),
+  search_exercises: (db, w, a) => searchExercises(db, w.coachId, a),
+  create_programme_draft: (db, w, a) => createProgrammeDraft(db, w, a),
 };
 
 /* ---------- JSON-RPC ---------- */
@@ -216,7 +315,7 @@ interface RpcMsg { jsonrpc?: string; id?: string | number | null; method?: strin
 const ok = (id: RpcMsg["id"], result: unknown) => ({ jsonrpc: "2.0", id: id ?? null, result });
 const fail = (id: RpcMsg["id"], code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
-export async function answer(msg: RpcMsg, db: Db, coachId: string, now = Date.now()): Promise<unknown | null> {
+export async function answer(msg: RpcMsg, db: Db, who: Caller, now = Date.now()): Promise<unknown | null> {
   if (!msg || typeof msg.method !== "string") return fail(msg?.id, -32600, "Invalid request");
   if (msg.id === undefined || msg.id === null) return null; // a notification: nothing to send back
   switch (msg.method) {
@@ -226,7 +325,7 @@ export async function answer(msg: RpcMsg, db: Db, coachId: string, now = Date.no
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER,
-        instructions: "Read-only access to one personal trainer's APEX clients: their finished workouts, food logs and check-ins. Start with list_clients. Weights are in kg. The trainer designs the training; suggest, don't prescribe.",
+        instructions: "One personal trainer's APEX clients: read their finished workouts, food logs, check-ins and current programme, and write programme DRAFTS for the trainer. Start with list_clients. Weights are in kg. The trainer designs and approves the training: a draft never reaches a client until the trainer checks and accepts it in APEX. Use search_exercises so exercise names match the APEX library.",
       });
     }
     case "ping": return ok(msg.id, {});
@@ -238,7 +337,7 @@ export async function answer(msg: RpcMsg, db: Db, coachId: string, now = Date.no
       const fn = RUN[name];
       if (!fn) return fail(msg.id, -32602, `Unknown tool: ${name}`);
       try {
-        const data = await fn(db, coachId, (msg.params?.arguments ?? {}) as Record<string, unknown>, now);
+        const data = await fn(db, who, (msg.params?.arguments ?? {}) as Record<string, unknown>, now);
         const isError = !!(data && typeof data === "object" && "error" in data);
         return ok(msg.id, { content: [{ type: "text", text: JSON.stringify(data, null, 1) }], structuredContent: data, isError });
       } catch (e) {
@@ -261,15 +360,15 @@ export async function handle(req: Request, db: Db, now = Date.now()): Promise<Re
   // Stateless server: no event stream to open and no session to end.
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...cors, Allow: "POST" } });
   const key = keyFrom(req);
-  const coachId = key ? await db.coachForKey(await hashKey(key)) : null;
-  if (!coachId) return json(fail(null, -32001, "This APEX connector address isn't valid or was switched off. Make a new one in APEX › Business › ChatGPT and Claude."), 401);
+  const who = key ? await db.coachForKey(await hashKey(key)) : null;
+  if (!who) return json(fail(null, -32001, "This APEX connector address isn't valid or was switched off. Make a new one in APEX › Business › ChatGPT and Claude."), 401);
   let body: unknown;
   try { body = await req.json(); } catch { return json(fail(null, -32700, "Parse error"), 400); }
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map((m) => answer(m as RpcMsg, db, coachId, now)))).filter((r) => r !== null);
+    const out = (await Promise.all(body.map((m) => answer(m as RpcMsg, db, who, now)))).filter((r) => r !== null);
     return out.length ? json(out) : new Response(null, { status: 202, headers: cors });
   }
-  const res = await answer(body as RpcMsg, db, coachId, now);
+  const res = await answer(body as RpcMsg, db, who, now);
   return res === null ? new Response(null, { status: 202, headers: cors }) : json(res);
 }
 
@@ -288,13 +387,18 @@ function serviceDb(): Db {
   };
   return {
     get,
+    async insert<T>(table: string, row: Record<string, unknown>) {
+      const res = await fetch(`${base}/${table}`, { method: "POST", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify(row) });
+      if (!res.ok) throw new Error(`${table}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+      return ((await res.json()) as T[])[0]!;
+    },
     async coachForKey(hash) {
-      const rows = await get<{ id: string; coach_id: string }>("coach_api_keys", `key_hash=eq.${hash}&revoked_at=is.null&select=id,coach_id`);
+      const rows = await get<{ id: string; coach_id: string; label: string }>("coach_api_keys", `key_hash=eq.${hash}&revoked_at=is.null&select=id,coach_id,label`);
       const row = rows[0];
       if (!row) return null;
       // Best effort: the coach sees "Used 2 minutes ago" in APEX.
       await fetch(`${base}/coach_api_keys?id=eq.${row.id}`, { method: "PATCH", headers, body: JSON.stringify({ last_used_at: new Date().toISOString() }) }).catch(() => {});
-      return row.coach_id;
+      return { coachId: row.coach_id, label: row.label };
     },
   };
 }

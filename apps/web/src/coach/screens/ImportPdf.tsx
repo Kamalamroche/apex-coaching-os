@@ -13,6 +13,10 @@ interface Props {
   onProgram?: (program: Program, message: string) => void;
   /** No programme open yet (a new client): only the whole-programme import makes sense. */
   wholeOnly?: boolean;
+  /** Text to read straight away, e.g. a programme draft from ChatGPT or Claude. */
+  initialText?: string;
+  /** Where the text came from, shown above it ("Claude draft"). */
+  sourceLabel?: string;
 }
 
 type Row = ParsedItem & { on: boolean; pick: number | null };
@@ -38,14 +42,14 @@ const toRows = (day: ParsedDay | undefined): Row[] =>
   (day?.items ?? []).map((it) => ({ ...it, on: it.match !== null, pick: it.match?.exercise.id ?? null }));
 
 /** A dropped PDF read into a draft. Each line shows what was read and the library match; nothing is added until the coach accepts. */
-export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnly }: Props) {
+export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnly, initialText, sourceLabel }: Props) {
   const [plan, setPlan] = useState<ParsedProgram | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [dayIx, setDayIx] = useState(0);
   const [all, setAll] = useState<Row[][]>([]);
   const [scope, setScope] = useState<"all" | "day">("all");
   const [progName, setProgName] = useState("");
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText ?? "");
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [micError, setMicError] = useState<string | null>(null);
@@ -80,7 +84,8 @@ export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnl
     setListening(true);
     r.start();
   };
-  const source = file?.name ?? "pasted text";
+  const source = sourceLabel ?? file?.name ?? "pasted text";
+  useEffect(() => { if (initialText) show(parseProgramText(initialText)); }, [initialText]); // eslint-disable-line react-hooks/exhaustive-deps
   const [reading, setReading] = useState<string | null>(null);
   const show = (p: ParsedProgram) => { setPlan(p); setDayIx(0); setAll(p.days.map(toRows)); setProgName(p.name ?? ""); };
 

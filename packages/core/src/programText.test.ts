@@ -19,6 +19,17 @@ Back squat 5x5 @100kg`;
 describe("parseProgramText", () => {
   const p = parseProgramText(PDF);
 
+  it("reads a mixed programme: strength, cardio by distance or time, and mobility", () => {
+    const p = parseProgramText("Hybrid block\nDay 1 – Lower\nA) Back squat 4 x 6 @ 80kg, rest 2 min\nDay 3 – Conditioning\nA) Treadmill run 1 x 5km\nB) Rowing 4 x 500m, rest 90s\nC) Assault bike 1 x 20 min\nDay 5 – Mobility\nA) World's greatest stretch 2 x 5 each side");
+    expect(p.days.map((d) => d.dayIndex)).toEqual([0, 2, 4]);
+    const items = p.days.flatMap((d) => d.items);
+    expect(items.map((i) => i.reps)).toEqual(["6", "5km", "500m", "20min", "5"]);
+    expect(items[0]!.restSeconds).toBe(120);
+    expect(items[2]!.restSeconds).toBe(90);
+    expect(items.every((i) => i.match !== null)).toBe(true);
+    expect(p.skipped).toEqual([]);
+  });
+
   it("finds the program name, weeks and days", () => {
     expect(p.name).toBe("Strength Block - Phase 1");
     expect(p.days.map((d) => [d.title, d.week, d.dayIndex])).toEqual([["Day 1 - Lower", 1, 0], ["Thursday", 1, 3], ["Day 1", 2, 0]]);

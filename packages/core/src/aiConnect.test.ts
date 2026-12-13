@@ -29,3 +29,14 @@ describe("AI connector keys", () => {
     expect(aiKeyStatus({ ...k, revokedAt: "2026-12-12T09:00:00Z" }, now)).toBe("Switched off 12 Dec");
   });
 });
+
+describe("AI programme drafts", () => {
+  it("summarises a mixed draft", async () => {
+    const { aiDraftSummary, SAMPLE_AI_DRAFT_BODY, parseProgramText } = await import("./index");
+    expect(aiDraftSummary(SAMPLE_AI_DRAFT_BODY)).toBe("4 days a week · 11 exercises");
+    const p = parseProgramText(SAMPLE_AI_DRAFT_BODY);
+    expect(p.days).toHaveLength(4);
+    expect(p.skipped).toEqual([]);
+    expect(p.days.flatMap((d) => d.items).every((i) => i.match)).toBe(true);
+  });
+});

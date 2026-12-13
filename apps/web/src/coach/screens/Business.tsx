@@ -90,7 +90,7 @@ export function Business({ live, say = () => {}, openGym, start }: { live?: Coac
     ...(marketing ? [{ key: "marketing", icon: "up" as const, title: "Marketing", note: "This week's plan, posts, offers, QR poster", open: () => setView("marketing") }] : []),
     ...(growApi ? [{ key: "grow", icon: "globe" as const, title: "Your page and leads", note: "Train with me page, enquiries, referrals, reviews", open: () => setView("grow") }] : []),
     { key: "sessions", icon: "check", title: "Sessions and packs", note: "Packs paid in cash or by bank, the register, sessions left", open: () => setView("sessions") },
-    { key: "assistant", icon: "spark", title: "ChatGPT and Claude", note: "Ask your AI assistant about your clients. Read only", open: () => setView("assistant") },
+    { key: "assistant", icon: "spark", title: "ChatGPT and Claude", note: "Ask about your clients, get programme drafts to check", open: () => setView("assistant") },
     { key: "programmes", icon: "train", title: "Programmes", note: "Sell ready-made plans, free or paid", open: () => setShop(true) },
     ...(extras ? [
       { key: "classes", icon: "calendar" as const, title: "Group classes", note: "Place limits and a waitlist", open: () => setView("classes") },

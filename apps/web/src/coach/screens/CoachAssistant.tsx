@@ -1,4 +1,4 @@
-import { AI_EXAMPLE_QUESTIONS, AI_SETUP, AI_TOOLS, aiKeyStatus, maskConnectorUrl, type AiKey } from "@apex/core";
+import { AI_EXAMPLE_QUESTIONS, AI_SETUP, AI_TOOLS, AI_WRITE_TOOLS, aiKeyStatus, maskConnectorUrl, type AiKey } from "@apex/core";
 import { BackLink, Icons, Label, Sheet } from "@apex/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
@@ -51,7 +51,7 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
     <>
       <BackLink onClick={onBack}>Business</BackLink>
       <div><div className="eyebrow">Business</div><h1 className="h1">ChatGPT and Claude</h1></div>
-      <p className="small" style={{ margin: 0 }}>Ask your own AI assistant about your clients, in plain words. It can <b>read</b> your clients' finished workouts, food logs and check-ins. It can't change anything, and it only sees your clients. You stay in charge of the training.</p>
+      <p className="small" style={{ margin: 0 }}>Ask your own AI assistant about your clients, in plain words. It can <b>read</b> your clients' workouts, food logs, check-ins and programmes, and <b>write programme drafts</b> for you: strength, cardio, mobility or mixed. A draft waits in Builder until you check and accept it, so you stay in charge of the training. It only ever sees your clients.</p>
 
       <section className="card stack" style={{ gap: 10 }}>
         <div className="sect" style={{ margin: 0 }}><h2 className="h3">Ask things like</h2><Label kind="ai">AI suggestion</Label></div>
@@ -65,9 +65,20 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
       <div className="card flat list">
         {AI_TOOLS.map((t, i) => (
           <div key={t.name} className="li">
-            <span className={`mi c${(i % 4) + 1}`}>{[<Icons.clients key="a" />, <Icons.clock key="b" />, <Icons.train key="c" />, <Icons.food key="d" />, <Icons.note key="e" />][i]}</span>
+            <span className={`mi c${(i % 4) + 1}`}>{[<Icons.clients key="a" />, <Icons.clock key="b" />, <Icons.train key="c" />, <Icons.food key="d" />, <Icons.note key="e" />, <Icons.build key="f" />][i]}</span>
             <div className="grow"><div className="h3">{t.title}</div><div className="tiny">{t.note}</div></div>
             <Icons.eye width={16} height={16} style={{ color: "var(--text3)" }} aria-label="Read only" />
+          </div>
+        ))}
+      </div>
+
+      <div className="sect" style={{ marginBottom: 0 }}><h2 className="h3">What it can write</h2><Label kind="dec">Coach decision</Label></div>
+      <div className="card flat list">
+        {AI_WRITE_TOOLS.map((t) => (
+          <div key={t.name} className="li">
+            <span className="mi c3"><Icons.edit /></span>
+            <div className="grow"><div className="h3">{t.title}</div><div className="tiny">{t.note}</div></div>
+            <Icons.lock width={16} height={16} style={{ color: "var(--text3)" }} aria-label="Waits for you" />
           </div>
         ))}
       </div>
