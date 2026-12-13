@@ -1,4 +1,4 @@
-import { HAPPINESS_BAND_LABEL, HERO_IMAGES, happinessBand, type Funnel, type HappinessScore, type PlanKind, type ProofLine } from "@apex/core";
+import { HAPPINESS_BAND_LABEL, happinessBand, type Funnel, type HappinessScore, type PlanKind, type ProofLine } from "@apex/core";
 import type { ReactNode } from "react";
 import { Icons, type IconName } from "./icons";
 import { CountUp } from "./motion";
@@ -8,7 +8,8 @@ import "./marketing.css";
 /* Marketing: the coach's weekly growth plan, happiness score, funnel and page boosts.
    Same poster language as Business and Train with me. Token colours only. */
 
-const ART = { ...HERO_IMAGES.kettlebell, word: "Grow" };
+/* Board campaign style (13 Dec 2026): a trainer sharing a joke with three clients (from Kamal's group model), mixed colour kit. */
+const ART = { src: "/hero/grow.webp", focus: "center 45%", word: "Grow", ink: "light" as const };
 
 export function MarketingHero({ title, caption, pills, children }: { title: string; caption: string; pills: string[]; children?: ReactNode }) {
   return (
