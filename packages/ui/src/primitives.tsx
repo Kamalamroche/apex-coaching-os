@@ -71,9 +71,10 @@ export function EditorialTitle({ text, caption, as: Tag = "h2", className = "" }
 }
 
 /** A campaign photo with a big poster word set behind the athlete (photo, then word, then the athlete cut-out on top). */
-export function HeroBackdrop({ art, word, focus }: { art: { src: string; cut?: string; video?: string; focus: string; word: string; ink: "light" | "act" }; word?: string | null; focus?: string }) {
+export function HeroBackdrop({ art, word, focus }: { art: { src: string; cut?: string; video?: string; focus: string; word: string; ink: "light" | "act"; narrow?: { src: string; focus: string } }; word?: string | null; focus?: string }) {
   const text = word === null ? "" : (word ?? art.word).toUpperCase();
   const pos = { objectPosition: focus ?? art.focus };
+  if (art.narrow) return <FramedHero art={art} narrow={art.narrow} pos={pos} />;
   // The moving version only plays where no still cut-out of the athlete sits on top (it would no longer line up).
   const loop = art.video && !(text && art.cut) ? art.video : undefined;
   return (
@@ -84,6 +85,29 @@ export function HeroBackdrop({ art, word, focus }: { art: { src: string; cut?: s
       {text && art.cut && <img className="hero-cut" src={art.cut} alt="" style={pos} />}
     </>
   );
+}
+
+/**
+ * A wide banner that also has a taller framing of the same picture (a group would be cut at the sides otherwise).
+ * The banner box's own shape picks the framing, not the screen width: the same banner is wide on the Brief but
+ * nearly square in a desktop side column or on a phone.
+ */
+function FramedHero({ art, narrow, pos }: { art: { src: string }; narrow: { src: string; focus: string }; pos: CSSProperties }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [wide, setWide] = useState(() => typeof window === "undefined" || window.innerWidth >= 760);
+  useEffect(() => {
+    const box = ref.current?.parentElement;
+    if (!box) return;
+    const pick = () => { const r = box.getBoundingClientRect(); if (r.height > 0) setWide(r.width / r.height > 1.7); };
+    pick();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(pick);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  return wide
+    ? <img ref={ref} className="hero-img" src={art.src} alt="" style={pos} />
+    : <img ref={ref} className="hero-img" src={narrow.src} alt="" style={{ objectPosition: narrow.focus }} />;
 }
 
 /**

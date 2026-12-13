@@ -1,0 +1,43 @@
+/* Trainer app: one colour per area (13 Dec 2026), so a trainer knows where they are at a glance.
+   Brief = action orange, Clients = blue, Messages = teal, Builder = violet, Nutrition = green, Business = amber-orange.
+   Token colours only. Loaded after siteLook.css by the coach entry, scoped to the coach shell. */
+
+:root .shell.coach{--area:var(--act)}
+:root .shell.coach[data-area="clients"]{--area:var(--viz-1)}
+:root .shell.coach[data-area="chat"]{--area:var(--viz-3)}
+:root .shell.coach[data-area="build"]{--area:var(--viz-4)}
+:root .shell.coach[data-area="food"]{--area:var(--good)}
+:root .shell.coach[data-area="money"]{--area:var(--viz-2)}
+
+/* Tab bar: every icon sits on a soft chip of its area colour; the open tab's chip is solid. */
+:root .shell.coach .tab{--tone:var(--act)}
+:root .shell.coach .tab[data-tab="clients"]{--tone:var(--viz-1)}
+:root .shell.coach .tab[data-tab="chat"]{--tone:var(--viz-3)}
+:root .shell.coach .tab[data-tab="build"]{--tone:var(--viz-4)}
+:root .shell.coach .tab[data-tab="food"]{--tone:var(--good)}
+:root .shell.coach .tab[data-tab="money"]{--tone:var(--viz-2)}
+:root .shell.coach .tab:not(.on){color:var(--tone)}
+:root .shell.coach .tab:not(.on) i.ic{width:40px;height:40px;border-radius:var(--pill);background:color-mix(in srgb,var(--tone) 13%,transparent);transition:background-color .2s}
+:root .shell.coach .tab:not(.on):hover i.ic{background:color-mix(in srgb,var(--tone) 22%,transparent)}
+:root .shell.coach .tab:not(.on) svg{width:21px;height:21px}
+:root .shell.coach .tab.on i.ic{background:var(--tone);color:var(--act-ink)}
+
+/* Page kicker and section heads carry the area colour. */
+:root .shell.coach .eyebrow{color:var(--area)}
+:root .shell.coach .sect>:is(h2,h3):first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--area);margin-right:9px;vertical-align:.14em}
+
+/* Icon chips: back in colour, a little bigger, rounded squares. */
+:root .shell.coach .mi{border-radius:13px}
+:root .shell.coach .mi.c1{background:color-mix(in srgb,var(--viz-1) 13%,var(--card));color:var(--viz-1)}
+:root .shell.coach .mi.c2{background:color-mix(in srgb,var(--viz-2) 14%,var(--card));color:var(--viz-2)}
+:root .shell.coach .mi.c3{background:color-mix(in srgb,var(--viz-3) 13%,var(--card));color:var(--viz-3)}
+:root .shell.coach .mi.c4{background:color-mix(in srgb,var(--viz-4) 13%,var(--card));color:var(--viz-4)}
+
+/* Business tools: big chip, and the tile's border and lift pick up its colour on hover. */
+:root .shell.coach .bz-tool{--tone:var(--viz-1);gap:8px;padding:16px 14px}
+:root .shell.coach .bz-tool:has(.mi.c2){--tone:var(--viz-2)}
+:root .shell.coach .bz-tool:has(.mi.c3){--tone:var(--viz-3)}
+:root .shell.coach .bz-tool:has(.mi.c4){--tone:var(--viz-4)}
+:root .shell.coach .bz-tool .mi{width:46px;height:46px;border-radius:15px;margin-bottom:4px}
+:root .shell.coach .bz-tool .mi svg{width:22px;height:22px}
+:root .shell.coach .bz-tool:hover{border-color:color-mix(in srgb,var(--tone) 45%,var(--line))}
