@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type Ref } from "react";
 import { DASH_REWARDS, RARITY_NAMES, collectionLine, type DashBody, type DashLook, type DashLookId } from "@apex/core";
 import { createPortal } from "react-dom";
 import { drawApexMark } from "./brandMark";
@@ -11,7 +11,80 @@ import "./dash.css";
    Files: /dash/<clip>.mp4 with a /dash/<clip>.webp poster, /dash/look-<id>.webp for the collection. */
 
 const clipSrc = (clip: string) => `/dash/${clip}.mp4`;
+/** The see-through clip: colour on top, its matte underneath (13 Dec 2026), drawn by DashVideo. */
+const alphaSrc = (clip: string) => `/dash/${clip}.alpha.mp4`;
+/** Her first frame, cut out (RGBA). */
 const posterSrc = (clip: string) => `/dash/${clip}.webp`;
+
+/* Dash with no background. Browsers can't all play see-through video (iPhone Safari can't play WebM alpha), so each
+   clip is an ordinary MP4 twice as tall: the picture on top, a black-and-white matte below. A small WebGL pass joins
+   them on a canvas, so she stands straight on the app's own background in light and dark. No WebGL: the old clip. */
+const VERT = "attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+const FRAG = "precision mediump float;uniform sampler2D t;varying vec2 v;void main(){vec3 c=texture2D(t,vec2(v.x,v.y*.5)).rgb;float a=clamp((texture2D(t,vec2(v.x,.5+v.y*.5)).r-.03)/.97,0.,1.);gl_FragColor=vec4(min(c,vec3(a)),a);}";
+let glOk: boolean | null = null;
+const canGl = () => {
+  if (glOk === null) { try { glOk = !!document.createElement("canvas").getContext("webgl", { premultipliedAlpha: true }); } catch { glOk = false; } }
+  return glOk;
+};
+
+interface DashVideoProps { clip: string; loop?: boolean; preload?: "auto" | "metadata"; onEnded?: () => void; videoRef?: Ref<HTMLVideoElement> }
+
+/** One Dash clip, drawn without its background. Same events as a <video>: loop, onEnded, play() through videoRef. */
+function DashVideo({ clip, loop = false, preload = "metadata", onEnded, videoRef }: DashVideoProps) {
+  const vid = useRef<HTMLVideoElement | null>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  const [plain, setPlain] = useState(() => typeof document === "undefined" || !canGl());
+  const setRef = (el: HTMLVideoElement | null) => {
+    vid.current = el;
+    if (typeof videoRef === "function") videoRef(el);
+    else if (videoRef) (videoRef as MutableRefObject<HTMLVideoElement | null>).current = el;
+  };
+  useEffect(() => {
+    if (plain) return;
+    const v = vid.current, c = cv.current;
+    const gl = c?.getContext("webgl", { premultipliedAlpha: true, alpha: true });
+    if (!v || !c || !gl) { setPlain(true); return; }
+    const sh = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram()!;
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr); gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // The colour half is already multiplied by the matte (premultiplied), which is what the canvas expects.
+    let raf = 0, alive = true, first = true;
+    const draw = () => {
+      if (!alive) return;
+      if (v.readyState >= 2 && v.videoWidth) {
+        const w = v.videoWidth, h = v.videoHeight / 2;
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
+        try {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+          gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          if (first) { first = false; setDrawn(true); }
+        } catch { alive = false; setPlain(true); return; }
+      }
+      const rv = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback;
+      if (rv && !first) rv.call(v, draw); else raf = requestAnimationFrame(draw);
+    };
+    draw();
+    // Free the GPU context only once the canvas has really gone (a remount of the same canvas keeps it).
+    return () => { alive = false; cancelAnimationFrame(raf); window.setTimeout(() => { if (!c.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext(); }, 0); };
+  }, [clip, plain]);
+  if (plain) {
+    return <video ref={setRef} src={clipSrc(clip)} poster={posterSrc(clip)} autoPlay muted loop={loop} playsInline preload={preload} aria-hidden="true" onEnded={onEnded} onError={onEnded} />;
+  }
+  return (
+    <>
+      <video ref={setRef} className="dash-src" src={alphaSrc(clip)} autoPlay muted loop={loop} playsInline preload={preload} aria-hidden="true" onEnded={onEnded} onError={() => setPlain(true)} />
+      {!drawn && <img src={posterSrc(clip)} alt="" />}
+      <canvas ref={cv} className={drawn ? "" : "dash-wait"} aria-hidden="true" />
+    </>
+  );
+}
 /** A Laurel look ("gold") or a wardrobe piece from Dash's boxes ("kit-cape"). */
 export const dashLookSrc = (id: DashLookId | string) => (id.startsWith("kit-") ? `/dash/${id}.webp` : `/dash/look-${id}.webp`);
 
@@ -95,9 +168,9 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
     return (
       <button type="button" className={`dash-clip poke${fading ? " fading" : ""}${entrance && pokeList.some((p) => p.clip === entrance) ? " poked" : ""}`} aria-label={`${label}. Tap Dash`} onClick={onPoke}>
         {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
-          <video ref={ref} key={`intro-${entrance}`} src={clipSrc(entrance)} poster={posterSrc(entrance)} autoPlay muted playsInline preload="auto" aria-hidden="true" onEnded={endEntrance} onError={endEntrance} />
+          <DashVideo videoRef={ref} key={`intro-${entrance}`} clip={entrance} preload="auto" onEnded={endEntrance} />
         ) : (
-          <video ref={ref} key={shown} src={clipSrc(shown)} poster={posterSrc(shown)} autoPlay muted loop={!onDone} playsInline preload="metadata" aria-hidden="true" onEnded={onDone} onError={onDone} />
+          <DashVideo videoRef={ref} key={shown} clip={shown} loop={!onDone} onEnded={onDone} />
         )}
       </button>
     );
@@ -105,9 +178,9 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
   return (
     <div className={`dash-clip${fading ? " fading" : ""}`} role="img" aria-label={label}>
       {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
-        <video ref={ref} key={`intro-${entrance}`} src={clipSrc(entrance)} poster={posterSrc(entrance)} autoPlay muted playsInline preload="auto" aria-hidden="true" onEnded={endEntrance} onError={endEntrance} />
+        <DashVideo videoRef={ref} key={`intro-${entrance}`} clip={entrance} preload="auto" onEnded={endEntrance} />
       ) : (
-        <video ref={ref} key={shown} src={clipSrc(shown)} poster={posterSrc(shown)} autoPlay muted loop={!onDone} playsInline preload="metadata" aria-hidden="true" onEnded={onDone} onError={onDone} />
+        <DashVideo videoRef={ref} key={shown} clip={shown} loop={!onDone} onEnded={onDone} />
       )}
     </div>
   );

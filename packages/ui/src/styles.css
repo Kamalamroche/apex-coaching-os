@@ -1280,9 +1280,9 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 
 /* Nutrition Today hero: Dash in the grey studio, then the day's numbers (light, website look) */
 .fh{border-radius:var(--r-lg,24px);overflow:hidden;border:1px solid var(--line);background:var(--card)}
-.fh-stage{position:relative;aspect-ratio:16/11;background:linear-gradient(180deg,#C8BFB9,#DAD1CC);isolation:isolate;color:#1F1D1B}
+.fh-stage{position:relative;aspect-ratio:16/11;isolation:isolate;color:var(--text)}
 .fh-stage .dash-clip{z-index:-1}
-.fh-stage .dash-clip :is(video,img){object-position:50% 34%}
+.fh-stage .dash-clip :is(video,img,canvas){object-position:50% 34%}
 .fh-top{position:absolute;left:14px;right:14px;top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .fh-kick{font:600 11px/1 var(--num);letter-spacing:.16em;text-transform:uppercase;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.72);backdrop-filter:blur(8px)}
 .fh-pills{display:flex;gap:6px;flex-wrap:wrap}
