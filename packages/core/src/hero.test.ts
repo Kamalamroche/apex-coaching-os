@@ -28,6 +28,7 @@ describe("hero images", () => {
     expect(heroForExercise(ex("Power clean", "Hinge", "Full body"))).toBe("lift");
     expect(heroForExercise(ex("Sandbag lunge", "Squat", "Legs"))).toBe("sandbag");
     expect(heroForExercise(ex("Handstand kick-up", "Push", "Shoulders"))).toBe("skills");
+    expect(heroForExercise(ex("Heavy bag rounds", "Push", "Full body"))).toBe("box");
   });
   it("uses the session type when the name says it", () => {
     expect(heroForWorkout({ name: "Race circuit A", items: [] })).toBe("sled");
@@ -42,6 +43,7 @@ describe("hero images", () => {
     expect(heroForWorkout({ name: "Olympic lifting", items: [] })).toBe("lift");
     expect(heroForWorkout({ name: "Plyo power", items: [] })).toBe("jump");
     expect(heroForWorkout({ name: "Handstand skills", items: [] })).toBe("skills");
+    expect(heroForWorkout({ name: "Boxing conditioning", items: [] })).toBe("box");
     expect(heroForWorkout({ items: [] })).toBe("dumbbell");
   });
   it("picks a photo for each cardio sport and every image has a file", () => {
