@@ -8,7 +8,7 @@ export type HeroImage =
   | "squat" | "lower" | "hip-thrust" | "hinge" | "bench" | "upper" | "pull" | "dumbbell"
   | "calisthenics" | "rings" | "sled" | "wall-ball" | "ski" | "kettlebell" | "core" | "mobility"
   | "rope" | "balance" | "run" | "swim" | "ride" | "recovery" | "coach" | "meal"
-  | "yoga" | "stretch" | "pilates" | "wod" | "lift" | "jump" | "rope-pull" | "sandbag" | "skills" | "hike";
+  | "yoga" | "stretch" | "pilates" | "wod" | "lift" | "jump" | "rope-pull" | "sandbag" | "skills" | "hike" | "box";
 
 /** Colour of the poster word: "light" (white) or "act" (orange). */
 export type HeroInk = "light" | "act";
@@ -21,7 +21,7 @@ export const HERO_LOOPS: Partial<Record<HeroImage | "team", true>> = {
   bench: true, calisthenics: true, coach: true, core: true, dumbbell: true, hinge: true, "hip-thrust": true, kettlebell: true,
   balance: true, lower: true, meal: true, mobility: true, pull: true, recovery: true, rope: true, ride: true, rings: true, run: true, ski: true,
   sled: true, squat: true, swim: true, team: true, upper: true, "wall-ball": true,
-  yoga: true, stretch: true, pilates: true, wod: true, lift: true, jump: true, "rope-pull": true, sandbag: true, skills: true, hike: true,
+  yoga: true, stretch: true, pilates: true, wod: true, lift: true, jump: true, "rope-pull": true, sandbag: true, skills: true, hike: true, box: true,
 };
 
 const img = (file: string, alt: string, focus: string, word: string, ink: HeroInk, cut = true): HeroArt =>
@@ -61,6 +61,7 @@ export const HERO_IMAGES: Record<HeroImage, HeroArt> = {
   sandbag: img("sandbag", "HELIX athlete in a walking lunge with a sandbag across his shoulders on a black race track", "center 45%", "Grit", "light"),
   skills: img("skills", "HELIX athlete kicking up into a handstand beside a weathered concrete wall", "center 85%", "Skills", "light"),
   hike: img("hike", "HELIX hiker in a mustard jacket stepping across a mountain stream under a bright blue sky", "center 45%", "Hike", "light"),
+  box: img("box", "HELIX boxer in a fluorescent top and white gloves throwing a straight punch above a city skyline", "center 30%", "Box", "light"),
   meal: img("meal", "HELIX athlete sprinkling seeds over six colourful protein bowls in a bright kitchen", "center 45%", "Fuel", "light"),
 };
 
@@ -71,6 +72,7 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
   const name = ex.name.toLowerCase();
   if (/hip thrust|glute bridge/.test(name)) return "hip-thrust";
   if (/handstand|kick-up/.test(name)) return "skills";
+  if (/boxing|shadow box|punch|jab|uppercut|heavy bag|pad work|kickbox/.test(name)) return "box";
   if (/rope pull|rope haul/.test(name)) return "rope-pull";
   if (/sandbag/.test(name)) return "sandbag";
   if (/tyre flip|tire flip/.test(name)) return "wod";
@@ -104,6 +106,7 @@ export function heroForExercise(ex: HeroExercise): HeroImage {
 /** Session types a coach names a day after. Checked before the first lift, because "Race circuit" says more than its first run. */
 const BY_NAME: [RegExp, HeroImage][] = [
   [/sandbag/, "sandbag"],
+  [/boxing|kickbox|pad work|\bfight|combat/, "box"],
   [/rope pull|rope haul/, "rope-pull"],
   [/hyrox|race|station|hybrid/, "sled"],
   [/calisthenic|bodyweight|gymnastic|street workout/, "calisthenics"],
