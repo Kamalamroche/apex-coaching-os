@@ -1,14 +1,15 @@
-import { HERO_IMAGES, ROLE_LABEL, ROLE_RIGHTS, lastSeenText, type GymClient, type GymRole, type TrainerLine } from "@apex/core";
+import { ROLE_LABEL, ROLE_RIGHTS, lastSeenText, type GymClient, type GymRole, type TrainerLine } from "@apex/core";
 import type { ReactNode } from "react";
 import { Icons, type IconName } from "./icons";
 import { CountUp } from "./motion";
 import { EditorialTitle, HeroBackdrop } from "./primitives";
 import { teamInitials } from "./team";
+import { COACH_BANNERS } from "./coachArt";
 
 /* Gym: the same poster language as Team and Train with me. The gym's name in Roman capitals on the coach studio photo,
    trainers as a ranked roster with a quiet bar of their week, clients as cards that say who coaches them. */
 
-const GYM_ART = { ...HERO_IMAGES.coach, word: "Gym" };
+const GYM_ART = COACH_BANNERS.gym;
 
 export function GymHero({ name, role, pills, children }: { name: string; role: GymRole | null; pills: { icon: IconName; text: string }[]; children?: ReactNode }) {
   return (

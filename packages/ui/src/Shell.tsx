@@ -49,7 +49,7 @@ export function Shell<T extends string>({ side, switchHref, tabs, tab, setTab, w
     return () => ro?.disconnect();
   }, [tab, tabs.length]);
   return (
-    <div className={`shell ${side.toLowerCase()} ${wide ? "wide" : ""}`}>
+    <div className={`shell ${side.toLowerCase()} ${wide ? "wide" : ""}`} data-area={tab}>
       <div className="top">
         <a className="iconbtn" href={switchHref} aria-label="Switch app" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{tr("← Switch")}</a>
         <div className="wordmark" style={{ gap: 7 }}>
@@ -63,7 +63,7 @@ export function Shell<T extends string>({ side, switchHref, tabs, tab, setTab, w
         {tabs.map((t) => {
           const Icon = Icons[t.icon];
           return (
-            <button key={t.id} className={`tab ${tab === t.id ? "on" : ""}`} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }} aria-current={tab === t.id ? "page" : undefined} aria-label={tr(t.label)} title={tr(t.label)}>
+            <button key={t.id} data-tab={t.id} className={`tab ${tab === t.id ? "on" : ""}`} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }} aria-current={tab === t.id ? "page" : undefined} aria-label={tr(t.label)} title={tr(t.label)}>
               <i className="ic"><Icon /></i>
               <span>{tr(t.label)}</span>
               {t.dot && <i className="dot" />}

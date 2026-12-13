@@ -1,4 +1,4 @@
-import { HERO_IMAGES, MODE_LABEL, type CoachPage, type JoinRequest } from "@apex/core";
+import { MODE_LABEL, type CoachPage, type JoinRequest } from "@apex/core";
 import type { ReactNode } from "react";
 import { ApexLogo, Icons, type IconName } from "./icons";
 import { ReviewQuote, ReviewScore } from "./reviews";
@@ -6,11 +6,12 @@ import { CountUp } from "./motion";
 import { EditorialTitle, HeroBackdrop } from "./primitives";
 import { OfferBanner, SpotsBadge } from "./marketing";
 import { TEAM_ART, teamInitials } from "./team";
+import { COACH_BANNERS } from "./coachArt";
 
 /* Growth: the coach's public page, the coach's share card for it, and the client's invite-a-friend card.
    Same poster language as Today and Team: studio photo, Roman capitals, glass pills, staggered rise. */
 
-const COACH_ART = HERO_IMAGES.coach;
+const COACH_ART = COACH_BANNERS.page;
 
 const OFFER: [IconName, string, string][] = [
   ["build", "A plan built for you", "Written around your goal, your week and your kit."],

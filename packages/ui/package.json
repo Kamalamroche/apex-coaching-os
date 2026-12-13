@@ -11,7 +11,8 @@
     "./styles.css": "./src/styles.css",
     "./landing.css": "./src/landing.css",
     "./motion.css": "./src/motion.css",
-    "./siteLook.css": "./src/siteLook.css"
+    "./siteLook.css": "./src/siteLook.css",
+    "./coachLook.css": "./src/coachLook.css"
   },
   "peerDependencies": {
     "react": "^18.3.1"

@@ -1,7 +1,7 @@
 import { CLIENTS, DEMO_CLIENT_ID, HERO_IMAGES, exerciseFor, progressWorkout, type RosterRow, businessGlance, businessSummary, firstName, heroForWorkout, newestFirst, sampleBusiness, sampleHealth, weeklyReport, type Client, type GlanceTile, type WeeklyReport } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { SetupCard } from "./SetupCard";
-import { Avatar, BusinessGlance, WeeklyReportCard, CountUp, Icons, Label, Sheet, EditorialTitle, HeroBackdrop, useUnits } from "@apex/ui";
+import { Avatar, BusinessGlance, COACH_BANNERS, WeeklyReportCard, CountUp, Icons, Label, Sheet, EditorialTitle, HeroBackdrop, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { loadBusiness } from "../../data/business";
 import { useAppInfo } from "../../app/AppContext";
@@ -100,7 +100,7 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
   return (
     <>
       <section className="hero cover short full br-cover" aria-label="Your morning brief">
-        <HeroBackdrop art={HERO_IMAGES.coach} word={null} />
+        <HeroBackdrop art={COACH_BANNERS.brief} word={null} />
         <div className="cv-title">
           <EditorialTitle as="h1" text={coachName} caption={mode === "demo" ? (pending.length ? `Morning brief · ${pending.length} need you` : "Morning brief · all on track") : "Morning brief"} />
         </div>

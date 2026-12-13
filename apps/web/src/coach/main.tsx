@@ -5,3 +5,4 @@ import { CoachLive } from "./CoachLive";
 
 mount(<Gate side="coach" demo={() => <CoachApp />} live={(l) => <CoachLive {...l} />} />);
 import "../siteLook";
+import "@apex/ui/coachLook.css";

@@ -1,4 +1,5 @@
-import { HERO_IMAGES, type ProgressReport } from "@apex/core";
+import type { ProgressReport } from "@apex/core";
+import { COACH_BANNERS } from "./coachArt";
 import { Icons } from "./icons";
 import { CountUp } from "./motion";
 import { EditorialTitle, HeroBackdrop, Label } from "./primitives";
@@ -7,7 +8,7 @@ import { useUnits } from "./prefs";
 /* The monthly report: the poster language of Gym and Team. A studio photo with the client's name in Roman capitals,
    three big serif numbers, a quiet bar per week, then lifts, body and habits as simple ruled rows. */
 
-const ART = { ...HERO_IMAGES.squat, word: "Month" };
+const ART = COACH_BANNERS.month;
 
 export function ReportHero({ name, label }: { name: string; label: string }) {
   return (

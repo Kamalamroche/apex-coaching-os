@@ -1,13 +1,14 @@
-import { HEALTH_BANDS, HERO_IMAGES, pounds, voiceClock, type BizMonth, type GlanceTile, type BizSource, type HealthBand, type HealthPart } from "@apex/core";
+import { HEALTH_BANDS, pounds, voiceClock, type BizMonth, type GlanceTile, type BizSource, type HealthBand, type HealthPart } from "@apex/core";
 import { useEffect, useRef, useState } from "react";
 import { Icons } from "./icons";
 import { EditorialTitle, HeroBackdrop } from "./primitives";
+import { COACH_BANNERS } from "./coachArt";
 import "./business.css";
 
 /* Business dashboard, client health and chat tools, in the same poster language as Gym and Sessions.
    Colours come from the token set only: fees = action orange, packs = blue, programme sales = data cyan. */
 
-const ART = { ...HERO_IMAGES.dumbbell, word: "Business" };
+const ART = COACH_BANNERS.business;
 
 export function BusinessHero({ title, caption, pills }: { title: string; caption: string; pills: string[] }) {
   return (

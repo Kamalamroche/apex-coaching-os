@@ -1,11 +1,12 @@
-import { HERO_IMAGES, type Credits, type SessionMonth } from "@apex/core";
+import { COACH_BANNERS } from "./coachArt";
+import { type Credits, type SessionMonth } from "@apex/core";
 import { CountUp } from "./motion";
 import { EditorialTitle, HeroBackdrop, Label } from "./primitives";
 
 /* 1:1 sessions in the poster language of Report and Gym: a studio photo with a Roman-caps title,
    three big serif numbers for the month, and a quiet balance of sessions for the client. */
 
-const ART = { ...HERO_IMAGES.coach, word: "Sessions" };
+const ART = COACH_BANNERS.sessions;
 
 export function SessionsHero({ title, caption }: { title: string; caption: string }) {
   return (
