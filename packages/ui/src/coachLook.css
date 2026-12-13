@@ -41,3 +41,26 @@
 :root .shell.coach .bz-tool .mi{width:46px;height:46px;border-radius:15px;margin-bottom:4px}
 :root .shell.coach .bz-tool .mi svg{width:22px;height:22px}
 :root .shell.coach .bz-tool:hover{border-color:color-mix(in srgb,var(--tone) 45%,var(--line))}
+
+/* Page header (AreaHeader): the area icon on a solid chip, a soft wash of the area colour, up to three numbers. */
+:root .shell.coach .ah{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center;padding:16px;border-radius:var(--r-lg);background:linear-gradient(135deg,color-mix(in srgb,var(--area) 13%,var(--card)) 0%,var(--card) 62%);border:1px solid color-mix(in srgb,var(--area) 20%,var(--line));animation:m-rise .45s var(--ease-out) backwards}
+:root .shell.coach .ah-ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--area);color:var(--act-ink);box-shadow:0 10px 22px -14px var(--area)}
+:root .shell.coach .ah-ic svg{width:25px;height:25px}
+:root .shell.coach .ah .h1{margin:2px 0 0}
+:root .shell.coach .ah.small{padding:12px 14px}
+:root .shell.coach .ah.small .ah-ic{width:44px;height:44px;border-radius:14px}
+:root .shell.coach .ah.small .ah-ic svg{width:21px;height:21px}
+:root .shell.coach .ah.small .h1{font-size:22px}
+:root .shell.coach .ah-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+:root .shell.coach .ah-stats>div{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;animation:m-rise .45s var(--ease-out) backwards;animation-delay:calc(.12s + var(--i,0) * .06s)}
+:root .shell.coach .ah-stats b{font-size:20px;line-height:1.1}
+:root .shell.coach .ah-stats small{font-size:12px;color:var(--text3)}
+@media (min-width:760px){
+  :root .shell.coach .ah{grid-template-columns:auto 1fr auto}
+  :root .shell.coach .ah-stats{grid-column:auto;grid-template-columns:repeat(3,minmax(112px,auto))}
+}
+@media (prefers-reduced-motion:reduce){:root .shell.coach .ah,:root .shell.coach .ah-stats>div{animation:none}}
+
+/* Active filters, tabs and switches take the area colour. */
+:root .shell.coach .chip.on{background:var(--area);border-color:var(--area);color:var(--act-ink)}
+:root .shell.coach .seg [aria-selected="true"],:root .shell.coach .seg .on{color:var(--area)}
