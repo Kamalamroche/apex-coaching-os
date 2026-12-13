@@ -8,7 +8,7 @@ import "./marketing.css";
 /* Marketing: the coach's weekly growth plan, happiness score, funnel and page boosts.
    Same poster language as Business and Train with me. Token colours only. */
 
-/* Board campaign style (13 Dec 2026): a trainer welcoming a new client while the studio trains behind. */
+/* Board campaign style (13 Dec 2026): a trainer sharing a joke with three clients (from Kamal's group model), mixed colour kit. */
 const ART = { src: "/hero/grow.webp", focus: "center 45%", word: "Grow", ink: "light" as const };
 
 export function MarketingHero({ title, caption, pills, children }: { title: string; caption: string; pills: string[]; children?: ReactNode }) {
