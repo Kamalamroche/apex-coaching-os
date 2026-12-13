@@ -1,4 +1,4 @@
-import { DRINKS, DASH_REWARDS, boxDraft, isNewThisMonth, openDashBox, collectionLine, unlockedMoves, type DashQuest, type DashReward, dashGreeting, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
+import { DRINKS, drinkPhoto, DASH_REWARDS, boxDraft, isNewThisMonth, openDashBox, collectionLine, unlockedMoves, type DashQuest, type DashReward, dashGreeting, bedtimeGoal, dashReminder, isTaken, waterGoalMl, waterOn, drinkLayers, drinkOf, dashBody, dashFrequency, dashPeek, localDate, type DashFrequency, type DashPeekPage, dashBodyLine, dashClip, dashLine, dashLooks, dashMood, dashShareLine, dashWin, dashWornLook, type DashBody, type DashLookId, type DrinkKind, type Ring, type WaterEntry } from "@apex/core";
 import { BoxReveal, QuestCard, CountUp, dashPop, drinkSoundsMuted, pickDrinkSound, setDrinkSoundsMuted, DashPage, DashPeek, DashStage, DashVessel, DrinkPicker, Icons, dashLookSrc, drawDashCard } from "@apex/ui";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -185,7 +185,7 @@ function Controls({ drink, onPick, onDrink, onCustom }: Pick<WaterProps, "drink"
   const sizes = drink === "coffee" ? [60, 150, 250] : drink === "milk" || drink === "tea" ? [100, 250, 350] : [150, 250, 500];
   return (
     <>
-      <DrinkPicker drinks={DRINKS} value={drink} onChange={(id) => { if (id !== drink) pickDrinkSound(id); onPick(id as DrinkKind); }} />
+      <DrinkPicker drinks={DRINKS.map((d) => ({ ...d, photo: drinkPhoto(d.id) }))} value={drink} onChange={(id) => { if (id !== drink) pickDrinkSound(id); onPick(id as DrinkKind); }} />
       <div className="dw-sizes" role="group" aria-label={`Add ${drinkOf(drink).label.toLowerCase()}`}>
         {sizes.map((ml) => <button key={ml} className="btn sec" onClick={() => onDrink(ml)} aria-label={`Add ${ml} ml of ${drinkOf(drink).label.toLowerCase()}`}>+{ml} ml</button>)}
         <button className="btn" onClick={onCustom}>Custom</button>

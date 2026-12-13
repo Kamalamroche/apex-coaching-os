@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSupplements, isTaken, supplementAdherence, supplementParts, supplementProblem, supplementsDue, takenOn, toggleSupplementTick, fromSupplementPlanRow, toSupplementPlanRow, type Supplement } from "./supplements";
+import { SUPPLEMENT_STARTERS, supplementPhoto, cleanSupplements, isTaken, supplementAdherence, supplementParts, supplementProblem, supplementsDue, takenOn, toggleSupplementTick, fromSupplementPlanRow, toSupplementPlanRow, type Supplement } from "./supplements";
 import { RECIPES } from "./data/recipes";
 import { recipeOfTheDay, searchRecipes } from "./mealPlans";
 
@@ -69,5 +69,18 @@ describe("recipe gallery helpers", () => {
     expect(a?.meal).toBe("lunch");
     expect(recipeOfTheDay(RECIPES, "lunch", 9)?.id).toBe(a?.id);
     expect(recipeOfTheDay([], "lunch", 1)).toBeNull();
+  });
+});
+
+describe("supplementPhoto", () => {
+  it("matches the coach's free-text names, with a general picture for the rest", () => {
+    expect(supplementPhoto("Creatine monohydrate")).toBe("/supplements/creatine.webp");
+    expect(supplementPhoto("Vitamin D3")).toBe("/supplements/vitamin-d.webp");
+    expect(supplementPhoto("Casein protein")).toBe("/supplements/casein.webp");
+    expect(supplementPhoto("Whey protein")).toBe("/supplements/whey.webp");
+    expect(supplementPhoto("Ashwagandha")).toBe("/supplements/generic.webp");
+  });
+  it("has a picture for every starter", () => {
+    for (const s of SUPPLEMENT_STARTERS) expect(supplementPhoto(s.name)).not.toBe("/supplements/generic.webp");
   });
 });

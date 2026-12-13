@@ -1,4 +1,4 @@
-import { SUPPLEMENT_STARTERS, SUPPLEMENT_TIMES, SUPPLEMENTS_MAX, dashWin, isTaken, supplementAdherence, supplementParts, supplementProblem, supplementTimeLabel, supplementsDue, takenOn, type Supplement, type SupplementTime } from "@apex/core";
+import { SUPPLEMENT_STARTERS, SUPPLEMENT_TIMES, SUPPLEMENTS_MAX, dashWin, isTaken, supplementAdherence, supplementParts, supplementProblem, supplementTimeLabel, supplementsDue, supplementPhoto, takenOn, type Supplement, type SupplementTime } from "@apex/core";
 import { Icons, Label, dashPop } from "@apex/ui";
 import { useState } from "react";
 import { useLifestyle, useLifestyleStore } from "../data/LifestyleContext";
@@ -34,6 +34,7 @@ export function ClientSupplements({ day, training, coachName, dash }: { day: str
             return (
               <button key={x.id} type="button" className={`sup-item${on ? " on" : ""}`} aria-pressed={on} onClick={() => tick(x.id)}>
                 <span className="sup-tick"><Icons.check width={15} height={15} /></span>
+                <img className="sup-pic" src={supplementPhoto(x.name)} alt="" loading="lazy" />
                 <span className="grow"><span className="h3">{x.name}</span><span className="tiny">{supplementTimeLabel(x.when)}{x.note ? ` · ${x.note}` : ""}</span></span>
                 <span className="sup-dose">{x.dose}</span>
               </button>
@@ -76,6 +77,7 @@ export function CoachSupplements({ name, days, say }: { name: string; days: stri
         <div className="card flat list">
           {SUPPLEMENT_TIMES.flatMap((t) => plan.filter((x) => x.when === t.key)).map((x) => (
             <button key={x.id} type="button" className="li" onClick={() => setEdit({ ...x })} aria-label={`Change ${x.name}`}>
+              <img className="sup-pic" src={supplementPhoto(x.name)} alt="" loading="lazy" />
               <div className="grow"><div className="h3">{x.name}</div><div className="tiny">{supplementTimeLabel(x.when)}{x.trainingOnly ? " · training days" : ""}{x.note ? ` · ${x.note}` : ""}</div></div>
               <span className="sup-dose">{x.dose}</span>
             </button>
@@ -105,7 +107,7 @@ export function CoachSupplements({ name, days, say }: { name: string; days: stri
       ) : plan.length < SUPPLEMENTS_MAX && (
         <>
           {unused.length > 0 && <div className="sup-starters" role="group" aria-label="Common supplements">
-            {unused.slice(0, 8).map((x) => <button key={x.name} type="button" className="chip" onClick={() => setEdit({ ...x, id: crypto.randomUUID() })}><Icons.plus width={12} height={12} />{x.name}</button>)}
+            {unused.slice(0, 8).map((x) => <button key={x.name} type="button" className="chip" onClick={() => setEdit({ ...x, id: crypto.randomUUID() })}><img className="sup-chip-pic" src={supplementPhoto(x.name)} alt="" loading="lazy" />{x.name}<Icons.plus width={12} height={12} /></button>)}
           </div>}
           <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setEdit(blank())}>+ Add another supplement</button>
         </>
