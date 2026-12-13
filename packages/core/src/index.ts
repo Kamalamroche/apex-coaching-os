@@ -121,3 +121,5 @@ export * from "./nutritionInsights";
 export * from "./stories";
 export * from "./incomeGoal";
 export * from "./coachSetup";
+export * from "./workoutCommand";
+export * from "./aiConnect";
