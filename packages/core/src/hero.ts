@@ -153,13 +153,13 @@ export function heroForSport(sport: Sport | undefined): HeroImage {
   }
 }
 
-/** Action pictures for browsing the library by body area (rooftop set, 9 Dec 2026), in apps/web/public/train. */
+/** Action pictures for browsing the library by body area (board campaign set, 13 Dec 2026), in apps/web/public/train. */
 export const AREA_ART: Record<BodyArea, { src: string; alt: string }> = {
-  Legs: { src: "/train/legs.webp", alt: "Athlete in sky blue mid-air in a jump squat" },
-  Chest: { src: "/train/chest.webp", alt: "Athlete in coral doing a clap push-up" },
-  Back: { src: "/train/back.webp", alt: "Athlete in sage green at the top of a pull-up" },
-  Shoulders: { src: "/train/shoulders.webp", alt: "Athlete in yellow pressing dumbbells overhead" },
-  Arms: { src: "/train/arms.webp", alt: "Athlete in lilac curling a dumbbell" },
-  Core: { src: "/train/core.webp", alt: "Athlete in coral holding a hanging leg raise" },
-  "Full body": { src: "/train/full-body.webp", alt: "Athlete in terracotta jumping out of a burpee" },
+  Legs: { src: "/train/legs.webp", alt: "Athlete in black mid-air in a jump squat under a light-grid ceiling" },
+  Chest: { src: "/train/chest.webp", alt: "Athlete in sage green holding a push-up under cross-shaped lights" },
+  Back: { src: "/train/back.webp", alt: "Two athletes in silhouette doing renegade rows at dusk" },
+  Shoulders: { src: "/train/shoulders.webp", alt: "Athlete in white pressing dumbbells overhead under a light rig" },
+  Arms: { src: "/train/arms.webp", alt: "Athlete in white curling dumbbells under a light-grid ceiling" },
+  Core: { src: "/train/core.webp", alt: "Athlete in white holding a V-sit under a light rig" },
+  "Full body": { src: "/train/full-body.webp", alt: "Athlete in black driving a push sled" },
 };
