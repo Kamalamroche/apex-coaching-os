@@ -73,13 +73,64 @@ export const AI_TOOLS: { name: string; title: string; note: string }[] = [
   { name: "client_workouts", title: "Workouts done", note: "Finished sessions with every exercise, set, weight, reps and RPE" },
   { name: "client_nutrition", title: "Food logs", note: "Calories and macros each day against their targets" },
   { name: "client_check_ins", title: "Check-ins", note: "Weight, energy, mood, sleep and their notes" },
+  { name: "client_programme", title: "Current programmes", note: "Every day and exercise of a client's programme" },
 ];
+
+/** The one thing the assistant can write: a programme draft that waits in Builder for the coach. */
+export const AI_WRITE_TOOLS: { name: string; title: string; note: string }[] = [
+  { name: "create_programme_draft", title: "Programme drafts", note: "Strength, cardio, mobility or mixed. They wait in Builder until you check and accept them" },
+];
+
+/** A programme ChatGPT or Claude wrote, waiting for the coach. `body` is in the APEX programme text format. */
+export interface AiDraft {
+  id: string;
+  name: string;
+  body: string;
+  note: string | null;
+  source: string;
+  clientId: string | null;
+  createdAt: string;
+  usedAt: string | null;
+}
+
+/** "3 days a week · 12 exercises" from a draft's text, without the full parser. */
+export function aiDraftSummary(body: string): string {
+  const lines = body.split("\n");
+  const exercises = lines.filter((l) => /\d\s*(?:x|×|sets?)\s*\d/i.test(l)).length;
+  const weeks = Math.max(1, lines.filter((l) => /^\s*week\s*\d+/i.test(l)).length);
+  const days = lines.filter((l) => /^\s*(day\s*\d+|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(l)).length;
+  const perWeek = days ? Math.round(days / weeks) : 0;
+  return [perWeek ? `${perWeek} day${perWeek === 1 ? "" : "s"} a week` : null, weeks > 1 ? `${weeks} weeks` : null, `${exercises} exercise${exercises === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+}
+
+/** A sample mixed programme for the demo, in the same text format the assistant writes. */
+export const SAMPLE_AI_DRAFT_BODY = [
+  "Hybrid block 1",
+  "Week 1",
+  "Monday – Lower strength",
+  "A) Back squat 4 x 6 @ 70kg RPE 7, rest 2 min",
+  "B1) Romanian deadlift 3 x 10 @ 50kg, rest 90s",
+  "B2) Plank 3 x 40s",
+  "Wednesday – Engine",
+  "A) Rowing 5 x 500m, rest 90s",
+  "B) Kettlebell swing 4 x 15 @ 16kg, rest 60s",
+  "C) Assault bike 1 x 10 min",
+  "Friday – Upper strength",
+  "A) Dumbbell bench press 4 x 8 @ 22kg RPE 8, rest 2 min",
+  "B) Seated cable row 3 x 12, rest 90s",
+  "Saturday – Run and mobility",
+  "A) Treadmill run 1 x 5km",
+  "B) World's greatest stretch 2 x 5 each side",
+  "C) Pigeon stretch 2 x 60s",
+].join("\n");
 
 export const AI_EXAMPLE_QUESTIONS = [
   "Which clients haven't trained in 7 days?",
   "How did Priya do this week?",
   "Who is under their protein target most days?",
   "Summarise everyone's check-ins from the last fortnight.",
+  "Write Priya a 4-week hybrid block: 2 strength days, 1 engine day, 1 run with mobility.",
+  "Look at Marcus's programme and draft his next block.",
 ];
 
 export interface AiSetupStep { app: "Claude" | "ChatGPT"; steps: string[] }

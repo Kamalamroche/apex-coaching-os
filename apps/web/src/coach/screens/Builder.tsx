@@ -14,6 +14,8 @@ import { PlanUpdateSheet } from "./PlanUpdate";
 import { Copilot } from "./Copilot";
 import { CopyToClients } from "./CopyToClients";
 import { ImportPdf } from "./ImportPdf";
+import { AiDraftsCard, useAiConnectApi } from "./AiDrafts";
+import type { AiDraft } from "@apex/core";
 import { ProgramBar } from "./ProgramBar";
 import { PlateauFixes, usePlateaus } from "./Plateaus";
 import { Templates } from "./Templates";
@@ -59,6 +61,11 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
   const [libOpen, setLibOpen] = useState(false);
   /* What the importer reads: a PDF, or "text" to paste one in. */
   const [importing, setImporting] = useState<File | "text" | null>(start === "paste" ? "text" : null);
+  // A programme draft from ChatGPT or Claude being checked in the import sheet.
+  const [aiDraft, setAiDraft] = useState<AiDraft | null>(null);
+  const [draftsNonce, setDraftsNonce] = useState(0);
+  const aiApi = useAiConnectApi(live);
+  const openDraft = (d: AiDraft) => { setAiDraft(d); setImporting("text"); };
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [fileOver, setFileOver] = useState(false);
   const [armed, setArmed] = useState<string | null>(null);
@@ -151,6 +158,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
     if (hasPlan && !confirm(`Replace ${first}'s current programme with “${p.name}”? Their past sessions and records are kept.`)) return;
     store.startProgram(p);
     setImporting(null);
+    if (aiDraft) { void aiApi.markUsed(aiDraft.id).then(() => setDraftsNonce((n) => n + 1)); setAiDraft(null); }
     const perWeek = Math.max(...Array.from({ length: p.weeks }, (_, w) => p.days.filter((d) => d.week === w + 1).length), 1);
     setImported({ name: p.name, sessions: p.days.length, weeks: p.weeks, perWeek, sent: false, saved: false });
     say(msg);
@@ -176,9 +184,11 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       file={importing === "text" ? null : importing}
       workout={workout}
       wholeOnly={status !== "ready"}
-      onClose={() => setImporting(null)}
-      onApply={(next, msg) => { edit(() => next); setImporting(null); say(msg); }}
+      onClose={() => { setImporting(null); setAiDraft(null); }}
+      onApply={(next, msg) => { edit(() => next); setImporting(null); setAiDraft(null); say(msg); }}
       onProgram={bringInProgram}
+      initialText={aiDraft?.body}
+      sourceLabel={aiDraft ? `${aiDraft.source} draft` : undefined}
     />
   );
   if (mode === "live" && !clientName) {
@@ -197,6 +207,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
           <button className="btn ghost sm" onClick={() => setImporting("text")}>Paste or speak a programme</button>
           <button className="btn ghost sm" onClick={() => void (store as { createProgram?: () => Promise<void> }).createProgram?.()}>Start with Foundations</button>
         </div>
+        <AiDraftsCard live={live} onOpen={openDraft} refresh={draftsNonce} say={say} />
         {pdfInput}
         {importSheet}
         {templatesOpen && <Templates live={live} say={say} onClose={() => setTemplatesOpen(false)} />}
@@ -217,6 +228,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       {who}
       <ProgramBar startBlock={start === "block"} say={say} onTemplates={() => setTemplatesOpen(true)} onCopilot={() => setCopilotOpen(true)} onPlan={() => setPlanOpen(true)} onCopyTo={live && (live.clients?.length ?? 0) > 1 ? () => setCopyOpen(true) : undefined} />
       {copyOpen && live && <CopyToClients live={live} say={say} onClose={() => setCopyOpen(false)} />}
+      <AiDraftsCard live={live} onOpen={openDraft} refresh={draftsNonce} say={say} />
       {"hasPlanColumns" in store && !(store as { hasPlanColumns: () => boolean }).hasPlanColumns() && workout.items.some((x) => x.setPlan || x.blockStyle) && (
         <div className="card" style={{ background: "var(--warn-soft)", borderColor: "var(--warn)", padding: "10px 12px" }}>
           <span className="small" style={{ color: "var(--text)" }}>Per-set targets and circuits are only kept on this screen until the programme builder SQL is run in Supabase.</span>

@@ -53,7 +53,7 @@ export interface ParsedProgram {
 
 const LB_TO_KG = 0.45359237;
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-const REPS = String.raw`(\d{1,4}(?:\s*[-–]\s*\d{1,4})?\s*(?:secs?|seconds|s|km|m)?(?![a-z])|amrap|max)`;
+const REPS = String.raw`(\d{1,4}(?:\s*[-–]\s*\d{1,4})?\s*(?:secs?|seconds|s|km|m|mins?|minutes)?(?![a-z])|amrap|max)`;
 const SETS_X_REPS = new RegExp(String.raw`(\d{1,2})\s*(?:sets?\s*)?[x×*]\s*${REPS}(?:\s*reps?)?`, "i");
 const SETS_OF_REPS = new RegExp(String.raw`(\d{1,2})\s*sets?\s*(?:of\s*)?${REPS}(?:\s*reps?)?`, "i");
 const LOAD = /@?\s*(\d+(?:[.,]\d+)?)\s*(kg|kgs|kilos?|lb|lbs|pounds?)\b/i;
@@ -119,7 +119,7 @@ function load(text: string): number {
 const cleanReps = (r: string) => {
   const s = r.toLowerCase().replace(/\s+/g, "").replace("–", "-");
   if (s === "amrap" || s === "max") return s.toUpperCase();
-  return s.replace(/(secs?|seconds)$/, "s");
+  return s.replace(/(secs?|seconds)$/, "s").replace(/(mins?|minutes)$/, "min");
 };
 
 const cleanName = (s: string) => s.replace(/[\s:|,–\-(@]+$/, "").replace(/^[\s:|,–\-)]+/, "").trim();

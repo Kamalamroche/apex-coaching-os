@@ -6,7 +6,7 @@ const NOW = Date.parse("2026-12-13T12:00:00Z");
 const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
 
 /** A tiny fake PostgREST: understands eq / in / gte / not.is.null on the rows below. */
-function fakeDb(hash: string): Db & { queries: string[] } {
+function fakeDb(hash: string): Db & { queries: string[]; inserted: { table: string; row: Record<string, unknown> }[] } {
   const tables: Record<string, Record<string, unknown>[]> = {
     coach_clients: [
       { coach_id: "coach1", client_id: "c1", status: "active", goal: "Strength", started_at: day(200) },
@@ -23,8 +23,18 @@ function fakeDb(hash: string): Db & { queries: string[] } {
       { session_id: "s1", exercise_id: 1, set_index: 0, load_kg: 60, reps: 5, seconds: null, rpe: 8 },
       { session_id: "s1", exercise_id: 1, set_index: 1, load_kg: 60, reps: 5, seconds: null, rpe: 8.5 },
     ],
-    exercises: [{ id: 1, name: "Barbell Back Squat" }],
-    workouts: [{ id: "w1", name: "Lower A" }],
+    exercises: [
+      { id: 1, name: "Barbell Back Squat", aliases: ["back squat"], pattern: "squat", body_area: "legs", equipment: "barbell", owner_coach_id: null },
+      { id: 2, name: "Rowing Machine", aliases: ["row erg"], pattern: "conditioning", body_area: "full body", equipment: "rower", owner_coach_id: null },
+      { id: 3, name: "Goblet Squat", aliases: [], pattern: "squat", body_area: "legs", equipment: "kettlebell", owner_coach_id: null },
+    ],
+    programs: [{ id: "p1", coach_id: "coach1", client_id: "c1", name: "Strength block", weeks: 8, current_version: 2 }],
+    program_versions: [{ id: "v2", program_id: "p1", version: 2 }],
+    workouts: [{ id: "w1", program_version_id: "v2", name: "Lower A", week: 1, day_index: 0 }],
+    workout_items: [
+      { workout_id: "w1", position: 0, group_label: "A", exercise_id: 1, sets: 4, reps: "6", load_kg: 60, target_rpe: 8, rest_seconds: 150, notes: null },
+      { workout_id: "w1", position: 1, group_label: "B", exercise_id: 2, sets: 1, reps: "2000m", load_kg: null, target_rpe: null, rest_seconds: 0, notes: null },
+    ],
     check_ins: [{ client_id: "c1", submitted_at: day(2), weight_kg: 61.2, energy: 4, mood: 4, sleep_hours: 7.5, note: "Good week" }],
     food_entries: [
       { client_id: "c1", day: day(0).slice(0, 10), meal: "breakfast", name: "Oats", kcal: 400, protein_g: 20, carbs_g: 60, fat_g: 8 },
@@ -33,9 +43,11 @@ function fakeDb(hash: string): Db & { queries: string[] } {
     nutrition_targets: [{ client_id: "c1", kcal: 2000, protein_g: 130, carbs_g: 220, fat_g: 60 }],
   };
   const queries: string[] = [];
+  const inserted: { table: string; row: Record<string, unknown> }[] = [];
   return {
-    queries,
-    async coachForKey(h) { return h === hash ? "coach1" : null; },
+    queries, inserted,
+    async coachForKey(h) { return h === hash ? { coachId: "coach1", label: "Claude" } : null; },
+    async insert<T>(table: string, row: Record<string, unknown>) { inserted.push({ table, row }); return row as T; },
     async get<T>(table: string, query: string) {
       queries.push(`${table}?${query}`);
       let rows = tables[table] ?? [];
@@ -77,8 +89,9 @@ describe("APEX MCP connector", () => {
     const note = await handle(rpc({ jsonrpc: "2.0", method: "notifications/initialized" }), db, NOW);
     expect(note.status).toBe(202);
     const list = await (await handle(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }), db, NOW)).json() as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
-    expect(list.result.tools.map((t) => t.name)).toEqual(["list_clients", "clients_not_trained", "client_workouts", "client_nutrition", "client_check_ins"]);
-    expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+    expect(list.result.tools.map((t) => t.name)).toEqual(["list_clients", "clients_not_trained", "client_workouts", "client_nutrition", "client_check_ins", "client_programme", "search_exercises", "create_programme_draft"]);
+    // Only the draft tool writes, and it never touches a client's programme.
+    expect(list.result.tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(["create_programme_draft"]);
   });
 
   it("only ever shows the key owner's own clients", async () => {
@@ -110,5 +123,29 @@ describe("APEX MCP connector", () => {
     const cs = [{ id: "a", name: "Sam Hill", status: "active", goal: null, started_at: "" }, { id: "b", name: "Sam Ode", status: "active", goal: null, started_at: "" }];
     expect(typeof pickClient(cs, "sam")).toBe("string");
     expect(pickClient(cs, "sam ode")).toMatchObject({ id: "b" });
+  });
+
+  it("reads the current programme as APEX text and searches the library", async () => {
+    const db = fakeDb(await hashKey(KEY));
+    const p = (await call(db, "client_programme", { client: "Priya" })).structuredContent as { as_text: string; sessions: number };
+    expect(p.sessions).toBe(1);
+    expect(p.as_text).toBe("Strength block\nWeek 1\nMonday – Lower A\nA) Barbell Back Squat 4 x 6 @ 60kg RPE 8, rest 150s\nB) Rowing Machine 1 x 2000m, rest 0s");
+    const s1 = (await call(db, "search_exercises", { query: "squat" })).structuredContent as { exercises: { name: string }[] };
+    expect(s1.exercises.map((e) => e.name)).toEqual(["Barbell Back Squat", "Goblet Squat"]);
+    const s2 = (await call(db, "search_exercises", { query: "row erg" })).structuredContent as { exercises: { name: string }[] };
+    expect(s2.exercises.map((e) => e.name)).toEqual(["Rowing Machine"]);
+  });
+
+  it("saves a mixed programme only as a draft for the coach", async () => {
+    const db = fakeDb(await hashKey(KEY));
+    const text = "Hybrid block\nDay 1 – Lower\nA) Back squat 4 x 6 @ 80kg\nDay 3 – Engine\nA) Rowing 4 x 500m, rest 90s\nB) Bike 1 x 20 min";
+    const r = await call(db, "create_programme_draft", { name: "Hybrid block", programme: text, client: "Priya", note: "Two strength, one engine day" });
+    expect(r.isError).toBe(false);
+    expect(r.structuredContent).toMatchObject({ saved: true, for_client: "Priya Sharma", exercise_lines: 3 });
+    expect(db.inserted).toEqual([{ table: "coach_ai_drafts", row: { coach_id: "coach1", client_id: "c1", name: "Hybrid block", body: text, note: "Two strength, one engine day", source: "Claude" } }]);
+    // No exercises, or a client who isn't theirs: nothing saved.
+    expect((await call(db, "create_programme_draft", { name: "x", programme: "Just do some running" })).isError).toBe(true);
+    expect((await call(db, "create_programme_draft", { name: "x", programme: text, client: "Other" })).isError).toBe(true);
+    expect(db.inserted).toHaveLength(1);
   });
 });
