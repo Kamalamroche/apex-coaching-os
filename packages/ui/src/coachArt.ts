@@ -12,8 +12,8 @@ const art = (file: string, focus: string, word: string, narrowFocus?: string): A
 });
 
 export const COACH_BANNERS = {
-  /** Morning brief: no person, so it suits every trainer (Kamal): a bench with the day's tablet, towel and coffee. */
-  brief: art("brief", "78% 50%", "Brief"),
+  /** Morning brief: no person, so it suits every trainer (Kamal): a natural desk with a laptop, coffee and notebook. */
+  brief: art("brief", "88% 50%", "Brief"),
   /** Business: a trainer and owner by the perforated lockers, notebook in hand. */
   business: art("business", "75% 20%", "Business"),
   /** 1:1 sessions: a trainer lacing up in the locker room before the day's sessions. */
