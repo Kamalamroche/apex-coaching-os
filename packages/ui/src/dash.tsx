@@ -267,12 +267,12 @@ export function DashHabitTile({ clip, label, pct, night = false }: { clip: strin
 }
 
 /** Pick what's being drunk: a pill per drink, with its colour. */
-export function DrinkPicker({ drinks, value, onChange }: { drinks: { id: string; label: string; colour: string }[]; value: string; onChange: (id: string) => void }) {
+export function DrinkPicker({ drinks, value, onChange }: { drinks: { id: string; label: string; colour: string; photo?: string }[]; value: string; onChange: (id: string) => void }) {
   return (
     <div className="dv-drinks" role="radiogroup" aria-label="What are you drinking?">
       {drinks.map((d) => (
         <button key={d.id} role="radio" aria-checked={d.id === value} className={`dv-drink${d.id === value ? " on" : ""}`} onClick={() => onChange(d.id)}>
-          <i style={{ background: d.colour }} />{d.label}
+          {d.photo ? <img className="dv-drink-pic" src={d.photo} alt="" loading="lazy" /> : <i style={{ background: d.colour }} />}{d.label}
         </button>
       ))}
     </div>

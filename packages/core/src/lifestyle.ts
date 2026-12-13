@@ -132,6 +132,8 @@ export const DRINKS: Drink[] = [
   { id: "milk", label: "Milk", colour: "#EFE9DD" },
   { id: "sports", label: "Sports drink", colour: "#3FC7A4" },
 ];
+/** The drink's photo, in the same white-studio style as the recipe photos. */
+export const drinkPhoto = (id: DrinkKind): string => `/drinks/${id}.webp`;
 export const drinkOf = (id: string | null | undefined): Drink => DRINKS.find((d) => d.id === id) ?? DRINKS[0]!;
 const isDrink = (v: unknown): v is DrinkKind => typeof v === "string" && DRINKS.some((d) => d.id === v);
 

@@ -47,6 +47,23 @@ export const SUPPLEMENT_STARTERS: Omit<Supplement, "id">[] = [
   { name: "Collagen", dose: "10 g", when: "morning" },
 ];
 
+/** Which picture to show for a supplement. The coach writes the name freely, so match on words, with a general picture for anything else. */
+const SUPPLEMENT_PICS: [RegExp, string][] = [
+  [/creatine/i, "creatine"],
+  [/casein/i, "casein"],
+  [/whey|protein/i, "whey"],
+  [/vit(amin)?\.?\s*d|\bd3\b/i, "vitamin-d"],
+  [/omega|fish oil|krill|\bepa\b|\bdha\b/i, "omega-3"],
+  [/magnes/i, "magnesium"],
+  [/multi/i, "multivitamin"],
+  [/electrolyte|salt|hydration|sodium/i, "electrolytes"],
+  [/caffeine|pre.?workout/i, "caffeine"],
+  [/\biron\b|ferr/i, "iron"],
+  [/b.?12|b complex/i, "b12"],
+  [/collagen/i, "collagen"],
+];
+export const supplementPhoto = (name: string): string => `/supplements/${SUPPLEMENT_PICS.find(([re]) => re.test(name))?.[1] ?? "generic"}.webp`;
+
 /** What's wrong with a supplement the coach is writing, or null. */
 export function supplementProblem(s: Pick<Supplement, "name" | "dose">): string | null {
   if (!s.name.trim()) return "Give it a name.";

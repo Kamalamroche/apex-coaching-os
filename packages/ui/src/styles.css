@@ -1266,6 +1266,8 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 .sup-part{display:flex;flex-direction:column;gap:6px}
 .sup-part>.tiny{text-transform:uppercase;letter-spacing:.12em;color:var(--text3)}
 .sup-item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);text-align:left;cursor:pointer}
+.sup-pic{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#f4f4f2;flex:none}
+.sup-chip-pic{width:20px;height:20px;margin-left:-6px;border-radius:50%;object-fit:cover;background:#f4f4f2;flex:none}
 .sup-item .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
 .sup-item .h3{font-size:14px}
 .sup-tick{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line2);color:transparent;flex:none;transition:background .2s,border-color .2s,color .2s}
