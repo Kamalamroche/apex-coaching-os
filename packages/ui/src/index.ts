@@ -1,5 +1,6 @@
 export { ApexLogo, Icons, type IconName } from "./icons";
 export { COACH_BANNERS } from "./coachArt";
+export { AreaHeader } from "./areaHeader";
 export { Bar, Label, Avatar, BackLink, ScriptTitle, EditorialTitle, HeroBackdrop, riskColor, type LabelKind } from "./primitives";
 export { Spark } from "./Spark";
 export { Sheet } from "./Sheet";

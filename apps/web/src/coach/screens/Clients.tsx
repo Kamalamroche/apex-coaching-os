@@ -3,7 +3,7 @@ import { DEMO_FEATURES_CLIENT, demoFeatures } from "../../data/features";
 import { ProfileTabs } from "./ProfileTabs";
 import { CLIENTS, DEMO_CLIENT_ID, exerciseFor, firstName, formatRest, type TrainingMode } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { Avatar, BackLink, Bar, ClientTable, Label, Spark, riskColor, useUnits } from "@apex/ui";
+import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Label, Spark, riskColor, useUnits } from "@apex/ui";
 import { useState, lazy } from "react";
 import { useViewScroll } from "../../app/useViewScroll";
 import { useStore } from "../../data/StoreContext";
@@ -71,7 +71,11 @@ export function Clients({ id, setId, say, goBuild, startTab }: Props) {
   const tableRows = clientTableRows(roster.filter((r) => shown.has(r.client.id)), { daysSince: (x) => daysFromLabel(x.lastSeen), feePence: (x) => x.monthlyRevenue * 100 });
   return (
     <div className="full stack" style={{ gap: 18 }}>
-      <div><div className="eyebrow">Clients</div><h1 className="h1">{CLIENTS.length} active</h1></div>
+      <AreaHeader icon="clients" eyebrow="Clients" title={`${CLIENTS.length} active`} stats={[
+        { value: CLIENTS.filter((x) => x.risk !== "low").length, label: "Need you", tone: "var(--crit)" },
+        { value: `${Math.round(CLIENTS.reduce((n, x) => n + x.adherence, 0) / Math.max(CLIENTS.length, 1))}%`, label: "Avg adherence" },
+        { value: `£${CLIENTS.reduce((n, x) => n + x.monthlyRevenue, 0).toLocaleString("en-GB")}`, label: "A month" },
+      ]} />
       <input id="clientsearch" className="field" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips">{SEGMENTS.map((s) => <button key={s} className={`chip ${seg === s ? "on" : ""}`} onClick={() => setSeg(s)}>{s}</button>)}</div>
       <TagFilter tags={tags} value={tag} onChange={setTag} />

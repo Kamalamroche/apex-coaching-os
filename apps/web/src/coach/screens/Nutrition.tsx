@@ -1,5 +1,5 @@
 import { CLIENTS, DEMO_CLIENT_ID } from "@apex/core";
-import { Bar } from "@apex/ui";
+import { AreaHeader, Bar } from "@apex/ui";
 import { useState } from "react";
 import { SampleNote, useAppInfo } from "../../app/AppContext";
 import type { CoachLiveProps } from "../CoachApp";
@@ -15,7 +15,7 @@ export function CoachNutrition({ live, say }: { live?: CoachLiveProps; say: (m: 
   const [clientId, setClientId] = useState(DEMO_CLIENT_ID);
   return (
     <>
-      <div><div className="eyebrow">Nutrition</div><h1 className="h1">Targets and food logs</h1></div>
+      <AreaHeader icon="food" eyebrow="Nutrition" title="Targets and food logs" />
       {live ? (
         live.clients?.length ? (
           <select id="nutclient" className="field" value={live.activeClientId ?? ""} onChange={(e) => live.setActiveClientId(e.target.value)} aria-label="Client">

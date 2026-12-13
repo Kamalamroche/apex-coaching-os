@@ -1,5 +1,5 @@
 import { countOn, firstName, type AutomationSettings } from "@apex/core";
-import { Avatar, Icons } from "@apex/ui";
+import { AreaHeader, Avatar, Icons } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useAppInfo, useStoreStatus } from "../../app/AppContext";
 import { Thread } from "../../app/Thread";
@@ -90,7 +90,7 @@ export function Messages({ live, say, start }: { live?: CoachLiveProps; say: (m:
   }
   return (
     <>
-      <div><div className="eyebrow">Messages</div><h1 className="h1" style={{ fontSize: 22 }}>{clientName || "Loading…"}</h1></div>
+      <AreaHeader icon="chat" eyebrow="Messages" title={clientName || "Loading…"} small />
       {autoButton}
       {live && clients && clients.length > 1 && (
         <div className="chips" role="tablist" aria-label="Client">
