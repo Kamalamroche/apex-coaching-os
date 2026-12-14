@@ -1,10 +1,11 @@
-import { HEALTH_BANDS, pounds, voiceClock, type BizMonth, type GlanceTile, type BizSource, type HealthBand, type HealthPart } from "@apex/core";
+import { HEALTH_BANDS, incomeGrowth, incomeMix, pounds, voiceClock, type BizMonth, type GlanceTile, type BizSource, type HealthBand, type HealthPart } from "@apex/core";
 import { useEffect, useRef, useState } from "react";
 import { Icons } from "./icons";
 import { EditorialTitle, HeroBackdrop } from "./primitives";
 import { COACH_BANNERS } from "./coachArt";
 import "./business.css";
 import { ChartReading, ChartStats } from "./chartFrame";
+import { BarChart } from "./BarChart";
 
 /* Business dashboard, client health and chat tools, in the same poster language as Gym and Sessions.
    Colours come from the token set only: fees = action orange, packs = blue, programme sales = data cyan. */
@@ -27,6 +28,29 @@ export function BusinessHero({ title, caption, pills }: { title: string; caption
 const SHORT = (pence: number) => (pence >= 100000 ? `£${(pence / 100000).toFixed(1)}k` : pounds(Math.round(pence / 100) * 100));
 
 /** Six months of income, stacked: monthly fees, session packs, programme sales. */
+const SOURCE_NAME = { fees: "Monthly fees", packs: "Session packs", sales: "Programmes" } as const;
+const SOURCE_COLOUR = { fees: "var(--act)", packs: "var(--blue)", sales: "var(--data)" } as const;
+
+/** Share of each income source as a ring, total in the middle. */
+function SourceRing({ mix }: { mix: ReturnType<typeof incomeMix> }) {
+  const total = mix.reduce((a, p) => a + p.pence, 0);
+  const R = 34, C = 2 * Math.PI * R;
+  let off = 0;
+  return (
+    <svg viewBox="0 0 88 88" width="88" height="88" className="tc-ring" role="img" aria-label={mix.map((p) => `${SOURCE_NAME[p.key]} ${p.pct}%`).join(", ")}>
+      <circle cx="44" cy="44" r={R} fill="none" stroke="var(--line)" strokeWidth="10" />
+      {total > 0 && mix.filter((p) => p.pence > 0).map((p) => {
+        const len = (p.pence / total) * C;
+        const el = <circle key={p.key} cx="44" cy="44" r={R} fill="none" stroke={SOURCE_COLOUR[p.key]} strokeWidth="10" strokeDasharray={`${Math.max(0, len - 2)} ${C}`} strokeDashoffset={-off} transform="rotate(-90 44 44)" />;
+        off += len;
+        return el;
+      })}
+      <text x="44" y="42" textAnchor="middle" className="tc-ring-val">{SHORT(total)}</text>
+      <text x="44" y="56" textAnchor="middle" className="tc-ring-sub">{"total"}</text>
+    </svg>
+  );
+}
+
 export function IncomeBars({ months }: { months: BizMonth[] }) {
   const max = Math.max(1, ...months.map((m) => m.totalPence));
   const [sel, setSel] = useState<number | null>(null);
@@ -35,35 +59,33 @@ export function IncomeBars({ months }: { months: BizMonth[] }) {
   const paid = months.filter((m) => m.totalPence > 0);
   const avg = paid.length ? paid.reduce((a, m) => a + m.totalPence, 0) / paid.length : 0;
   const best = months.reduce((b, m) => (m.totalPence > (b?.totalPence ?? -1) ? m : b), months[0]);
+  const mix = incomeMix(months);
+  const growth = incomeGrowth(months);
   return (
     <div className="bz-income tc">
       {chosen && <ChartReading value={pounds(chosen.totalPence)} sub={<span>{pick === months.length - 1 ? `${chosen.label} so far` : chosen.label}{chosen.totalPence ? ` · fees ${SHORT(chosen.feesPence)} · packs ${SHORT(chosen.packsPence)} · programmes ${SHORT(chosen.salesPence)}` : ""}</span>} />}
-      <div className="bz-bars" role="img" aria-label={`Income by month: ${months.map((m) => `${m.label} ${pounds(m.totalPence)}`).join(", ")}`}>
-        {months.map((m, i) => {
-          const last = i === pick;
-          const h = (p: number) => `${(p / max) * 100}%`;
-          return (
-            <div key={m.key} className={`bz-col${last ? " now" : ""}`} style={{ ["--i" as string]: i, cursor: "pointer" }} onClick={() => setSel(i)}>
-              <span className="bz-val num">{m.totalPence ? SHORT(m.totalPence) : "–"}</span>
-              <div className="bz-stack">
-                {m.salesPence > 0 && <i className="s-sales" style={{ height: h(m.salesPence) }} />}
-                {m.packsPence > 0 && <i className="s-packs" style={{ height: h(m.packsPence) }} />}
-                {m.feesPence > 0 && <i className="s-fees" style={{ height: h(m.feesPence) }} />}
-              </div>
-              <span className="bz-month">{m.label}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="bz-key">
-        <span><i className="s-fees" />Monthly fees</span>
-        <span><i className="s-packs" />Session packs</span>
-        <span><i className="s-sales" />Programmes</span>
+      <BarChart label={`Income by month: ${months.map((m) => `${m.label} ${pounds(m.totalPence)}`).join(", ")}`} selected={pick} onSelect={setSel}
+        format={SHORT} avg={paid.length > 1 ? avg : null} callout={chosen ? SHORT(chosen.totalPence) : undefined}
+        bars={months.map((m) => ({
+          key: m.key,
+          label: m.label,
+          segments: [
+            { value: m.feesPence, colour: SOURCE_COLOUR.fees },
+            { value: m.packsPence, colour: SOURCE_COLOUR.packs },
+            { value: m.salesPence, colour: SOURCE_COLOUR.sales },
+          ],
+        }))} />
+      <div className="tc-sources">
+        <SourceRing mix={mix} />
+        <div className="tc-key col">
+          {mix.map((p) => <span key={p.key}><i style={{ background: SOURCE_COLOUR[p.key] }} />{SOURCE_NAME[p.key]}<b>{p.pct}%</b></span>)}
+        </div>
       </div>
       <ChartStats items={[
         { label: "Average", value: paid.length ? SHORT(avg) : "–" },
-        { label: "Best month", value: best && best.totalPence ? `${SHORT(best.totalPence)} · ${best.label}` : "–" },
+        { label: best && best.totalPence ? `Best · ${best.label}` : "Best month", value: best && best.totalPence ? SHORT(max) : "–" },
         { label: "Months paid", value: `${paid.length}/${months.length}` },
+        { label: "Growth", value: growth === null ? "–" : `${growth > 0 ? "+" : growth < 0 ? "−" : "±"}${Math.abs(growth)}%`, good: growth === null || growth === 0 ? null : growth > 0 },
       ]} />
     </div>
   );

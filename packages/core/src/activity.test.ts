@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activityFromTrack, activityLoad, loadVsUsual, bestEfforts, cumulativeMetres, cumulativeMoving, defaultName, elevationGain, formatDistance, formatDuration, formatPace, haversine,
+  activityFromTrack, trainingCalendar, activityLoad, loadVsUsual, bestEfforts, cumulativeMetres, cumulativeMoving, defaultName, elevationGain, formatDistance, formatDuration, formatPace, haversine,
   hrZoneOf, manualActivity, mergeActivities, newBests, splitsFor, thin, weekStart, weekTotals, weeklyMetres, type Activity, type TrackPoint,
 } from "./activity";
 import { sampleActivities } from "./data/activities";
@@ -116,6 +116,18 @@ describe("weeks, bests and merging", () => {
   const now = new Date(2026, 9, 29, 12); // a Thursday
   const act = (id: string, daysAgo: number, metres: number, extra: Partial<Activity> = {}): Activity => ({
     id, sport: "run", name: id, startedAt: new Date(now.getTime() - daysAgo * 86400000).toISOString(), metres, movingSeconds: metres / 3, elapsedSeconds: metres / 3, source: "manual", ...extra,
+  });
+
+  it("lays out the training calendar Monday first, with levels by minutes", () => {
+    const cal = trainingCalendar([act("a", 0, 5400), act("b", 0, 3600), act("c", 2, 1500), act("d", 2, 1200, { sport: "ride" })], "run", 2, now);
+    expect(cal).toHaveLength(2);
+    expect(cal[0]).toHaveLength(7);
+    expect(new Date(`${cal[0]![0]!.date}T12:00:00`).getDay()).toBe(1);
+    const today = cal[1]!.find((d) => d.date === "2026-10-29")!;
+    expect(today).toMatchObject({ minutes: 50, count: 2, metres: 9000, level: 2, future: false });
+    expect(cal[1]!.find((d) => d.date === "2026-10-27")!.level).toBe(1);
+    expect(cal[1]!.find((d) => d.date === "2026-10-30")!.future).toBe(true);
+    expect(cal[0]!.every((d) => d.level === 0)).toBe(true);
   });
 
   it("starts the week on Monday", () => {
