@@ -113,3 +113,6 @@
 .xl-card.picked{border-color:var(--viz-4);box-shadow:inset 0 0 0 1px var(--viz-4)}
 .xl-card.picked .xl-tick{background:var(--viz-4);border-color:var(--viz-4);color:var(--card)}
 @media (max-width:760px){.xl-bulk{padding:8px 10px;gap:6px}.xl-bulk .row{gap:6px !important}.xl-bulk .btn{padding:7px 10px;font-size:13px;min-height:0}.xl-bulk .xl-note{display:none}.xl-bulk-n{flex-basis:100%}.xl-bulk-done{margin-left:auto}.xl-bulk-move select{min-width:0;padding:7px 10px;font-size:13px}}
+.xl-src.s-team{background:var(--good-soft);color:var(--good);border-color:transparent;text-transform:none;letter-spacing:0;font-weight:600}
+.xl-shared{display:flex !important;flex-direction:row !important;gap:10px !important;align-items:flex-start;font-weight:400 !important}
+.xl-shared input{accent-color:var(--act);width:18px;height:18px;margin-top:1px;flex-shrink:0}

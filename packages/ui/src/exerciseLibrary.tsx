@@ -7,6 +7,7 @@ const SOURCE_LABEL = { apex: "APEX", custom: "Yours", youtube: "YouTube", upload
 /** Where an exercise comes from, as a small tag. */
 export function SourceTag({ exercise }: { exercise: Exercise }) {
   const s = sourceOf(exercise);
+  if (exercise.teamFrom) return <span className="xl-src s-team"><Icons.clients width={11} height={11} aria-hidden />Gym · {exercise.teamFrom.split(" ")[0]}</span>;
   return <span className={`xl-src s-${s}`}>{s === "youtube" ? <Icons.linkVideo width={11} height={11} aria-hidden /> : null}{SOURCE_LABEL[s]}</span>;
 }
 

@@ -12,11 +12,12 @@ import { StorageMeter, VideoUpload } from "./VideoUpload";
 
 const exerciseByIdSafe = (id: number) => { try { return exerciseById(id); } catch { return null; } };
 
-export type LibraryTab = "apex" | "mine" | "youtube" | "upload" | "create";
+export type LibraryTab = "apex" | "mine" | "gym" | "youtube" | "upload" | "create";
 
 const TABS: { id: LibraryTab; label: string; icon: keyof typeof Icons }[] = [
   { id: "apex", label: "APEX library", icon: "library" },
   { id: "mine", label: "My exercises", icon: "heart" },
+  { id: "gym", label: "Gym library", icon: "clients" },
   { id: "youtube", label: "YouTube exercise", icon: "linkVideo" },
   { id: "upload", label: "Upload video", icon: "upload" },
   { id: "create", label: "Create exercise", icon: "plus" },
@@ -42,7 +43,10 @@ export function ExerciseLibrary({ onBack, onUse, onUseMany, say, start = "apex",
   const [editing, setEditing] = useState<{ id: number | null; draft: ExerciseDraft } | null>(
     start === "create" || start === "youtube" || start === "upload" ? { id: null, draft: emptyDraft(startName) } : null,
   );
-  const own = useMemo(() => ownExercises(), [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Registered exercises include gym colleagues' shared ones: "own" is only yours.
+  const registered = useMemo(() => ownExercises(), [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const own = useMemo(() => registered.filter((e) => !e.teamFrom), [registered]);
+  const team = useMemo(() => registered.filter((e) => !e.archived && (e.teamFrom || e.shared)), [registered]);
   // Open at the top, and back to the top on every change of view.
   useEffect(() => { window.scrollTo({ top: 0 }); }, [tab, open, editing === null]);
   const mineCount = own.filter((e) => !e.archived).length + lib.saved.size;
@@ -79,11 +83,11 @@ export function ExerciseLibrary({ onBack, onUse, onUseMany, say, start = "apex",
         </div>
       </div>
       <nav className="xl-tabs" aria-label="Exercise library">
-        {TABS.map((t) => {
+        {TABS.filter((t) => t.id !== "gym" || !!lib.gym).map((t) => {
           const Ico = Icons[t.icon] as (p: { width: number; height: number }) => JSX.Element;
           return (
             <button key={t.id} className={`xl-tab${tab === t.id ? " on" : ""}`} aria-current={tab === t.id ? "page" : undefined} onClick={() => go(t.id)}>
-              <Ico width={16} height={16} />{t.label}{t.id === "mine" && <span className="tiny num">{mineCount}</span>}
+              <Ico width={16} height={16} />{t.label}{t.id === "mine" && <span className="tiny num">{mineCount}</span>}{t.id === "gym" && <span className="tiny num">{team.length}</span>}
             </button>
           );
         })}
@@ -107,12 +111,17 @@ export function ExerciseLibrary({ onBack, onUse, onUseMany, say, start = "apex",
           exercise={open}
           onBack={() => setOpen(null)}
           onUse={onUse}
-          onEdit={(e) => setEditing({ id: sourceOf(e) === "apex" ? null : e.id, draft: draftFrom(e) })}
+          onEdit={(e) => setEditing({ id: sourceOf(e) === "apex" || e.teamFrom ? null : e.id, draft: draftFrom(e) })}
           onDuplicate={async (e) => saved(await lib.api.duplicate(e), "copied")}
           onArchive={async (e, a) => { await lib.api.setArchived(e.id, a); setOpen({ ...e, archived: a }); say(a ? `${e.name} archived. Old workouts still show it.` : `${e.name} is back in your library`); }}
           onDelete={async (e) => { const r = await lib.api.remove(e.id); setOpen(null); say(r === "deleted" ? `${e.name} deleted` : `${e.name} is used in a workout, so it's archived instead`); }}
           say={say}
         />
+      ) : tab === "gym" ? (
+        <>
+          <p className="small" style={{ margin: 0 }}>Exercises the trainers at <b>{lib.gym}</b> share with each other. Add any of them to a workout, or make your own copy to change. Tick "Share with my gym" on your own exercises to add them here.</p>
+          <Browse list={team} onOpen={setOpen} empty="Nothing shared yet. Open one of your exercises, choose Edit and tick Share with my gym." />
+        </>
       ) : tab === "apex" ? (
         <Browse list={EXERCISES} onOpen={setOpen} empty="No APEX movement matches." />
       ) : (
@@ -267,7 +276,7 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
         <BackLink onClick={onBack}>All exercises</BackLink>
         {e.youtubeId ? <YoutubePlayer id={e.youtubeId} title={e.name} />
           : e.video ? <video className="xl-yt" style={{ objectFit: "cover" }} src={e.video.src} poster={e.video.poster} autoPlay muted loop playsInline controls preload="metadata" aria-label={`${e.name} demonstration`} />
-          : <div className="xl-novideo"><Icons.video width={22} height={22} /><span className="small">No video yet</span>{!apex && <button className="link small" onClick={() => onEdit(e)}>Add a video</button>}</div>}
+          : <div className="xl-novideo"><Icons.video width={22} height={22} /><span className="small">No video yet</span>{!apex && !e.teamFrom && <button className="link small" onClick={() => onEdit(e)}>Add a video</button>}</div>}
         {e.upload && e.video && <p className="xl-note" style={{ margin: 0 }}>Your own clip · {formatSeconds(e.upload.seconds)} · {formatBytes(e.upload.bytes)} · <a href={e.video.src} target="_blank" rel="noreferrer" download>Download</a></p>}
         {e.youtubeId && <p className="xl-note" style={{ margin: 0 }}>Plays in YouTube's own player. If the owner removes it, the exercise stays and the video shows as unavailable.</p>}
       </div>
@@ -281,11 +290,15 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
         {e.cues.length > 0 && <section><div className="eyebrow">Coaching notes</div><ol className="small">{e.cues.map((s) => <li key={s}>{s}</li>)}</ol></section>}
         {e.commonMistake && <section><div className="eyebrow">Mistake to avoid</div><p className="small" style={{ margin: "6px 0 0" }}>{e.commonMistake}</p></section>}
         {!!e.variations?.length && <section><div className="eyebrow">Variations</div><ol className="small">{e.variations.map((s) => <li key={s}>{s}</li>)}</ol></section>}
-        {(!apex || on) && !e.archived && <FolderSelect exercise={e} say={say} />}
+        {e.teamFrom && <p className="xl-note" style={{ margin: 0 }}>Shared by {e.teamFrom}{lib.gym ? ` at ${lib.gym}` : ""}. Only they can change it. Make your own copy to change it for your clients.</p>}
+        {!e.teamFrom && e.shared && <p className="xl-note" style={{ margin: 0 }}>Shared with your gym{lib.gym ? `, ${lib.gym}` : ""}: every trainer there can use it.</p>}
+        {(!apex || on) && !e.archived && !e.teamFrom && <FolderSelect exercise={e} say={say} />}
         {error && <p className="small" style={{ color: "var(--crit)", margin: 0 }}>{error}</p>}
         <div className="xl-actions">
           {onUse && !e.archived && <button className="btn act" onClick={() => onUse(e)}><Icons.plus width={14} height={14} /> Add to workout</button>}
-          {apex ? (
+          {e.teamFrom ? (
+            <button className="btn ghost" onClick={() => onEdit(e)}><Icons.copy width={14} height={14} /> Make my own copy</button>
+          ) : apex ? (
             <>
               <button className="btn ghost" aria-pressed={on} onClick={() => void lib.toggleSaved(e.id).catch((x: Error) => setError(x.message))}><Icons.heart width={14} height={14} style={on ? { fill: "currentColor", color: "var(--act)" } : undefined} /> {on ? "Saved" : "Save to My exercises"}</button>
               <button className="btn ghost" onClick={() => onEdit(e)}><Icons.edit width={14} height={14} /> Make my own version</button>
@@ -416,6 +429,12 @@ function ExerciseForm({ initial, initialPreview, editingId, first, onSave, onCan
         <label>Mistake to avoid<textarea className="field" rows={2} maxLength={600} value={d.commonMistake} onChange={(e) => set({ commonMistake: e.target.value })} /></label>
         <label>Variations <span className="tiny">One per line</span><textarea className="field" rows={2} value={text.variations} onChange={(e) => setText({ ...text, variations: e.target.value })} /></label>
         {!videoFirst && videoChoice}
+        {lib.gym && (
+          <label className="xl-shared">
+            <input type="checkbox" checked={d.shared} onChange={(e) => set({ shared: e.target.checked })} />
+            <span><b>Share with my gym</b><br /><span className="tiny">Every trainer at {lib.gym} can add it to their workouts. Only you can change it.</span></span>
+          </label>
+        )}
         {error && <p className="small" style={{ color: "var(--crit)", margin: 0 }} role="alert">{error}</p>}
         <div className="xl-actions">
           <button className="btn act" disabled={busy} onClick={() => void save()}><Icons.check width={14} height={14} /> {busy ? "Saving…" : editingId ? "Save changes" : "Save to My exercises"}</button>

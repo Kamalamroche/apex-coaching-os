@@ -33,7 +33,7 @@ export const searchWords = (query: string): string[] =>
 const haystack = (e: Exercise) =>
   [e.name, ...e.aliases, e.pattern, e.type, e.equipment, e.category, e.focus, ...e.muscles].join(" ").toLowerCase();
 
-export type SourceFilter = "All" | "APEX" | "Mine";
+export type SourceFilter = "All" | "APEX" | "Mine" | "Gym";
 
 export interface ExerciseFilter {
   query?: string;
@@ -64,7 +64,8 @@ export function filterExercises(list: Exercise[], f: ExerciseFilter): Exercise[]
     if (f.type && f.type !== "All" && e.type !== f.type) return false;
     if (f.equipment && f.equipment !== "All" && e.equipment !== f.equipment) return false;
     if (f.source === "APEX" && sourceOf(e) !== "apex") return false;
-    if (f.source === "Mine" && sourceOf(e) === "apex" && !f.saved?.has(e.id)) return false;
+    if (f.source === "Mine" && (sourceOf(e) === "apex" ? !f.saved?.has(e.id) : !!e.teamFrom)) return false;
+    if (f.source === "Gym" && !e.teamFrom && !(e.shared && e.ownerId)) return false;
     if (f.withVideo && !hasDemo(e)) return false;
     if (f.savedOnly && !f.saved?.has(e.id)) return false;
     if (words.length) {
@@ -95,18 +96,22 @@ export interface ExerciseDraft {
   youtubeUrl: string;
   /** The trainer's own uploaded clip, if any. It wins over a YouTube link. */
   upload: UploadedVideo | null;
+  /** Shared with the trainer's gym. */
+  shared: boolean;
 }
 
 export const emptyDraft = (name = ""): ExerciseDraft => ({
   name, category: "Full body", pattern: "Isolation", type: "Strength", equipment: "Bodyweight", muscles: [], difficulty: null,
-  description: "", steps: [], cues: [], commonMistake: "", variations: [], youtubeUrl: "", upload: null,
+  description: "", steps: [], cues: [], commonMistake: "", variations: [], youtubeUrl: "", upload: null, shared: false,
 });
 
-/** The form for an existing exercise: edit your own, or start a private copy of an APEX one. */
+/** The form for an existing exercise: edit your own, or start a private copy of an APEX or gym colleague's one. */
 export const draftFrom = (e: Exercise): ExerciseDraft => ({
   name: e.name, category: e.category, pattern: e.pattern, type: e.type, equipment: e.equipment, muscles: [...e.muscles],
   difficulty: e.difficulty ?? null, description: e.description ?? "", steps: [...(e.steps ?? [])], cues: [...e.cues],
-  commonMistake: e.commonMistake, variations: [...(e.variations ?? [])], youtubeUrl: e.youtubeId ? `https://youtu.be/${e.youtubeId}` : "", upload: e.upload ?? null,
+  commonMistake: e.commonMistake, variations: [...(e.variations ?? [])], youtubeUrl: e.youtubeId ? `https://youtu.be/${e.youtubeId}` : "",
+  // A gym colleague's clip stays in their storage: your own copy starts without it, and private.
+  upload: e.teamFrom ? null : e.upload ?? null, shared: !e.teamFrom && !!e.shared,
 });
 
 export const NAME_MAX = 80;
@@ -153,10 +158,11 @@ export interface ExerciseRow {
   poster_path?: string | null;
   video_seconds?: number | null;
   video_bytes?: number | null;
+  visibility?: string | null;
 }
 
 /** The columns a trainer's exercise is read with (stage 1: written and YouTube exercises). */
-export const EXERCISE_COLUMNS_V1 = "id, owner_coach_id, name, aliases, pattern, body_area, equipment, muscles, cues, common_mistake, training_type, focus, source, description, steps, difficulty, variations, youtube_id, archived_at";
+export const EXERCISE_COLUMNS_V1 = "id, owner_coach_id, name, aliases, pattern, body_area, equipment, muscles, cues, common_mistake, training_type, focus, source, visibility, description, steps, difficulty, variations, youtube_id, archived_at";
 /** With uploaded videos (stage 2). */
 export const EXERCISE_COLUMNS = `${EXERCISE_COLUMNS_V1}, video_path, poster_path, video_seconds, video_bytes`;
 /** The video columns, left out when writing to a database without stage 2. */
@@ -188,6 +194,7 @@ export function fromExerciseRow(r: ExerciseRow): Exercise {
     ...(r.variations?.length ? { variations: r.variations } : {}),
     ...(r.youtube_id ? { youtubeId: r.youtube_id } : {}),
     ...(r.archived_at ? { archived: true } : {}),
+    ...(r.visibility === "team" ? { shared: true } : {}),
     ...(r.video_path ? { upload: { path: r.video_path, posterPath: r.poster_path ?? null, seconds: Number(r.video_seconds ?? 0), bytes: Number(r.video_bytes ?? 0) } } : {}),
   };
 }
@@ -215,6 +222,7 @@ export function toExerciseRow(d: ExerciseDraft, coachId: string): Omit<ExerciseR
     poster_path: d.upload?.posterPath ?? null,
     video_seconds: d.upload ? Math.round(d.upload.seconds) : null,
     video_bytes: d.upload?.bytes ?? null,
+    visibility: d.shared ? "team" : "private",
   };
 }
 

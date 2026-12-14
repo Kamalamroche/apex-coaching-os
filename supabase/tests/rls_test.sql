@@ -2716,3 +2716,44 @@ do $$ begin
   assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a002')) = 0, 'outsider trainer sees no brand';
 end $$;
 reset role;
+
+-- gym exercise library: shared exercises readable by the gym and its trainers' clients; only the owner changes them
+reset role;
+insert into auth.users values ('000000b4-0000-0000-0000-0000000c0001'),('000000b4-0000-0000-0000-0000000c0002'),('000000b4-0000-0000-0000-0000000c0003'),('000000b4-0000-0000-0000-0000000c0004'),('000000b4-0000-0000-0000-0000000c0005');
+insert into profiles values ('000000b4-0000-0000-0000-0000000c0001','coach','Team Owner'),('000000b4-0000-0000-0000-0000000c0002','coach','Team Trainer'),('000000b4-0000-0000-0000-0000000c0003','client','Team Client'),('000000b4-0000-0000-0000-0000000c0004','coach','Team Outsider'),('000000b4-0000-0000-0000-0000000c0005','client','Team Outsider Client');
+insert into coach_clients (coach_id, client_id) values ('000000b4-0000-0000-0000-0000000c0002','000000b4-0000-0000-0000-0000000c0003'),('000000b4-0000-0000-0000-0000000c0004','000000b4-0000-0000-0000-0000000c0005');
+insert into gyms (id, name, owner_id) values ('000000b4-0000-0000-0000-0000000c9000', 'Team Gym', '000000b4-0000-0000-0000-0000000c0001');
+insert into gym_members (gym_id, coach_id, role) values ('000000b4-0000-0000-0000-0000000c9000','000000b4-0000-0000-0000-0000000c0001','owner'),('000000b4-0000-0000-0000-0000000c9000','000000b4-0000-0000-0000-0000000c0002','trainer');
+set role authenticated;
+select pg_temp.as_user('000000b4-0000-0000-0000-0000000c0001');
+insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, visibility, video_path, video_seconds, video_bytes)
+  values ('000000b4-0000-0000-0000-0000000c0001', 'Team Sled Push', 'carry', 'Full body', 'Sled', 'upload', 'team', '000000b4-0000-0000-0000-0000000c0001/sled.mp4', 20, 1000);
+insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, visibility)
+  values ('000000b4-0000-0000-0000-0000000c0001', 'Team Private Drill', 'core', 'Core', 'Box', 'custom', 'private');
+insert into storage.objects (bucket_id, name) values ('exercise-videos', '000000b4-0000-0000-0000-0000000c0001/sled.mp4');
+select pg_temp.as_user('000000b4-0000-0000-0000-0000000c0002');
+do $$ begin
+  assert (select count(*) from exercises where name = 'Team Sled Push') = 1, 'gym trainer reads a shared exercise';
+  assert (select count(*) from exercises where name = 'Team Private Drill') = 0, 'gym trainer cannot read a private one';
+  assert (select count(*) from storage.objects where name = '000000b4-0000-0000-0000-0000000c0001/sled.mp4') = 1, 'gym trainer can watch the shared clip';
+  update exercises set name = 'Taken over' where name = 'Team Sled Push';
+end $$;
+select pg_temp.as_user('000000b4-0000-0000-0000-0000000c0003');
+do $$ begin
+  assert (select count(*) from exercises where name = 'Team Sled Push') = 1, 'client of a gym trainer reads it';
+  assert (select count(*) from exercises where name = 'Team Private Drill') = 0, 'client cannot read the private one';
+  assert (select count(*) from storage.objects where name = '000000b4-0000-0000-0000-0000000c0001/sled.mp4') = 1, 'client can watch the shared clip';
+end $$;
+select pg_temp.as_user('000000b4-0000-0000-0000-0000000c0004');
+do $$ begin
+  assert (select count(*) from exercises where name = 'Team Sled Push') = 0, 'outsider trainer cannot read it';
+  assert (select count(*) from storage.objects where name = '000000b4-0000-0000-0000-0000000c0001/sled.mp4') = 0, 'outsider cannot watch it';
+end $$;
+select pg_temp.as_user('000000b4-0000-0000-0000-0000000c0005');
+do $$ begin
+  assert (select count(*) from exercises where name = 'Team Sled Push') = 0, 'outsider client cannot read it';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from exercises where name = 'Team Sled Push') = 1, 'only the owner can rename it';
+end $$;

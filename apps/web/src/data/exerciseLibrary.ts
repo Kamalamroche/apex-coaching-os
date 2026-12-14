@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface ExerciseLibraryApi {
   /** Loads the trainer's own exercises (archived too, so old workouts still show them) and saved ids.
       `videos` is false until the video storage step has been run. */
-  load(): Promise<{ saved: Set<number>; videos: boolean; folders: ExerciseFolder[] | null; filed: Map<number, string> }>;
+  load(): Promise<{ saved: Set<number>; videos: boolean; folders: ExerciseFolder[] | null; filed: Map<number, string>; /** The trainer's gym, if any: colleagues' shared exercises are loaded too. */ gym: string | null }>;
   create(d: ExerciseDraft): Promise<Exercise>;
   update(id: number, d: ExerciseDraft): Promise<Exercise>;
   duplicate(e: Exercise): Promise<Exercise>;
@@ -86,6 +86,20 @@ export function liveExerciseLibrary(db: SupabaseClient, coachId: string): Exerci
     if (ownExercises().some((e) => e.id !== exceptId && e.upload?.path === v.path)) return;
     await db.storage.from(VIDEO_BUCKET).remove([v.path, ...(v.posterPath ? [v.posterPath] : [])]);
   };
+  /** Exercises gym colleagues shared (the database only returns those of the trainer's own gym). */
+  async function loadTeam(): Promise<string | null> {
+    const { data: g } = await db.rpc("my_gym").maybeSingle<{ id: string; name: string }>();
+    if (!g) return null;
+    const [rows, team] = await Promise.all([
+      db.from("exercises").select(cols()).eq("visibility", "team").neq("owner_coach_id", coachId).is("archived_at", null).returns<ExerciseRow[]>(),
+      db.rpc("gym_team"),
+    ]);
+    if (rows.error) return g.name;
+    const names = new Map(((team.data ?? []) as { coach_id: string; full_name: string }[]).map((m) => [m.coach_id, m.full_name]));
+    const list = (rows.data ?? []).map((r) => ({ ...fromExerciseRow(r), teamFrom: names.get(r.owner_coach_id ?? "") ?? "A colleague" }));
+    registerExercises(await withVideoLinks(db, list));
+    return g.name;
+  }
   async function setArchived(id: number, archived: boolean) {
     const { error } = await db.from("exercises").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id).eq("owner_coach_id", coachId);
     if (error) throw fail(error);
@@ -101,6 +115,7 @@ export function liveExerciseLibrary(db: SupabaseClient, coachId: string): Exerci
       }
       if (res.error) throw fail(res.error);
       registerExercises(await withVideoLinks(db, (res.data ?? []).map(fromExerciseRow)));
+      const gym = await loadTeam();
       const { data: saved, error: sErr } = await db.from("coach_saved_exercises").select("exercise_id").eq("coach_id", coachId).returns<{ exercise_id: number }[]>();
       if (sErr) throw fail(sErr);
       const [fo, fi] = await Promise.all([
@@ -110,7 +125,7 @@ export function liveExerciseLibrary(db: SupabaseClient, coachId: string): Exerci
       // Until the folders step is run, the folder buttons stay hidden.
       const folders = fo.error || fi.error ? null : fo.data ?? [];
       const filed = new Map((fi.data ?? []).map((r) => [Number(r.exercise_id), r.folder_id]));
-      return { saved: new Set((saved ?? []).map((r) => Number(r.exercise_id))), videos, folders, filed };
+      return { saved: new Set((saved ?? []).map((r) => Number(r.exercise_id))), videos, folders, filed, gym };
     },
     create: (d) => write(checked(d)),
     async update(id, d) {
@@ -201,18 +216,32 @@ const SAMPLES: Exercise[] = [
     difficulty: "Intermediate", description: "Hip control on one leg. Great before single-leg work.",
     steps: ["Stand on one leg, soft knee, band round the hips", "Hinge until your chest is level", "Open the hips to the side, then close them back under control"],
     cues: ["Keep the standing knee over the middle of the foot", "Move from the hip, not the lower back"], commonMistake: "Rushing the turn and losing balance.",
-    variations: ["Hold a wall for balance", "Add a pause at the open position"], youtubeUrl: "", upload: null,
+    variations: ["Hold a wall for balance", "Add a pause at the open position"], youtubeUrl: "", upload: null, shared: true,
   }, 100002),
   draftToExercise({
     name: "Copenhagen Plank", category: "Core", pattern: "Core", type: "Isometric", equipment: "Box", muscles: ["Adductors", "Obliques"],
     difficulty: "Advanced", description: "Side plank with the top leg on a bench.", steps: [], cues: ["Long line from head to heel"], commonMistake: "Hips dropping.",
-    variations: ["Short lever: knee on the bench"], youtubeUrl: "", upload: null,
+    variations: ["Short lever: knee on the bench"], youtubeUrl: "", upload: null, shared: false,
   }, 100001),
+];
+
+/* Two exercises gym colleagues shared, so the demo's Gym library tab shows how sharing works. */
+const TEAM_SAMPLES: Exercise[] = [
+  { ...draftToExercise({
+    name: "Sled Push Intervals", category: "Full body", pattern: "Carry", type: "Power", equipment: "Sled", muscles: ["Quads", "Glutes", "Calves"],
+    difficulty: "Intermediate", description: "Hyrox-style sled push: 4 x 15 m, walk back to rest.", steps: ["Arms long, hands high on the poles", "Drive with short, fast steps", "Walk back, then go again"],
+    cues: ["Lean at 45 degrees", "Push the floor away"], commonMistake: "Standing too upright and losing drive.", variations: ["Heavier, 10 m", "Lighter, 25 m for speed"], youtubeUrl: "", upload: null, shared: true,
+  }, 100101, "t-amara"), teamFrom: "Amara Okafor" },
+  { ...draftToExercise({
+    name: "Tempo Split Squat 3-1-1", category: "Legs", pattern: "Squat", type: "Accessory", equipment: "Dumbbell", muscles: ["Quads", "Glutes"],
+    difficulty: "Beginner", description: "Three seconds down, one second pause, one second up. Great after a knee niggle.", steps: [], cues: ["Front shin can travel forward", "Stay tall"],
+    commonMistake: "Bouncing out of the bottom.", variations: ["Bodyweight only", "Back foot raised"], youtubeUrl: "", upload: null, shared: true,
+  }, 100102, "t-luis"), teamFrom: "Luis Moreno" },
 ];
 
 /** Demo: makes the trainer's own exercises (kept in this browser) known before any workout using them is shown,
     in the client app too. */
-export const registerDemoExercises = (): void => registerExercises(withDemoLinks(read<Exercise[] | null>(OWN, null) ?? SAMPLES));
+export const registerDemoExercises = (): void => registerExercises([...withDemoLinks(read<Exercise[] | null>(OWN, null) ?? SAMPLES), ...TEAM_SAMPLES]);
 
 /* Demo uploads play from this browser's memory for this visit only (a video is too big to keep in local storage). */
 const demoClips = new Map<string, string>();
@@ -231,8 +260,8 @@ export function demoExerciseLibrary(): ExerciseLibraryApi {
   const put = (ex: Exercise) => { store([ex, ...all().filter((e) => e.id !== ex.id)]); return ex; };
   return {
     async load() {
-      registerExercises(withDemoLinks(all()));
-      return { saved: new Set(read<number[]>(SAVED, [1, 4, 9])), videos: true, folders: read(FOLDERS, SAMPLE_FOLDERS), filed: new Map(read(FILED, SAMPLE_FILED)) };
+      registerExercises([...withDemoLinks(all()), ...TEAM_SAMPLES]);
+      return { gym: "HELIX Performance", saved: new Set(read<number[]>(SAVED, [1, 4, 9])), videos: true, folders: read(FOLDERS, SAMPLE_FOLDERS), filed: new Map(read(FILED, SAMPLE_FILED)) };
     },
     async create(d) {
       const p = exerciseDraftProblem(d);

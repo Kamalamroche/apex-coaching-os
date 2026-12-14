@@ -44,6 +44,10 @@ export interface Exercise {
   archived?: boolean;
   /** The trainer's own clip (source "upload"). `video` carries a playable link to it once signed. */
   upload?: UploadedVideo;
+  /** Shared with the trainer's gym: every trainer there can use it. */
+  shared?: boolean;
+  /** Another trainer's exercise shared with the gym: that trainer's name. Missing for your own. */
+  teamFrom?: string;
 }
 
 /** apex = the shared APEX library; custom = written by the trainer; youtube = a trainer's YouTube link; upload = the trainer's own clip. */

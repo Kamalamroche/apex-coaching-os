@@ -1,8 +1,9 @@
 import { BODY_AREAS, EQUIPMENT, PATTERNS, TRAINING_TYPES, activeFilterCount, type ExerciseFilter, type SourceFilter } from "@apex/core";
 import { Icons } from "@apex/ui";
 import { useState, type ReactNode } from "react";
+import { useExerciseLibrary } from "../exerciseLibraryContext";
 
-const SOURCES: SourceFilter[] = ["All", "APEX", "Mine"];
+const SOURCES: SourceFilter[] = ["All", "APEX", "Mine", "Gym"];
 
 /** Search + body-area chips, and a Filters panel: equipment, pattern, type, source, has video, saved. All combine. */
 export function ExerciseFilters({ filter, set, placeholder, showSource = true, areaChips = true, chipsAfter }: {
@@ -14,6 +15,7 @@ export function ExerciseFilters({ filter, set, placeholder, showSource = true, a
   /** Extra chips after the body areas, e.g. "Race stations". */
   chipsAfter?: ReactNode;
 }) {
+  const lib = useExerciseLibrary();
   const [open, setOpen] = useState(false);
   const extra = activeFilterCount({ ...filter, area: "All" });
   const patch = (p: Partial<ExerciseFilter>) => set({ ...filter, ...p });
@@ -54,7 +56,7 @@ export function ExerciseFilters({ filter, set, placeholder, showSource = true, a
           <div className="xl-toggles">
             {showSource && (
               <span className="xl-seg" role="radiogroup" aria-label="Source">
-                {SOURCES.map((s) => <button key={s} role="radio" aria-checked={(filter.source ?? "All") === s} className={(filter.source ?? "All") === s ? "on" : ""} onClick={() => patch({ source: s })}>{s === "Mine" ? "My exercises" : s}</button>)}
+                {SOURCES.filter((s) => s !== "Gym" || !!lib.gym).map((s) => <button key={s} role="radio" aria-checked={(filter.source ?? "All") === s} className={(filter.source ?? "All") === s ? "on" : ""} onClick={() => patch({ source: s })}>{s === "Mine" ? "My exercises" : s}</button>)}
               </span>
             )}
             <button className={`chip ${filter.withVideo ? "on" : ""}`} aria-pressed={!!filter.withVideo} onClick={() => patch({ withVideo: !filter.withVideo })}><Icons.play width={11} height={11} /> Has video</button>
