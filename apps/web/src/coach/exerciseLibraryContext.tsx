@@ -13,6 +13,8 @@ interface LibraryState {
   ready: boolean;
   /** False until the video storage step has been run: the upload tab explains what's needed. */
   videos: boolean;
+  /** The trainer's gym name, when they work in one: the Gym library tab and "Share with my gym" show. */
+  gym: string | null;
   /** The trainer's folders, in order. Null until the folders SQL step has been run: folder buttons stay hidden. */
   folders: ExerciseFolder[] | null;
   /** Exercise id → folder id. */
@@ -41,11 +43,12 @@ export function ExerciseLibraryProvider({ live, children }: { live?: CoachLivePr
   const [saved, setSaved] = useState<ReadonlySet<number>>(new Set());
   const [ready, setReady] = useState(false);
   const [videos, setVideos] = useState(false);
+  const [gym, setGym] = useState<string | null>(null);
   const [folders, setFolders] = useState<ExerciseFolder[] | null>(null);
   const [filed, setFiled] = useState<FolderMap>(new Map());
   useEffect(() => {
     let on = true;
-    api.load().then((r) => { if (on) { setSaved(r.saved); setVideos(r.videos); setFolders(r.folders && sortFolders(r.folders)); setFiled(r.filed); setReady(true); } }, (e: Error) => { if (on) setReady(e.message !== LIBRARY_NEEDS_UPDATE); });
+    api.load().then((r) => { if (on) { setSaved(r.saved); setVideos(r.videos); setGym(r.gym); setFolders(r.folders && sortFolders(r.folders)); setFiled(r.filed); setReady(true); } }, (e: Error) => { if (on) setReady(e.message !== LIBRARY_NEEDS_UPDATE); });
     return () => { on = false; };
   }, [api]);
   const toggleSaved = useCallback(async (id: number) => {
@@ -93,15 +96,15 @@ export function ExerciseLibraryProvider({ live, children }: { live?: CoachLivePr
       throw e;
     }
   }, [api, filed, setSavedMany]);
-  const value = useMemo(() => ({ api, saved, toggleSaved, ready, videos, folders, filed, createFolder, renameFolder, deleteFolder, file, setSavedMany }),
-    [api, saved, toggleSaved, ready, videos, folders, filed, createFolder, renameFolder, deleteFolder, file, setSavedMany]);
+  const value = useMemo(() => ({ api, saved, toggleSaved, ready, videos, gym, folders, filed, createFolder, renameFolder, deleteFolder, file, setSavedMany }),
+    [api, saved, toggleSaved, ready, videos, gym, folders, filed, createFolder, renameFolder, deleteFolder, file, setSavedMany]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 /** The library for screens inside the coach app. Outside the provider (e.g. tests), a demo library. */
 export function useExerciseLibrary(): LibraryState {
   const v = useContext(Ctx);
-  const fallback = useMemo<LibraryState>(() => ({ api: demoExerciseLibrary(), saved: new Set(), toggleSaved: async () => {}, ready: false, videos: false, folders: null, filed: new Map(),
+  const fallback = useMemo<LibraryState>(() => ({ api: demoExerciseLibrary(), saved: new Set(), toggleSaved: async () => {}, ready: false, videos: false, gym: null, folders: null, filed: new Map(),
     createFolder: async () => { throw new Error("No library"); }, renameFolder: async () => {}, deleteFolder: async () => {}, file: async () => {}, setSavedMany: async () => {} }), []);
   return v ?? fallback;
 }

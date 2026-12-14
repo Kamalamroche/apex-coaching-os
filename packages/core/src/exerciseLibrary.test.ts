@@ -57,3 +57,24 @@ describe("trainer exercises", () => {
     expect(exerciseById(100001).archived).toBe(true);
   });
 });
+
+describe("gym shared exercises", () => {
+  const base = draftToExercise({ ...emptyDraft("Sled Push Drill"), shared: true }, 100050, "c1");
+  const theirs = { ...base, teamFrom: "Amara Okafor", upload: { path: "c2/x.mp4", posterPath: null, seconds: 20, bytes: 1000 } };
+  it("keeps the shared flag through the database row", () => {
+    expect(base.shared).toBe(true);
+    expect(draftToExercise(emptyDraft("Private One"), 100051, "c1").shared).toBeUndefined();
+  });
+  it("copies a colleague's exercise as private, without their clip", () => {
+    const d = draftFrom(theirs);
+    expect(d.shared).toBe(false);
+    expect(d.upload).toBeNull();
+    expect(draftFrom(base).shared).toBe(true);
+  });
+  it("filters Mine and Gym apart", () => {
+    const list = [base, theirs];
+    expect(filterExercises(list, { source: "Mine" }).map((e) => e.teamFrom ?? "me")).toEqual(["me"]);
+    expect(filterExercises(list, { source: "Gym" })).toHaveLength(2);
+    expect(filterExercises([{ ...base, shared: false }], { source: "Gym" })).toHaveLength(0);
+  });
+});
