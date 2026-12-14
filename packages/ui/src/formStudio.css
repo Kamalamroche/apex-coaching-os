@@ -1,0 +1,88 @@
+/* Form studio. The panel is always dark, like a broadcast graphic, so it reads the same on both themes.
+   Local copies of the dark-theme tokens keep the colours inside the token set. */
+.fa{
+  --fa-bg:#0D0F13; --fa-bg2:#12151B; --fa-card:#171A21; --fa-line:#272C36; --fa-text:#F5F5F3; --fa-text2:#AAAFB9; --fa-text3:#717783;
+  --fa-good:#22C55E; --fa-bad:#F0524A; --fa-data:#38BDF8; --fa-mark:#FF6A1A;
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,380px); gap:0;
+  background:var(--fa-bg); border-radius:var(--r-lg); overflow:hidden; border:1px solid var(--fa-line);
+  color:var(--fa-text);
+}
+.fa-stage{position:relative; justify-self:center; align-self:start; max-width:100%; background:#000; overflow:hidden}
+.fa-stage video,.fa-stage canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.fa-stage video{object-fit:fill; cursor:pointer}
+.fa-stage canvas{pointer-events:none}
+.fa-controls{position:absolute; left:10px; right:10px; bottom:10px; display:flex; align-items:center; gap:10px; padding:6px 10px 6px 6px;
+  background:rgba(13,15,19,.62); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.12); border-radius:var(--pill)}
+.fa-play{width:32px; height:32px; border-radius:50%; border:0; display:grid; place-items:center; background:var(--fa-text); color:var(--fa-bg); cursor:pointer; flex:none}
+.fa-controls input[type=range]{flex:1; accent-color:var(--fa-mark); min-width:0}
+.fa-time{font:500 11px var(--num); color:var(--fa-text2); white-space:nowrap}
+
+.fa-panel{background:linear-gradient(180deg,var(--fa-bg2),var(--fa-bg)); padding:18px 18px 16px; display:flex; flex-direction:column; gap:14px; border-left:1px solid var(--fa-line); min-width:0}
+.fa-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+.fa-title{font:800 24px/1.02 var(--head); text-transform:uppercase; letter-spacing:-.01em}
+.fa-sub{font:500 12px var(--ui); color:var(--fa-text2); margin-top:4px}
+.fa-score{display:flex; align-items:baseline; gap:2px; font-family:var(--num)}
+.fa-score b{font:700 40px/1 var(--head); letter-spacing:-.03em}
+.fa-score span{font-size:12px; color:var(--fa-data)}
+.fa-score.ok b{color:var(--fa-text)} .fa-score.bad b{color:var(--fa-bad)}
+
+.fa-phases{display:grid; grid-template-columns:repeat(4,1fr); gap:4px}
+.fa-phases span{font:600 11px var(--ui); text-align:center; padding:6px 0; border-radius:6px; background:var(--fa-card); color:var(--fa-text3); transition:background .15s,color .15s}
+.fa-phases span.on{background:var(--fa-data); color:#04121B}
+
+.fa-reps{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:6px}
+.fa-rep span{white-space:nowrap}
+.fa-rep{position:relative; display:flex; justify-content:space-between; align-items:baseline; padding:8px 10px 12px; border-radius:8px; border:1px solid var(--fa-line); background:var(--fa-card); color:var(--fa-text2); cursor:pointer; font:500 11px var(--ui); text-align:left}
+.fa-rep b{font:700 20px/1 var(--num); color:var(--fa-text)}
+.fa-rep i{position:absolute; left:10px; right:10px; bottom:6px; height:3px; border-radius:2px; background:var(--fa-line)}
+.fa-rep i::after{content:""; position:absolute; inset:0 auto 0 0; width:var(--w); border-radius:2px; background:var(--fa-good)}
+.fa-rep.bad i::after{background:var(--fa-bad)} .fa-rep.bad b{color:var(--fa-bad)}
+.fa-rep.on{border-color:var(--fa-data); box-shadow:0 0 0 1px var(--fa-data) inset}
+
+.fa-chart svg{width:100%; height:84px; display:block; margin:6px 0 4px}
+.fa-chart .band{fill:rgba(255,255,255,.035)} .fa-chart .band.on{fill:rgba(56,189,248,.12)}
+.fa-chart .grid{stroke:var(--fa-line); stroke-width:1; vector-effect:non-scaling-stroke; stroke-dasharray:3 3}
+.fa-chart .trace{fill:none; stroke:var(--fa-text2); stroke-width:1.6; vector-effect:non-scaling-stroke; stroke-linejoin:round}
+.fa-chart .lift{stroke:var(--fa-good); stroke-width:3; vector-effect:non-scaling-stroke; stroke-linecap:round}
+.fa-chart .cursor{stroke:var(--fa-data); stroke-width:1.5; vector-effect:non-scaling-stroke}
+.fa-chart .dot{fill:var(--fa-data); stroke:var(--fa-bg); stroke-width:1.5; vector-effect:non-scaling-stroke}
+.fa-row{display:flex; justify-content:space-between; gap:8px; font:600 12px var(--ui)}
+.fa-dim{color:var(--fa-text3); font:500 10px var(--num)}
+
+.fa-big{display:flex; align-items:center; gap:8px; padding:4px 0 2px; border-top:1px solid var(--fa-line); padding-top:12px}
+.fa-big>b{font:800 52px/1 var(--head); letter-spacing:-.04em; font-variant-numeric:tabular-nums}
+.fa-unit{font:600 13px var(--num); color:var(--fa-text2); align-self:flex-end; margin-bottom:6px}
+.fa-dir{display:flex; align-items:center; gap:6px; margin-left:auto; color:var(--fa-text3); font-size:14px}
+.fa-dir small{font:500 11px/1.3 var(--ui); color:var(--fa-text2)}
+.fa-dir.up{color:var(--fa-good)} .fa-dir.down{color:var(--fa-data)}
+
+.fa-label{font:700 11px var(--ui); letter-spacing:.06em; text-transform:uppercase; color:var(--fa-text2); margin-bottom:-6px}
+.fa-stats{display:grid; grid-template-columns:1fr 1fr; gap:10px 14px}
+.fa-stats small{display:block; font:500 11px var(--ui); color:var(--fa-text3)}
+.fa-stats b{font:700 20px/1.15 var(--num); letter-spacing:-.02em}
+
+.fa-live{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+.fa-live li{display:flex; align-items:center; gap:10px; font:500 13px var(--ui); color:var(--fa-text2)}
+.fa-live b{margin-left:auto; font:700 14px var(--num); color:var(--fa-text)}
+.fa-num-line{background:transparent!important; border:2px solid var(--fa-mark)}
+.fa-num{width:20px; height:20px; border-radius:50%; display:grid; place-items:center; background:var(--fa-mark); color:#140600; font:700 11px var(--num); flex:none}
+
+.fa-foot{display:flex; flex-wrap:wrap; gap:6px}
+.fa-chip{font:600 11px var(--ui); padding:5px 9px; border-radius:var(--pill); background:var(--fa-card); color:var(--fa-text2); border:1px solid var(--fa-line)}
+.fa-chip.ok{color:var(--fa-good); border-color:color-mix(in srgb,var(--fa-good) 45%,transparent); background:color-mix(in srgb,var(--fa-good) 12%,transparent)}
+.fa-chip.bad{color:var(--fa-bad); border-color:color-mix(in srgb,var(--fa-bad) 45%,transparent); background:color-mix(in srgb,var(--fa-bad) 12%,transparent)}
+.fa-note{display:flex; gap:8px; align-items:flex-start; font:500 11px/1.4 var(--ui); color:var(--fa-text3)}
+
+/* Side by side when there's room, stacked in a phone-width column. */
+.fa-wrap{container-type:inline-size}
+@container (max-width:720px){
+  .fa{grid-template-columns:1fr}
+  .fa-panel{border-left:0; border-top:1px solid var(--fa-line)}
+}
+
+/* Best rep ghost */
+.fa-ghost{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.fa-toggle{display:inline-flex; align-items:center; gap:8px; font:600 12px var(--ui); color:var(--fa-text2); background:var(--fa-card); border:1px solid var(--fa-line); border-radius:var(--pill); padding:6px 11px; cursor:pointer}
+.fa-toggle.on{color:var(--fa-text); border-color:color-mix(in srgb,var(--fa-text) 40%,transparent)}
+.fa-ghost-key{width:18px; height:0; border-top:2px dashed currentColor; opacity:.85}
+.fa-ghost .fa-dim{font:500 12px var(--ui); flex:1 1 160px; line-height:1.35}

@@ -123,3 +123,4 @@ export * from "./incomeGoal";
 export * from "./coachSetup";
 export * from "./workoutCommand";
 export * from "./aiConnect";
+export * from "./formAnalysis";

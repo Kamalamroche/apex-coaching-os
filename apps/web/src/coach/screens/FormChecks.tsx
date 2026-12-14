@@ -2,6 +2,7 @@ import { firstName, shortDate } from "@apex/core";
 import { useState } from "react";
 import { FormVideo } from "../../app/FormVideo";
 import { useFormCheckStore, useFormChecks } from "../../data/FormCheckContext";
+import { FormAnalysisPanel } from "./FormAnalysis";
 
 /** Coach: the client's technique videos, newest first, with a reply box on each one still waiting. */
 export function ClientFormChecks({ clientName, say }: { clientName: string; say: (m: string) => void }) {
@@ -33,6 +34,7 @@ export function ClientFormChecks({ clientName, say }: { clientName: string; say:
           <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">{c.exercise}</h3><span className="tiny">{c.reviewedAt ? "" : "New · "}{shortDate(c.createdAt)}</span></div>
           <FormVideo check={c} />
           {c.note && <div className="small" style={{ color: "var(--text)" }}>{name}: “{c.note}”</div>}
+          <FormAnalysisPanel check={c} clientName={clientName} onDraft={c.reviewedAt ? undefined : (text) => setDrafts((d) => ({ ...d, [c.id]: text }))} />
           {c.reviewedAt ? (
             c.coachReply && <div className="fc-reply"><div className="tiny">Your reply</div><div className="small" style={{ color: "var(--text)", whiteSpace: "pre-wrap" }}>{c.coachReply}</div></div>
           ) : (
