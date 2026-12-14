@@ -543,3 +543,24 @@ export function formReportText(r: FormReport): string {
   ];
   return lines.filter((l, i, all) => !(l === "" && all[i - 1] === "")).join("\n").trim();
 }
+
+/* ---------- The checks behind each rep's score, for the little bars on the rep cards ---------- */
+
+export interface RepCheck {
+  label: "Depth" | "Lockout" | "Torso" | "Tempo" | "Bar path";
+  /** true passed, false failed, null not checked for this lift or rep. */
+  ok: boolean | null;
+}
+
+/** The five checks, in a fixed order, so every rep card lines up the same way. */
+export function repChecks(a: FormAnalysis, r: RepMetrics): RepCheck[] {
+  const has = (re: RegExp) => r.faults.some((f) => re.test(f));
+  const depthChecked = a.family === "squat" || a.family === "press" || a.reps.length >= 3;
+  return [
+    { label: "Depth", ok: depthChecked ? !has(/deep enough|Short range|Depth changed/) : null },
+    { label: "Lockout", ok: r.topAngles[a.driver] != null ? !has(/locked out/) : null },
+    { label: "Torso", ok: a.family === "squat" && r.maxLean != null ? !has(/Chest dropped/) : null },
+    { label: "Tempo", ok: r.index > 0 ? !has(/Slowed down/) : null },
+    { label: "Bar path", ok: r.driftCm != null ? !has(/drifted/) : null },
+  ];
+}

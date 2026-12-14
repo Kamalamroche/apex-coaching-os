@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseForm, draftFormReply, findReps, formFamily, formReport, formReportText, ghostAt, matchRepTime, smooth, type PoseFrame } from "./formAnalysis";
+import { analyseForm, draftFormReply, findReps, formFamily, formReport, formReportText, ghostAt, matchRepTime, repChecks, smooth, type PoseFrame } from "./formAnalysis";
 import type { BodyPoint } from "./repCounter";
 
 /** A side-on squatter drawn with straight segments. depth 0 = standing, 1 = full squat. Left side faces the camera. */
@@ -60,6 +60,8 @@ describe("form analysis", () => {
     expect(a.reps[0]!.good).toBe(true);
     expect(a.reps[2]!.faults).toContain("Not deep enough");
     expect(a.reps[2]!.score).toBeLessThan(a.reps[0]!.score);
+    expect(repChecks(a, a.reps[2]!).find((c) => c.label === "Depth")!.ok).toBe(false);
+    expect(repChecks(a, a.reps[0]!).map((c) => c.ok)).toEqual([true, true, true, null, true]);
     expect(a.bestRep).toBe(0);
     expect(a.reps[0]!.travelCm!).toBeGreaterThan(5);
     expect(a.reps[0]!.peakSpeed!).toBeGreaterThan(0);
