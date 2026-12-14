@@ -1,6 +1,7 @@
 import { distanceFrom, fitView, formatDuration, formatPace, HR_ZONES, metresPer, speedUnit, splitsIn, type DistanceUnit, TILE, tilesFor, viewPx, type Activity, type ProfilePoint, type Sport, type Split, type TileRef } from "@apex/core";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { niceTicks } from "./chartKit";
+import { ChartReading, ChartStats } from "./chartFrame";
 import { Icons } from "./icons";
 import { usePrefs } from "./prefs";
 
@@ -602,18 +603,32 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function WeekBars({ weeks, unit = "km" }: { weeks: { week: Date; metres: number }[]; unit?: "km" | "mi" | "m" }) {
   const max = Math.max(1, ...weeks.map((w) => w.metres));
   const label = (m: number) => (unit === "m" ? `${Math.round(m).toLocaleString("en-GB")}` : distanceFrom(m, unit) >= 100 ? distanceFrom(m, unit).toFixed(0) : distanceFrom(m, unit).toFixed(1));
+  const [sel, setSel] = useState<number | null>(null);
+  const pick = sel ?? weeks.length - 1;
+  const chosen = weeks[pick];
+  const active = weeks.filter((w) => w.metres > 0);
+  const avg = active.length ? active.reduce((a, w) => a + w.metres, 0) / active.length : 0;
+  const weekName = (w: { week: Date }) => `Week of ${w.week.getDate()} ${MONTHS[w.week.getMonth()]}`;
   return (
-    <div className="cx-weeks" role="img" aria-label={`Distance per week, last ${weeks.length} weeks`}>
+    <div className="tc">
+    {chosen && <ChartReading value={label(chosen.metres)} unit={unit} sub={<span>{pick === weeks.length - 1 ? "This week" : weekName(chosen)}</span>} />}
+    <div className="cx-weeks" role="img" aria-label={`Distance per week, last ${weeks.length} weeks. Tap a week to read it.`}>
       {weeks.map((w, i) => {
-        const now = i === weeks.length - 1;
+        const now = i === pick;
         return (
-          <div key={w.week.toISOString()} className={`cx-week ${now ? "now" : ""}`}>
+          <div key={w.week.toISOString()} className={`cx-week ${now ? "now" : ""}`} onClick={() => setSel(i)} style={{ cursor: "pointer" }}>
             <span className="num tiny">{w.metres ? label(w.metres) : ""}</span>
             <i style={{ height: `${Math.max(w.metres ? 6 : 2, (w.metres / max) * 100)}%` }} />
-            <span className="tiny" style={{ whiteSpace: "nowrap" }}>{now ? "Now" : i === 0 || w.week.getDate() <= 7 ? `${w.week.getDate()} ${MONTHS[w.week.getMonth()]}` : w.week.getDate()}</span>
+            <span className="tiny" style={{ whiteSpace: "nowrap" }}>{i === weeks.length - 1 ? "Now" : i === 0 || w.week.getDate() <= 7 ? `${w.week.getDate()} ${MONTHS[w.week.getMonth()]}` : w.week.getDate()}</span>
           </div>
         );
       })}
+    </div>
+    <ChartStats items={[
+      { label: "Average", value: active.length ? label(avg) : "–" },
+      { label: "Best week", value: label(max === 1 && !active.length ? 0 : max) },
+      { label: "Active weeks", value: `${active.length}/${weeks.length}` },
+    ]} />
     </div>
   );
 }
