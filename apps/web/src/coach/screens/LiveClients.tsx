@@ -11,6 +11,7 @@ import { clientTableRows, type SortDir, type TableSortKey } from "@apex/core";
 import { loadClientFees } from "../../data/business";
 import { useStoreStatus } from "../../app/AppContext";
 import { createInviteLink } from "../../data/coach";
+import { InviteShare } from "./InviteShare";
 import { useStore } from "../../data/StoreContext";
 import type { CoachLiveProps } from "../CoachApp";
 import { ClientCheckIns } from "./CheckIns";
@@ -123,14 +124,7 @@ export function LiveClients({ live, say, goBuild, initialOpen = null, startTab }
       </div>
       <button className="btn act block" onClick={() => void invite()}>+ Invite a client</button>
       <button className="btn ghost block" onClick={() => setTransfer(true)}>Import or export</button>
-      {link && (
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div className="h3">Send this link to your client</div>
-          <input className="field num" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Invite link" />
-          <div className="tiny">It works once. They sign in with their email and land straight in their app, linked to you.</div>
-          <button className="link" style={{ alignSelf: "flex-start" }} onClick={live.refreshClients}>They've joined? Refresh the list</button>
-        </div>
-      )}
+      {link && <InviteShare link={link} onRefresh={live.refreshClients} say={say} />}
     </div>
   );
 }
