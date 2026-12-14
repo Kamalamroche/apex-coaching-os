@@ -3,7 +3,8 @@ import { Celebrate, DashPopHost, Shell, dashPop, useT, useToast, type TabDef } f
 import { dashWin } from "@apex/core";
 import { useFeatures } from "../data/features";
 import { useDashReminders } from "../app/DashParts";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { demoShownBrand, onDemoBrandChange } from "../data/brand";
 import { OfflineBanner, useAppInfo } from "../app/AppContext";
 import { useOpenFromNotification } from "../app/PushParts";
 import { useStore } from "../data/StoreContext";
@@ -18,12 +19,23 @@ import { SignRequired, useClientAgreements } from "./screens/Agreements";
 import { Train } from "./screens/Train";
 import { Onboarding, useOnboarding } from "./Onboarding";
 
+/* Demo: the brand the coach side of the demo saved. Cached so the snapshot stays the same object between reads. */
+let demoCache: { raw: string | null | undefined; brand: ReturnType<typeof demoShownBrand> } = { raw: undefined, brand: null };
+function demoBrandSnapshot() {
+  let raw: string | null = null;
+  try { raw = localStorage.getItem("apex-brand-v1"); } catch { /* none */ }
+  if (raw !== demoCache.raw) demoCache = { raw, brand: demoShownBrand() };
+  return demoCache.brand;
+}
+
 type Tab = "today" | "train" | "progress" | "chat" | "more";
 
 /** `notice`: a one-off message to show on arrival, e.g. after coming back from Strava. */
 export function ClientApp({ notice }: { notice?: string | null }) {
   const store = useStore();
-  const { coachName, signOut } = useAppInfo();
+  const { coachName, signOut, mode, brand: liveBrand } = useAppInfo();
+  const demoBrand = useSyncExternalStore(onDemoBrandChange, demoBrandSnapshot);
+  const brand = mode === "live" ? liveBrand ?? null : demoBrand;
   const { messages } = useApexState(store);
   const [tab, setTab] = useState<Tab>("today");
   const [playing, setPlaying] = useState(false);
@@ -61,7 +73,7 @@ export function ClientApp({ notice }: { notice?: string | null }) {
     return <Player onExit={() => setPlaying(false)} onDone={() => { setPlaying(false); setTab("today"); say(`Session saved · ${coachName} can see it`); }} />;
   }
   return (
-    <Shell side="Client" switchHref="/start/" tabs={tabs} tab={tab} setTab={(t) => { setCheckingIn(false); setIntaking(false); setMoreStart(null); setTab(t); }} actions={signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}>
+    <Shell side="Client" switchHref="/start/" brand={brand} tabs={tabs} tab={tab} setTab={(t) => { setCheckingIn(false); setIntaking(false); setMoreStart(null); setTab(t); }} actions={signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}>
       <OfflineBanner />
       {welcome === null ? <div className="card"><div className="small">Loading…</div></div> : inWelcome ? <Onboarding steps={welcome} agreements={agreements} onFinish={() => { setWelcomed(true); setTab("today"); }} say={say} /> : agreements.required.length > 0 ? <SignRequired list={agreements.required} onSigned={agreements.reload} say={say} /> : <>
       {checkingIn && !intaking && <CheckIn onExit={() => setCheckingIn(false)} onDone={() => { setCheckingIn(false); setTab("today"); window.scrollTo(0, 0); setParty((n) => n + 1); say(`Check-in sent · ${coachName} can see it`); if (dashOn) { const w = dashWin("checkin", coachName); dashPop(w.clip, w.line); } }} />}

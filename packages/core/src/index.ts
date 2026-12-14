@@ -129,3 +129,4 @@ export * from "./exerciseLibrary";
 export * from "./youtube";
 export * from "./exerciseVideo";
 export * from "./exerciseFolders";
+export * from "./brand";

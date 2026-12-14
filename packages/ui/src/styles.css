@@ -1330,3 +1330,8 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 .nut-say-box textarea{padding-right:52px}
 .nut-mic{position:absolute;right:8px;top:8px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--text);cursor:pointer}
 .nut-mic.on{background:var(--act);border-color:var(--act);color:#fff;animation:m-pop .35s var(--ease-out,ease-out)}
+/* A trainer's own brand in the top bar */
+.brandmark{display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:min(52vw,320px)}
+.brandmark img{height:var(--bm-h);width:auto;max-width:120px;object-fit:contain;flex-shrink:0}
+.brandmark i{font-style:normal;flex-shrink:0;width:var(--bm-h);height:var(--bm-h);border-radius:var(--r-sm);display:grid;place-items:center;background:var(--act);color:var(--act-ink);font:700 calc(var(--bm-h) * .42)/1 var(--head);letter-spacing:.02em}
+.brandmark b{font:700 16px/1.1 var(--head);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
