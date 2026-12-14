@@ -95,7 +95,7 @@ export function sampleFormChecks(now = new Date()): FormCheck[] {
   const at = new Date(now.getTime() - 3 * 3600000).toISOString();
   return [{
     id: "demo-form-1", exerciseId: 1, exercise: "Trap Bar Deadlift", note: "Last set felt heavy. Is my back staying flat at the bottom?", path: "demo/sample.mp4",
-    createdAt: at, coachReply: null, reviewedAt: null, url: DEMO_VIDEOS[1]?.src ?? null,
+    createdAt: at, coachReply: null, reviewedAt: null, url: DEMO_VIDEOS[15]?.src ?? null,
   }];
 }
 
