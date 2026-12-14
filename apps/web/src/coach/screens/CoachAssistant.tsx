@@ -1,4 +1,4 @@
-import { AI_EXAMPLE_QUESTIONS, AI_SETUP, AI_TOOLS, AI_WRITE_TOOLS, aiKeyStatus, maskConnectorUrl, type AiKey } from "@apex/core";
+import { AI_EXAMPLE_QUESTIONS, AI_SETUP, AI_TOOLS, AI_WRITE_TOOLS, aiConnection, aiKeyApp, aiKeyStatus, maskConnectorUrl, type AiConnection, type AiKey } from "@apex/core";
 import { BackLink, Icons, Label, Sheet } from "@apex/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
@@ -42,15 +42,21 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
     try { await api.revoke(k.id); await reload(); say(`${k.label} switched off`); }
     catch (e) { say(e instanceof Error ? e.message : String(e)); }
   };
+  const rename = async (k: AiKey, to: "Claude" | "ChatGPT") => {
+    try { await api.rename(k.id, to); await reload(); say(`Marked as ${to}`); }
+    catch (e) { say(e instanceof Error ? e.message : String(e)); }
+  };
   const close = () => { setMaking(false); setMade(null); };
   const steps = AI_SETUP.find((s) => s.app === app)!;
   const active = keys?.filter((k) => !k.revokedAt) ?? [];
   const off = keys?.filter((k) => k.revokedAt) ?? [];
+  const status = keys ? aiConnection(keys) : null;
 
   return (
     <>
       <BackLink onClick={onBack}>Business</BackLink>
       <div><div className="eyebrow">Business</div><h1 className="h1">ChatGPT and Claude</h1></div>
+      {status && <AiStatusCard status={status} />}
       <p className="small" style={{ margin: 0 }}>Ask your own AI assistant about your clients, in plain words. It can <b>read</b> your clients' workouts, food logs, check-ins and programmes, and <b>write programme drafts</b> for you: strength, cardio, mobility or mixed. A draft waits in Builder until you check and accept it, so you stay in charge of the training. It only ever sees your clients.</p>
 
       <section className="card stack" style={{ gap: 10 }}>
@@ -92,7 +98,16 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
           {[...active, ...off].map((k) => (
             <div key={k.id} className="li" style={k.revokedAt ? { opacity: 0.6 } : undefined}>
               <span className={`mi ${k.revokedAt ? "" : "c2"}`}><Icons.link /></span>
-              <div className="grow"><div className="h3">{k.label} <span className="tiny num">…{k.hint}</span></div><div className="tiny">{aiKeyStatus(k)}</div></div>
+              <div className="grow">
+                <div className="h3">{k.label} <span className="tiny num">…{k.hint}</span></div>
+                <div className="tiny">{aiKeyStatus(k)}</div>
+                {!k.revokedAt && !aiKeyApp(k.label) && (
+                  <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <span className="tiny">Which assistant is this?</span>
+                    {(["Claude", "ChatGPT"] as const).map((a) => <button key={a} type="button" className="chip" onClick={() => void rename(k, a)}>{a}</button>)}
+                  </div>
+                )}
+              </div>
               {!k.revokedAt && <button className="btn ghost" onClick={() => void revoke(k)}>Switch off</button>}
             </div>
           ))}
@@ -132,5 +147,19 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
         </Sheet>
       )}
     </>
+  );
+}
+
+/** Big, plain sign at the top: is an assistant connected, which one, and when it last asked. */
+export function AiStatusCard({ status }: { status: AiConnection }) {
+  return (
+    <div className={`ai-status full ${status.state}`} role="status">
+      <span className="ai-status-dot" aria-hidden="true" />
+      <div className="grow">
+        <div className="h3">{status.state === "connected" ? `Connected to ${status.title}` : status.state === "ready" ? "Almost connected" : "Not connected"}</div>
+        <div className="tiny">{status.state === "connected" ? status.line.replace(/^Connected to [^·]+· /, "Last ") : status.state === "ready" ? status.line : "Connect ChatGPT or Claude below to ask about your clients in plain words."}</div>
+      </div>
+      {status.state !== "none" && <div className="ai-apps">{status.apps.map((a) => <span key={a} className="ai-app">{a}</span>)}</div>}
+    </div>
   );
 }

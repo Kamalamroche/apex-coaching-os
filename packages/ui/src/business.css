@@ -108,3 +108,19 @@ details.card>summary::-webkit-details-marker{display:none}
 .bz-tool:hover{transform:translateY(-2px);border-color:var(--line2)}
 .bz-tool b{font-size:14px;font-weight:700}
 .bz-tool small{font-size:12px;color:var(--text3);line-height:1.35}
+
+/* ChatGPT / Claude connection sign: badge on the Business tile and the status card on its page. */
+.bz-badge{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:4px 9px;border-radius:var(--pill);font:700 11px/1.2 var(--ui);color:var(--text2);background:var(--bg2);border:1px solid var(--line)}
+.bz-badge i{width:7px;height:7px;border-radius:50%;background:var(--text3);flex:none}
+.bz-badge.on{color:var(--good);background:color-mix(in srgb,var(--good) 11%,var(--card));border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.bz-badge.on i{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent);animation:ai-pulse 2.4s ease-in-out infinite}
+.ai-status{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card)}
+.ai-status .h3{margin:0}
+.ai-status-dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--text3)}
+.ai-status.connected{border-color:color-mix(in srgb,var(--good) 40%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--good) 12%,var(--card)) 0%,var(--card) 70%)}
+.ai-status.connected .ai-status-dot{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 20%,transparent);animation:ai-pulse 2.4s ease-in-out infinite}
+.ai-status.ready .ai-status-dot{background:var(--warn)}
+.ai-apps{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.ai-app{padding:5px 10px;border-radius:var(--pill);font:700 12px/1 var(--ui);color:var(--text);background:var(--card);border:1px solid var(--line2)}
+@keyframes ai-pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--good) 8%,transparent)}}
+@media (prefers-reduced-motion:reduce){.bz-badge.on i,.ai-status.connected .ai-status-dot{animation:none}}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiKeyHint, aiKeyStatus, connectorUrl, hashAiKey, isAiKey, makeAiKey, maskConnectorUrl } from "./aiConnect";
+import { aiConnection, aiKeyApp, aiKeyHint, aiKeyStatus, connectorUrl, hashAiKey, isAiKey, makeAiKey, maskConnectorUrl } from "./aiConnect";
 
 describe("AI connector keys", () => {
   it("makes well-formed, different keys", () => {
@@ -38,5 +38,27 @@ describe("AI programme drafts", () => {
     expect(p.days).toHaveLength(4);
     expect(p.skipped).toEqual([]);
     expect(p.days.flatMap((d) => d.items).every((i) => i.match)).toBe(true);
+  });
+});
+
+describe("aiConnection", () => {
+  const now = new Date("2026-12-14T17:40:00Z");
+  const key = (label: string, lastUsedAt: string | null, revokedAt: string | null = null) =>
+    ({ id: label, label, hint: "ab12", createdAt: "2026-12-14T17:00:00Z", lastUsedAt, revokedAt });
+  it("reads the assistant from the name", () => {
+    expect(aiKeyApp("Claude on my laptop")).toBe("Claude");
+    expect(aiKeyApp("ChatGPT")).toBe("ChatGPT");
+    expect(aiKeyApp("40e31596-15d7")).toBeNull();
+  });
+  it("says connected once an address has been used", () => {
+    const c = aiConnection([key("Claude", "2026-12-14T17:35:00Z"), key("ChatGPT", null)], now);
+    expect(c.state).toBe("connected");
+    expect(c.title).toBe("Claude and ChatGPT");
+    expect(c.line).toBe("Connected to Claude and ChatGPT · used 5 minutes ago");
+  });
+  it("waits, or is off", () => {
+    expect(aiConnection([key("x1", null)], now).state).toBe("ready");
+    expect(aiConnection([key("x1", null)], now).title).toBe("AI assistant");
+    expect(aiConnection([key("Claude", "2026-12-14T17:35:00Z", "2026-12-14T17:39:00Z")], now)).toMatchObject({ state: "none", line: "Not connected yet" });
   });
 });
