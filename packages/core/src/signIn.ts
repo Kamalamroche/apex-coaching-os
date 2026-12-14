@@ -66,8 +66,24 @@ export function friendlyAuthError(message: string): string {
   if (m.includes("email not confirmed")) return "Confirm your email first: open the link we sent you. Or email yourself a sign-in link.";
   if (m.includes("password should be") || m.includes("weak password")) return "Pick a longer password: at least 8 characters, mixing letters and numbers.";
   if (m.includes("rate limit") || m.includes("too many")) return "Too many tries in a short time. Wait a minute and try again.";
+  if (m.includes("database error saving new user")) return "Google signed you in, but APEX couldn't create your account. Send this message to support: Database error saving new user.";
+  if (m.includes("unable to exchange external code") || m.includes("invalid_client")) return "Google refused APEX's sign-in keys. The Google client secret in Supabase needs updating.";
+  if (m.includes("access_denied") || m.includes("access denied")) return "Google sign-in was cancelled or blocked. Try again, or use email and password.";
   if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "New accounts are closed for now. Ask your coach for help.";
   return message;
+}
+
+/**
+ * The reason Supabase gives when a Google or Apple sign-in fails and it sends the person back
+ * (`?error_description=…` or `#error_description=…`). Null when the address carries no error.
+ */
+export function oauthErrorFromUrl(search: string, hash: string): string | null {
+  for (const part of [search, hash]) {
+    const params = new URLSearchParams(part.replace(/^[?#]/, ""));
+    const text = params.get("error_description") ?? params.get("error");
+    if (text) return text.replace(/\+/g, " ").trim();
+  }
+  return null;
 }
 
 /** Name to suggest on the first-time screen, from what Google or Apple shared. */

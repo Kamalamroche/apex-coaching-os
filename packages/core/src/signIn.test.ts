@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AUTH_OPTIONS, friendlyAuthError, inAppBrowser, parseAuthSettings, suggestedName } from "./signIn";
+import { DEFAULT_AUTH_OPTIONS, friendlyAuthError, inAppBrowser, oauthErrorFromUrl, parseAuthSettings, suggestedName } from "./signIn";
+
+describe("oauthErrorFromUrl", () => {
+  it("reads the reason from the query or the hash", () => {
+    expect(oauthErrorFromUrl("?error=server_error&error_description=Database+error+saving+new+user", "")).toBe("Database error saving new user");
+    expect(oauthErrorFromUrl("", "#error=access_denied&error_code=403")).toBe("access_denied");
+    expect(oauthErrorFromUrl("?invite=abc", "#access_token=x")).toBeNull();
+  });
+  it("turns known reasons into plain words", () => {
+    expect(friendlyAuthError("Unable to exchange external code: 4/0Ab")).toMatch(/client secret/);
+  });
+});
 
 describe("parseAuthSettings", () => {
   it("reads providers, confirmation and sign-up state", () => {
