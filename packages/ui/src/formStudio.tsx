@@ -67,6 +67,7 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
   const rep = repIx != null ? a.reps[repIx] : undefined;
   const inRep = fm?.rep != null;
   const phase = phaseAt(inRep ? rep : undefined, t, fm?.[a.driver], a.driver);
+  const showElbow = a.family !== "squat";
   const canGhost = a.reps.length >= 2 && a.bestRep != null;
   const ghost = useMemo(() => (showGhost && canGhost ? ghostAt(a, poses, t) : null), [showGhost, canGhost, a, poses, t]);
 
@@ -138,7 +139,8 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
     if (bar) { g.beginPath(); g.arc(bar.x * w, bar.y * h, 9, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = col("--fa-data"); g.stroke(); }
     // Numbered markers with the live angle, matching the list in the panel.
     const facing = (P(S.shoulder)?.x ?? 0) < (P(S.wrist)?.x ?? 0) ? 1 : -1;
-    const marks: [number, number, number | null | undefined][] = [[1, S.knee, fm?.knee], [2, S.hip, fm?.hip], [3, S.elbow, fm?.elbow]];
+    // In a back squat the hands just hold the bar, so the elbow angle means nothing to the coach: leave it out.
+    const marks: [number, number, number | null | undefined][] = [[1, S.knee, fm?.knee], [2, S.hip, fm?.hip], ...(showElbow ? [[3, S.elbow, fm?.elbow] as [number, number, number | null | undefined]] : [])];
     g.font = `600 12px ${css.getPropertyValue("--num") || "monospace"}`;
     for (const [n, k, deg] of marks) {
       const p = P(k);
@@ -180,7 +182,7 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
         g.restore();
       }
     }
-  }, [i, t, a, poses, rep, inRep, fm, ghost]);
+  }, [i, t, a, poses, rep, inRep, fm, ghost, showElbow]);
 
   const toggle = () => { const v = videoRef.current; if (!v) return; if (v.paused) void v.play(); else v.pause(); };
   const seek = (s: number) => { const v = videoRef.current; if (v) { v.currentTime = Math.max(0, Math.min(duration, s)); setT(v.currentTime); } };
@@ -202,7 +204,7 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
   const speedNow = fm?.speed ?? null;
   const live: [number, string, number | null | undefined, string][] = [
     [1, "Knee", fm?.knee, "°"], [2, "Hip", fm?.hip, "°"], [3, "Elbow", fm?.elbow, "°"], [4, "Upper-body lean", fm?.lean, "°"],
-  ];
+  ].filter(([n]) => n !== 3 || showElbow) as [number, string, number | null | undefined, string][];
   const r = rep;
   return (
     <div className="fa-wrap"><div className="fa" ref={rootRef}>
