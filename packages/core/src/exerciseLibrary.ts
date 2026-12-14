@@ -2,7 +2,7 @@
    and the filters the Builder and the library screen share. Mirrors public.exercises and
    public.coach_saved_exercises in supabase/migrations/20261215090000_exercise_library.sql. */
 import { EXERCISES } from "./data/exercises";
-import type { BodyArea, Difficulty, Exercise, ExerciseSource, MovementPattern, TrainingType } from "./types";
+import type { BodyArea, Difficulty, Exercise, ExerciseSource, MovementPattern, TrainingType, UploadedVideo } from "./types";
 import { youtubeId } from "./youtube";
 
 export const BODY_AREAS: BodyArea[] = ["Legs", "Chest", "Back", "Shoulders", "Arms", "Core", "Full body"];
@@ -93,18 +93,20 @@ export interface ExerciseDraft {
   variations: string[];
   /** A YouTube link, or empty. */
   youtubeUrl: string;
+  /** The trainer's own uploaded clip, if any. It wins over a YouTube link. */
+  upload: UploadedVideo | null;
 }
 
 export const emptyDraft = (name = ""): ExerciseDraft => ({
   name, category: "Full body", pattern: "Isolation", type: "Strength", equipment: "Bodyweight", muscles: [], difficulty: null,
-  description: "", steps: [], cues: [], commonMistake: "", variations: [], youtubeUrl: "",
+  description: "", steps: [], cues: [], commonMistake: "", variations: [], youtubeUrl: "", upload: null,
 });
 
 /** The form for an existing exercise: edit your own, or start a private copy of an APEX one. */
 export const draftFrom = (e: Exercise): ExerciseDraft => ({
   name: e.name, category: e.category, pattern: e.pattern, type: e.type, equipment: e.equipment, muscles: [...e.muscles],
   difficulty: e.difficulty ?? null, description: e.description ?? "", steps: [...(e.steps ?? [])], cues: [...e.cues],
-  commonMistake: e.commonMistake, variations: [...(e.variations ?? [])], youtubeUrl: e.youtubeId ? `https://youtu.be/${e.youtubeId}` : "",
+  commonMistake: e.commonMistake, variations: [...(e.variations ?? [])], youtubeUrl: e.youtubeId ? `https://youtu.be/${e.youtubeId}` : "", upload: e.upload ?? null,
 });
 
 export const NAME_MAX = 80;
@@ -147,10 +149,18 @@ export interface ExerciseRow {
   variations: string[] | null;
   youtube_id: string | null;
   archived_at: string | null;
+  video_path?: string | null;
+  poster_path?: string | null;
+  video_seconds?: number | null;
+  video_bytes?: number | null;
 }
 
-/** The columns a trainer's exercise is read with. */
-export const EXERCISE_COLUMNS = "id, owner_coach_id, name, aliases, pattern, body_area, equipment, muscles, cues, common_mistake, training_type, focus, source, description, steps, difficulty, variations, youtube_id, archived_at";
+/** The columns a trainer's exercise is read with (stage 1: written and YouTube exercises). */
+export const EXERCISE_COLUMNS_V1 = "id, owner_coach_id, name, aliases, pattern, body_area, equipment, muscles, cues, common_mistake, training_type, focus, source, description, steps, difficulty, variations, youtube_id, archived_at";
+/** With uploaded videos (stage 2). */
+export const EXERCISE_COLUMNS = `${EXERCISE_COLUMNS_V1}, video_path, poster_path, video_seconds, video_bytes`;
+/** The video columns, left out when writing to a database without stage 2. */
+export const VIDEO_COLUMNS = ["video_path", "poster_path", "video_seconds", "video_bytes"] as const;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pick = <T extends string>(all: readonly T[], v: string | null | undefined, fallback: T): T =>
@@ -178,6 +188,7 @@ export function fromExerciseRow(r: ExerciseRow): Exercise {
     ...(r.variations?.length ? { variations: r.variations } : {}),
     ...(r.youtube_id ? { youtubeId: r.youtube_id } : {}),
     ...(r.archived_at ? { archived: true } : {}),
+    ...(r.video_path ? { upload: { path: r.video_path, posterPath: r.poster_path ?? null, seconds: Number(r.video_seconds ?? 0), bytes: Number(r.video_bytes ?? 0) } } : {}),
   };
 }
 
@@ -194,12 +205,16 @@ export function toExerciseRow(d: ExerciseDraft, coachId: string): Omit<ExerciseR
     cues: d.cues,
     common_mistake: d.commonMistake.trim() || null,
     training_type: d.type,
-    source: yt ? "youtube" : "custom",
+    source: d.upload ? "upload" : yt ? "youtube" : "custom",
     description: d.description.trim() || null,
     steps: d.steps,
     difficulty: d.difficulty,
     variations: d.variations,
     youtube_id: yt,
+    video_path: d.upload?.path ?? null,
+    poster_path: d.upload?.posterPath ?? null,
+    video_seconds: d.upload ? Math.round(d.upload.seconds) : null,
+    video_bytes: d.upload?.bytes ?? null,
   };
 }
 

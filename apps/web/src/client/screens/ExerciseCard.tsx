@@ -14,7 +14,7 @@ export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
         ) : ex.video ? (
           <div className="video clip">
             <Icons.figure />
-            <video src={ex.video.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${ex.name} demonstration`} />
+            <video src={ex.video.src} poster={ex.video.poster} autoPlay muted loop playsInline preload="metadata" aria-label={`${ex.name} demonstration`} />
             <span className="tag label l-data">Demo video</span>
             {primary && <span className="target"><i />Target · {primary}</span>}
           </div>

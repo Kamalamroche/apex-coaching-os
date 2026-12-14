@@ -2615,3 +2615,32 @@ reset role;
 do $$ begin
   assert (select count(*) from exercises where name = 'Kamal Landmine Twist') = 1, 'rival cannot rename it';
 end $$;
+
+-- exercise videos: own folder only; the trainer's clients can watch; quota of 5 GB
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+insert into storage.objects (bucket_id, name) values ('exercise-videos', '00000000-0000-0000-0000-00000000e001/clip.mp4');
+update exercises set source = 'upload', video_path = '00000000-0000-0000-0000-00000000e001/clip.mp4', poster_path = '00000000-0000-0000-0000-00000000e001/clip.jpg', video_seconds = 30, video_bytes = 20000000, youtube_id = null
+  where name = 'Kamal Landmine Twist';
+do $$ begin
+  begin insert into storage.objects (bucket_id, name) values ('exercise-videos', '00000000-0000-0000-0000-00000000e003/sneaky.mp4'); assert false, 'upload only to own folder'; exception when insufficient_privilege then null; end;
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, video_path, video_seconds, video_bytes) values ('00000000-0000-0000-0000-00000000e001', 'Elsewhere', 'core', 'Core', 'Box', 'upload', '00000000-0000-0000-0000-00000000e003/x.mp4', 30, 1000); assert false, 'video path must be in own folder'; exception when check_violation then null; end;
+end $$;
+reset role;
+-- fill the quota to just under 5 GB with existing rows, then one more clip must be refused
+insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, video_path, video_seconds, video_bytes)
+  select '00000000-0000-0000-0000-00000000e001', 'Filler ' || g, 'core', 'Core', 'Box', 'upload', '00000000-0000-0000-0000-00000000e001/f' || g || '.mp4', 30, 104857600 from generate_series(1, 51) g;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+do $$ begin
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, video_path, video_seconds, video_bytes) values ('00000000-0000-0000-0000-00000000e001', 'One too many', 'core', 'Core', 'Box', 'upload', '00000000-0000-0000-0000-00000000e001/over.mp4', 30, 104857600); assert false, 'quota enforced'; exception when check_violation then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'exercise-videos') = 1, 'client can watch own coach videos';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003');
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'exercise-videos') = 0, 'rival cannot see another coach videos';
+end $$;
+reset role;

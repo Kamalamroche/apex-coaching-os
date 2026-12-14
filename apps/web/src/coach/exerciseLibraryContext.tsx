@@ -11,6 +11,8 @@ interface LibraryState {
   toggleSaved: (id: number) => Promise<void>;
   /** False until the stage 1 SQL has been run on the live database: the new buttons stay hidden. */
   ready: boolean;
+  /** False until the video storage step has been run: the upload tab explains what's needed. */
+  videos: boolean;
 }
 
 const Ctx = createContext<LibraryState | null>(null);
@@ -27,9 +29,10 @@ export function ExerciseLibraryProvider({ live, children }: { live?: CoachLivePr
   const api = useMemo(() => (mode === "live" && live ? liveExerciseLibrary(live.db, live.coachId) : demoExerciseLibrary()), [mode, live]);
   const [saved, setSaved] = useState<ReadonlySet<number>>(new Set());
   const [ready, setReady] = useState(false);
+  const [videos, setVideos] = useState(false);
   useEffect(() => {
     let on = true;
-    api.load().then((r) => { if (on) { setSaved(r.saved); setReady(true); } }, (e: Error) => { if (on) setReady(e.message !== LIBRARY_NEEDS_UPDATE); });
+    api.load().then((r) => { if (on) { setSaved(r.saved); setVideos(r.videos); setReady(true); } }, (e: Error) => { if (on) setReady(e.message !== LIBRARY_NEEDS_UPDATE); });
     return () => { on = false; };
   }, [api]);
   const toggleSaved = useCallback(async (id: number) => {
@@ -42,13 +45,13 @@ export function ExerciseLibraryProvider({ live, children }: { live?: CoachLivePr
       throw e;
     }
   }, [api, saved]);
-  const value = useMemo(() => ({ api, saved, toggleSaved, ready }), [api, saved, toggleSaved, ready]);
+  const value = useMemo(() => ({ api, saved, toggleSaved, ready, videos }), [api, saved, toggleSaved, ready, videos]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 /** The library for screens inside the coach app. Outside the provider (e.g. tests), a demo library. */
 export function useExerciseLibrary(): LibraryState {
   const v = useContext(Ctx);
-  const fallback = useMemo<LibraryState>(() => ({ api: demoExerciseLibrary(), saved: new Set(), toggleSaved: async () => {}, ready: false }), []);
+  const fallback = useMemo<LibraryState>(() => ({ api: demoExerciseLibrary(), saved: new Set(), toggleSaved: async () => {}, ready: false, videos: false }), []);
   return v ?? fallback;
 }

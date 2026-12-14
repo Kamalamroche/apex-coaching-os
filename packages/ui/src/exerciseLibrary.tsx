@@ -16,7 +16,7 @@ export function ExerciseThumb({ exercise: e, size = "sm" }: { exercise: Exercise
   return (
     <span className={`xl-thumb ${size}`} aria-hidden>
       {e.youtubeId ? <img src={youtubeThumb(e.youtubeId)} alt="" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-        : e.video ? <video src={`${e.video.src}#t=0.6`} poster={HERO_IMAGES[heroForExercise(e)].src} muted playsInline preload="metadata" />
+        : e.video ? <video src={`${e.video.src}#t=0.6`} poster={e.video.poster ?? HERO_IMAGES[heroForExercise(e)].src} muted playsInline preload="metadata" />
         : <b>{initials}</b>}
       {hasDemo(e) && <i className="xl-play"><Icons.play width={size === "lg" ? 14 : 9} height={size === "lg" ? 14 : 9} /></i>}
     </span>

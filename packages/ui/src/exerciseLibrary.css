@@ -74,3 +74,18 @@
 .bld-heart.on{color:var(--act)}
 .bld-heart.on svg{fill:currentColor}
 .xl-novideo{aspect-ratio:16/9;border-radius:var(--r-sm);border:1px dashed var(--line2);background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--text3)}
+/* uploads */
+.xl-upl,.xl-upl-done{display:flex;flex-direction:column;gap:10px}
+.xl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:26px 16px;border:1.5px dashed var(--line2);border-radius:var(--r-sm);background:var(--card2);color:var(--text2);cursor:pointer;transition:border-color .15s,background .15s}
+.xl-drop svg{color:var(--viz-4)}
+.xl-drop b{color:var(--text);font:600 14px/1.3 var(--ui)}
+.xl-drop:hover,.xl-drop.over{border-color:var(--viz-4);background:var(--card)}
+.xl-drop.busy{cursor:progress;opacity:.8}
+.xl-rights{display:flex !important;flex-direction:row !important;gap:10px !important;align-items:flex-start;font-weight:400 !important}
+.xl-rights input{accent-color:var(--act);width:18px;height:18px;margin-top:1px;flex-shrink:0}
+.xl-meter{display:flex;flex-direction:column;gap:6px}
+.xl-meter-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.xl-meter-bar i{display:block;height:100%;background:var(--viz-4);border-radius:3px}
+.xl-meter-bar i.full{background:var(--warn)}
+.xl-vid{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+.xl-vid legend{font:600 12px/1 var(--ui);color:var(--text2);padding:0 6px}

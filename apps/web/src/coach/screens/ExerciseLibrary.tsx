@@ -1,5 +1,5 @@
 import {
-  BODY_AREAS, DIFFICULTIES, EQUIPMENT, EXERCISES, PATTERNS, TRAINING_TYPES, draftFrom, exerciseDraftProblem, emptyDraft, exerciseNameFromTitle, filterExercises, lines,
+  BODY_AREAS, DIFFICULTIES, EQUIPMENT, EXERCISES, PATTERNS, TRAINING_TYPES, draftFrom, exerciseById, formatBytes, formatSeconds, type DemoVideo, type UploadedVideo, exerciseDraftProblem, emptyDraft, exerciseNameFromTitle, filterExercises, lines,
   ownExercises, sourceOf, youtubeId, youtubeStart, youtubeThumb, type Exercise, type ExerciseDraft, type ExerciseFilter, type YoutubeInfo,
 } from "@apex/core";
 import { BackLink, ExerciseThumb, Icons, SourceTag, YoutubePlayer } from "@apex/ui";
@@ -7,13 +7,17 @@ import { useEffect, useMemo, useState } from "react";
 import { youtubeInfo } from "../../data/exerciseLibrary";
 import { useExerciseLibrary, useExercisesVersion } from "../exerciseLibraryContext";
 import { ExerciseFilters } from "./ExerciseFilters";
+import { StorageMeter, VideoUpload } from "./VideoUpload";
 
-export type LibraryTab = "apex" | "mine" | "youtube" | "create";
+const exerciseByIdSafe = (id: number) => { try { return exerciseById(id); } catch { return null; } };
+
+export type LibraryTab = "apex" | "mine" | "youtube" | "upload" | "create";
 
 const TABS: { id: LibraryTab; label: string; icon: keyof typeof Icons }[] = [
   { id: "apex", label: "APEX library", icon: "library" },
   { id: "mine", label: "My exercises", icon: "heart" },
   { id: "youtube", label: "YouTube exercise", icon: "linkVideo" },
+  { id: "upload", label: "Upload video", icon: "upload" },
   { id: "create", label: "Create exercise", icon: "plus" },
 ];
 const PAGE = 60;
@@ -33,7 +37,7 @@ export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName 
   const [tab, setTab] = useState<LibraryTab>(start);
   const [open, setOpen] = useState<Exercise | null>(null);
   const [editing, setEditing] = useState<{ id: number | null; draft: ExerciseDraft } | null>(
-    start === "create" || start === "youtube" ? { id: null, draft: emptyDraft(startName) } : null,
+    start === "create" || start === "youtube" || start === "upload" ? { id: null, draft: emptyDraft(startName) } : null,
   );
   const own = useMemo(() => ownExercises(), [v]); // eslint-disable-line react-hooks/exhaustive-deps
   // Open at the top, and back to the top on every change of view.
@@ -43,7 +47,7 @@ export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName 
   const go = (t: LibraryTab) => {
     setTab(t);
     setOpen(null);
-    setEditing(t === "create" || t === "youtube" ? { id: null, draft: emptyDraft() } : null);
+    setEditing(t === "create" || t === "youtube" || t === "upload" ? { id: null, draft: emptyDraft() } : null);
   };
   const saved = (e: Exercise, verb: string) => {
     setEditing(null);
@@ -85,10 +89,11 @@ export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName 
       {editing ? (
         <ExerciseForm
           key={`${tab}:${editing.id ?? "new"}`}
-          youtubeFirst={tab === "youtube"}
+          first={tab === "youtube" ? "youtube" : tab === "upload" ? "upload" : "details"}
           initial={editing.draft}
+          initialPreview={editing.id !== null ? exerciseByIdSafe(editing.id)?.video ?? null : null}
           editingId={editing.id}
-          onCancel={() => { setEditing(null); if (tab === "create" || tab === "youtube") setTab("mine"); }}
+          onCancel={() => { setEditing(null); if (tab === "create" || tab === "youtube" || tab === "upload") setTab("mine"); }}
           onSave={async (d) => {
             const e = editing.id === null ? await lib.api.create(d) : await lib.api.update(editing.id, d);
             saved(e, editing.id === null ? "is in My exercises" : "saved");
@@ -107,7 +112,7 @@ export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName 
       ) : tab === "apex" ? (
         <Browse list={EXERCISES} onOpen={setOpen} empty="No APEX movement matches." />
       ) : (
-        <MyExercises own={own} onOpen={setOpen} onCreate={() => go("create")} onYoutube={() => go("youtube")} />
+        <MyExercises own={own} onOpen={setOpen} onCreate={() => go("create")} onYoutube={() => go("youtube")} onUpload={lib.videos ? () => go("upload") : undefined} />
       )}
     </div>
   );
@@ -156,7 +161,7 @@ function Card({ e, onOpen }: { e: Exercise; onOpen: (e: Exercise) => void }) {
   );
 }
 
-function MyExercises({ own, onOpen, onCreate, onYoutube }: { own: Exercise[]; onOpen: (e: Exercise) => void; onCreate: () => void; onYoutube: () => void }) {
+function MyExercises({ own, onOpen, onCreate, onYoutube, onUpload }: { own: Exercise[]; onOpen: (e: Exercise) => void; onCreate: () => void; onYoutube: () => void; onUpload?: () => void }) {
   const lib = useExerciseLibrary();
   const [archived, setArchived] = useState(false);
   const savedApex = useMemo(() => EXERCISES.filter((e) => lib.saved.has(e.id)), [lib.saved]);
@@ -166,12 +171,13 @@ function MyExercises({ own, onOpen, onCreate, onYoutube }: { own: Exercise[]; on
       <div className="xl-empty">
         <h2 className="h2">Your own library starts here</h2>
         <p className="small" style={{ margin: 0, maxWidth: 440 }}>Create an exercise, link a YouTube demo, or tap the heart on any APEX movement to keep it here. Everything you add shows in the Builder.</p>
-        <div className="xl-actions"><button className="btn act" onClick={onCreate}><Icons.plus width={14} height={14} /> Create exercise</button><button className="btn ghost" onClick={onYoutube}><Icons.linkVideo width={14} height={14} /> Add from YouTube</button></div>
+        <div className="xl-actions"><button className="btn act" onClick={onCreate}><Icons.plus width={14} height={14} /> Create exercise</button><button className="btn ghost" onClick={onYoutube}><Icons.linkVideo width={14} height={14} /> Add from YouTube</button>{onUpload && <button className="btn ghost" onClick={onUpload}><Icons.upload width={14} height={14} /> Upload a video</button>}</div>
       </div>
     );
   }
   return (
     <>
+      {lib.videos && <StorageMeter />}
       {own.some((e) => e.archived) && (
         <div className="row" style={{ justifyContent: "flex-end" }}>
           <button className={`chip ${archived ? "on" : ""}`} aria-pressed={archived} onClick={() => setArchived((a) => !a)}><Icons.archive width={12} height={12} /> {archived ? "Showing archived" : "Archived"}</button>
@@ -208,8 +214,9 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <BackLink onClick={onBack}>All exercises</BackLink>
         {e.youtubeId ? <YoutubePlayer id={e.youtubeId} title={e.name} />
-          : e.video ? <video className="xl-yt" style={{ objectFit: "cover" }} src={e.video.src} autoPlay muted loop playsInline controls preload="metadata" aria-label={`${e.name} demonstration`} />
-          : <div className="xl-novideo"><Icons.video width={22} height={22} /><span className="small">No video yet</span>{!apex && <button className="link small" onClick={() => onEdit(e)}>Add a YouTube link</button>}</div>}
+          : e.video ? <video className="xl-yt" style={{ objectFit: "cover" }} src={e.video.src} poster={e.video.poster} autoPlay muted loop playsInline controls preload="metadata" aria-label={`${e.name} demonstration`} />
+          : <div className="xl-novideo"><Icons.video width={22} height={22} /><span className="small">No video yet</span>{!apex && <button className="link small" onClick={() => onEdit(e)}>Add a video</button>}</div>}
+        {e.upload && e.video && <p className="xl-note" style={{ margin: 0 }}>Your own clip · {formatSeconds(e.upload.seconds)} · {formatBytes(e.upload.bytes)} · <a href={e.video.src} target="_blank" rel="noreferrer" download>Download</a></p>}
         {e.youtubeId && <p className="xl-note" style={{ margin: 0 }}>Plays in YouTube's own player. If the owner removes it, the exercise stays and the video shows as unavailable.</p>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -249,20 +256,30 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
 
 /* ───────────── create / edit ───────────── */
 
-function ExerciseForm({ initial, editingId, youtubeFirst, onSave, onCancel }: {
+type VideoKind = "none" | "upload" | "youtube";
+
+function ExerciseForm({ initial, initialPreview, editingId, first, onSave, onCancel }: {
   initial: ExerciseDraft;
+  /** The playable clip of the exercise being edited. */
+  initialPreview: DemoVideo | null;
   editingId: number | null;
-  youtubeFirst: boolean;
+  /** What the form opens on: a YouTube link, an upload, or the details. */
+  first: "youtube" | "upload" | "details";
   onSave: (d: ExerciseDraft) => Promise<void>;
   onCancel: () => void;
 }) {
+  const lib = useExerciseLibrary();
   const [d, setD] = useState(initial);
   const [text, setText] = useState({ muscles: initial.muscles.join(", "), steps: initial.steps.join("\n"), cues: initial.cues.join("\n"), variations: initial.variations.join("\n") });
+  const [kind, setKind] = useState<VideoKind>(initial.upload ? "upload" : initial.youtubeUrl ? "youtube" : first === "youtube" ? "youtube" : first === "upload" ? "upload" : "none");
+  const [clip, setClip] = useState<{ src: string; poster: string | null } | null>(initialPreview && initial.upload ? { src: initialPreview.src, poster: initialPreview.poster ?? null } : null);
+  /* Clips uploaded in this form but not saved yet: removed again if the trainer cancels or replaces them. */
+  const [fresh, setFresh] = useState<UploadedVideo[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<YoutubeInfo | null>(null);
   const set = (p: Partial<ExerciseDraft>) => setD((x) => ({ ...x, ...p }));
-  const yt = youtubeId(d.youtubeUrl);
+  const yt = kind === "youtube" ? youtubeId(d.youtubeUrl) : null;
 
   // Read the video's title and channel, and suggest a name when the trainer hasn't typed one.
   useEffect(() => {
@@ -277,31 +294,58 @@ function ExerciseForm({ initial, editingId, youtubeFirst, onSave, onCancel }: {
     return () => { on = false; };
   }, [yt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const full = (): ExerciseDraft => ({ ...d, muscles: text.muscles.split(",").map((m) => m.trim()).filter(Boolean), steps: lines(text.steps), cues: lines(text.cues), variations: lines(text.variations) });
+  const discard = (keep?: UploadedVideo | null) => { for (const v of fresh) if (v.path !== keep?.path) void lib.api.discardVideo(v).catch(() => {}); };
+  const full = (): ExerciseDraft => ({
+    ...d,
+    youtubeUrl: kind === "youtube" ? d.youtubeUrl : "",
+    upload: kind === "upload" ? d.upload : null,
+    muscles: text.muscles.split(",").map((m) => m.trim()).filter(Boolean), steps: lines(text.steps), cues: lines(text.cues), variations: lines(text.variations),
+  });
   const save = async () => {
     const draft = full();
     const problem = exerciseDraftProblem(draft);
     if (problem) return setError(problem);
+    if (kind === "upload" && !draft.upload) return setError("Upload a clip first, or choose No video.");
     setBusy(true); setError(null);
-    try { await onSave(draft); } catch (x) { setError((x as Error).message); setBusy(false); }
+    try { await onSave(draft); discard(draft.upload); } catch (x) { setError((x as Error).message); setBusy(false); }
   };
+  const cancel = () => { discard(initial.upload); onCancel(); };
 
-  const ytField = (
-    <label>YouTube link {youtubeFirst ? "" : <span className="tiny">(optional)</span>}
-      <input className="field" inputMode="url" placeholder="https://youtu.be/…" value={d.youtubeUrl} onChange={(e) => set({ youtubeUrl: e.target.value })} autoFocus={youtubeFirst} />
-      {d.youtubeUrl.trim() && !yt && <span className="tiny" style={{ color: "var(--crit)" }}>That doesn't look like a YouTube link. On YouTube, tap Share, then Copy link.</span>}
-    </label>
+  const videoChoice = (
+    <fieldset className="xl-vid">
+      <legend>Video</legend>
+      <span className="xl-seg" role="radiogroup" aria-label="Video">
+        {([["none", "No video"], ["upload", "Upload a clip"], ["youtube", "YouTube link"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{label}</button>
+        ))}
+      </span>
+      {kind === "upload" && (
+        <VideoUpload
+          value={d.upload}
+          preview={clip?.src ?? null}
+          onUploaded={(v, src, poster) => { setFresh((f) => [...f, v]); set({ upload: v }); setClip({ src, poster }); }}
+          onClear={() => { set({ upload: null }); setClip(null); }}
+        />
+      )}
+      {kind === "youtube" && (
+        <label>YouTube link
+          <input className="field" inputMode="url" placeholder="https://youtu.be/…" value={d.youtubeUrl} onChange={(e) => set({ youtubeUrl: e.target.value })} autoFocus={first === "youtube"} />
+          {d.youtubeUrl.trim() && !youtubeId(d.youtubeUrl) && <span className="tiny" style={{ color: "var(--crit)" }}>That doesn't look like a YouTube link. On YouTube, tap Share, then Copy link.</span>}
+        </label>
+      )}
+    </fieldset>
   );
+  const videoFirst = first !== "details";
 
   return (
     <div className="card xl-form">
       <div className="col">
         <div>
-          <div className="eyebrow">{editingId ? "Edit exercise" : youtubeFirst ? "Add from YouTube" : "Create exercise"}</div>
-          <p className="small" style={{ margin: "4px 0 0" }}>{youtubeFirst ? "Paste a YouTube link. APEX plays it in YouTube's own player and never downloads it. Then add your own name and coaching." : "Only you and your clients see it. Use it in any workout straight away."}</p>
+          <div className="eyebrow">{editingId ? "Edit exercise" : first === "youtube" ? "Add from YouTube" : first === "upload" ? "Upload your own video" : "Create exercise"}</div>
+          <p className="small" style={{ margin: "4px 0 0" }}>{first === "youtube" ? "Paste a YouTube link. APEX plays it in YouTube's own player and never downloads it. Then add your own name and coaching." : first === "upload" ? "Film it on your phone, then add it here. It stays private to you and your clients." : "Only you and your clients see it. Use it in any workout straight away."}</p>
         </div>
-        {youtubeFirst && ytField}
-        <label>Name<input className="field" value={d.name} maxLength={80} placeholder="e.g. Banded Hip Airplane" onChange={(e) => set({ name: e.target.value })} autoFocus={!youtubeFirst} /></label>
+        {videoFirst && videoChoice}
+        <label>Name<input className="field" value={d.name} maxLength={80} placeholder="e.g. Banded Hip Airplane" onChange={(e) => set({ name: e.target.value })} autoFocus={first === "details"} /></label>
         <div className="xl-pair">
           <label>Body area<select className="field" value={d.category} onChange={(e) => set({ category: e.target.value as ExerciseDraft["category"] })}>{BODY_AREAS.map((x) => <option key={x}>{x}</option>)}</select></label>
           <label>Movement pattern<select className="field" value={d.pattern} onChange={(e) => set({ pattern: e.target.value as ExerciseDraft["pattern"] })}>{PATTERNS.map((x) => <option key={x}>{x}</option>)}</select></label>
@@ -318,11 +362,11 @@ function ExerciseForm({ initial, editingId, youtubeFirst, onSave, onCancel }: {
         <label>Coaching notes <span className="tiny">One per line</span><textarea className="field" rows={3} value={text.cues} onChange={(e) => setText({ ...text, cues: e.target.value })} /></label>
         <label>Mistake to avoid<textarea className="field" rows={2} maxLength={600} value={d.commonMistake} onChange={(e) => set({ commonMistake: e.target.value })} /></label>
         <label>Variations <span className="tiny">One per line</span><textarea className="field" rows={2} value={text.variations} onChange={(e) => setText({ ...text, variations: e.target.value })} /></label>
-        {!youtubeFirst && ytField}
+        {!videoFirst && videoChoice}
         {error && <p className="small" style={{ color: "var(--crit)", margin: 0 }} role="alert">{error}</p>}
         <div className="xl-actions">
           <button className="btn act" disabled={busy} onClick={() => void save()}><Icons.check width={14} height={14} /> {busy ? "Saving…" : editingId ? "Save changes" : "Save to My exercises"}</button>
-          <button className="btn ghost" disabled={busy} onClick={onCancel}>Cancel</button>
+          <button className="btn ghost" disabled={busy} onClick={cancel}>Cancel</button>
         </div>
       </div>
       <aside className="xl-preview">
@@ -332,10 +376,13 @@ function ExerciseForm({ initial, editingId, youtubeFirst, onSave, onCancel }: {
             <YoutubePlayer id={yt} title={d.name || "Exercise"} start={youtubeStart(d.youtubeUrl)} />
             {info && <div className="xl-ytcard"><img src={youtubeThumb(yt)} alt="" /><div className="small"><b style={{ color: "var(--text)" }}>{info.title}</b>{info.channel && <div className="tiny">{info.channel}</div>}</div></div>}
           </>
+        ) : kind === "upload" && clip ? (
+          <video className="xl-yt" style={{ objectFit: "cover" }} src={clip.src} poster={clip.poster ?? undefined} autoPlay muted loop playsInline preload="metadata" />
         ) : <div className="xl-novideo"><Icons.video width={22} height={22} /><span className="small">No video yet</span></div>}
         <div className="h3">{d.name || "New exercise"}</div>
         <div className="small">{[d.category, d.pattern, d.equipment].join(" · ")}</div>
-        <p className="xl-note" style={{ margin: 0 }}>{yt ? "Only use videos you're allowed to share. YouTube's branding and controls stay on." : "No video yet: add a YouTube link, or upload your own clip when uploads arrive."}</p>
+        {kind === "upload" && d.upload && <div className="tiny num">{formatSeconds(d.upload.seconds)} · {formatBytes(d.upload.bytes)}</div>}
+        <p className="xl-note" style={{ margin: 0 }}>{kind === "youtube" ? "Only use videos you're allowed to share. YouTube's branding and controls stay on." : kind === "upload" ? "Clips loop silently on your client's screen, like the APEX demos." : "Add a clip you filmed or a YouTube link whenever you like."}</p>
       </aside>
     </div>
   );
