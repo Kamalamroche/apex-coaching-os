@@ -79,3 +79,10 @@
   .fa{grid-template-columns:1fr}
   .fa-panel{border-left:0; border-top:1px solid var(--fa-line)}
 }
+
+/* Best rep ghost */
+.fa-ghost{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.fa-toggle{display:inline-flex; align-items:center; gap:8px; font:600 12px var(--ui); color:var(--fa-text2); background:var(--fa-card); border:1px solid var(--fa-line); border-radius:var(--pill); padding:6px 11px; cursor:pointer}
+.fa-toggle.on{color:var(--fa-text); border-color:color-mix(in srgb,var(--fa-text) 40%,transparent)}
+.fa-ghost-key{width:18px; height:0; border-top:2px dashed currentColor; opacity:.85}
+.fa-ghost .fa-dim{font:500 12px var(--ui); flex:1 1 160px; line-height:1.35}

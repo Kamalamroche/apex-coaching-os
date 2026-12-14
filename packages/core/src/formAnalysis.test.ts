@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseForm, draftFormReply, findReps, formFamily, smooth, type PoseFrame } from "./formAnalysis";
+import { analyseForm, draftFormReply, findReps, formFamily, formReport, formReportText, ghostAt, matchRepTime, smooth, type PoseFrame } from "./formAnalysis";
 import type { BodyPoint } from "./repCounter";
 
 /** A side-on squatter drawn with straight segments. depth 0 = standing, 1 = full squat. Left side faces the camera. */
@@ -77,6 +77,37 @@ describe("form analysis", () => {
     expect(note).toContain("One thing to fix: slowed down a lot on the way up");
   });
 
+  it("lays the best rep over a weaker one and points at the biggest gap", () => {
+    const poses = squatVideo([{ depth: 1 }, { depth: 1 }, { depth: 0.65, lean: 75 }]);
+    const a = analyseForm("Back Squat", poses, { aspect: 1, heightCm: 180 });
+    const r2 = a.reps[2]!, r0 = a.reps[0]!;
+    expect(matchRepTime(r2, r0, r2.start)).toBeCloseTo(r0.start, 5);
+    expect(matchRepTime(r2, r0, r2.bottom)).toBeCloseTo(r0.bottom, 5);
+    expect(matchRepTime(r2, r0, r2.end)).toBeCloseTo(r0.end, 5);
+    const g = ghostAt(a, poses, r2.bottom)!;
+    expect(g.rep).toBe(0);
+    expect(g.points[27]!.x).toBeCloseTo(poses[0]!.points![27]!.x, 5); // lined up on the feet
+    expect(g.gap).not.toBeNull();
+    expect(g.gap!.cm!).toBeGreaterThan(5);
+    // Nothing to compare on the best rep itself, or between reps.
+    expect(ghostAt(a, poses, r0.bottom)).toBeNull();
+    expect(ghostAt(a, poses, 0)).toBeNull();
+  });
+
+  it("writes a one-page report: two strong points, one fix, three drills", () => {
+    const a = analyseForm("Back Squat", squatVideo([{ depth: 1 }, { depth: 1 }, { depth: 0.65, lean: 75 }]), { aspect: 1, heightCm: 180 });
+    const r = formReport(a, "Priya Sharma");
+    expect(r.strengths).toHaveLength(2);
+    expect(r.fix?.title).toBe("Not deep enough");
+    expect(r.drills).toHaveLength(3);
+    expect(r.drills[0]!.name).toMatch(/Box squat/);
+    expect(r.numbers.length).toBeGreaterThan(1);
+    const text = formReportText(r);
+    expect(text).toMatch(/^Back Squat: 3 reps, \d+\/100/);
+    expect(text).toContain("One thing to fix: Not deep enough");
+    expect(text).toContain("1. Box squat");
+  });
+
   it("returns no reps when nobody is in the frame", () => {
     const a = analyseForm("Squat", Array.from({ length: 30 }, (_, i) => ({ t: i / 15, points: null })), { aspect: 1 });
     expect(a.reps).toEqual([]);
@@ -100,5 +131,9 @@ describe("form analysis on a real video", () => {
     expect(r.up).toBeGreaterThan(0.8);
     expect(r.up).toBeLessThan(2.5);
     expect(r.peakSpeed!).toBeGreaterThan(0.2);
+    const rep = formReport(a);
+    expect(rep.fix).toBeNull();
+    expect(rep.drills[0]!.name).toBe("Romanian deadlift");
+    expect(ghostAt(a, frames, r.bottom)).toBeNull();
   });
 });

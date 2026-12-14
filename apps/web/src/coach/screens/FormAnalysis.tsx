@@ -1,5 +1,5 @@
-import { analyseForm, draftFormReply, firstName, type FormCheck, type PoseFrame } from "@apex/core";
-import { FormStudio, Icons, Label } from "@apex/ui";
+import { analyseForm, draftFormReply, firstName, formReport, formReportText, type FormCheck, type FormReport, type PoseFrame } from "@apex/core";
+import { FormReportCard, FormStudio, Icons, Label, printFormReport } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackVideo } from "../../app/formTrack";
 
@@ -10,7 +10,7 @@ type State =
   | { kind: "error"; message: string };
 
 /** Coach: reads the client's video on this device and shows every rep measured, drawn on the video. */
-export function FormAnalysisPanel({ check, clientName, onDraft }: { check: FormCheck; clientName: string; onDraft?: (text: string) => void }) {
+export function FormAnalysisPanel({ check, clientName, coachName = "", onDraft }: { check: FormCheck; clientName: string; coachName?: string; onDraft?: (text: string) => void }) {
   const [s, setS] = useState<State>({ kind: "idle" });
   const [height, setHeight] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -20,6 +20,10 @@ export function FormAnalysisPanel({ check, clientName, onDraft }: { check: FormC
     () => (s.kind === "done" ? analyseForm(check.exercise, s.frames, { aspect: s.aspect, heightCm: h >= 120 && h <= 230 ? h : null }) : null),
     [s, check.exercise, h],
   );
+  // The report starts from the analysis; once the coach edits it, it stays as they wrote it.
+  const [report, setReport] = useState<FormReport | null>(null);
+  const [showReport, setShowReport] = useState(false);
+  useEffect(() => { setReport(null); }, [analysis?.reps.length, analysis?.exercise]);
   if (!check.url) return null;
 
   const run = async () => {
@@ -70,6 +74,18 @@ export function FormAnalysisPanel({ check, clientName, onDraft }: { check: FormC
         </label>
         <span className="tiny">For speeds and distances in real units.</span>
       </div>
+      {a.reps.length > 0 && (
+        showReport ? (
+          <FormReportCard
+            report={report ?? formReport(a, clientName)}
+            onChange={setReport}
+            onUse={onDraft ? () => onDraft(formReportText(report ?? formReport(a, clientName))) : undefined}
+            onPrint={() => printFormReport(report ?? formReport(a, clientName), coachName)}
+          />
+        ) : (
+          <button className="btn ghost block" onClick={() => setShowReport(true)}><Icons.file width={16} height={16} /> One-page report: 2 strong points, 1 fix, 3 drills</button>
+        )
+      )}
       {onDraft && a.reps.length > 0 && (
         <div className="row" style={{ gap: 8, alignItems: "center" }}>
           <button className="btn ghost sm" onClick={() => onDraft(draftFormReply(a, firstName(clientName)))}><Icons.spark width={14} height={14} /> Draft my reply from this</button>

@@ -80,6 +80,10 @@ export interface FormAnalysis {
   /** Whether cm and m/s are scaled from the client's real height or an assumed 170 cm. */
   heightCm: number;
   heightAssumed: boolean;
+  /** Centimetres per picture unit (x scaled by aspect), null when the body was never seen whole. */
+  cmPerUnit: number | null;
+  /** Picture width over height, as analysed. */
+  aspect: number;
 }
 
 const L = { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, nose: 0 } as const;
@@ -255,7 +259,8 @@ export function analyseForm(exercise: string, frames: PoseFrame[], opts: Analyse
     if (family === "squat" && r.maxLean != null && r.maxLean > 50) f.push([15, "Chest dropped forward"]);
     if (family === "press" && r.bottomAngles.elbow != null && r.bottomAngles.elbow > 100) f.push([15, "Short range at the bottom"]);
     const top = r.topAngles[driver];
-    if (top != null && top < 155) f.push([15, family === "hinge" ? "Hips not fully locked out" : "Not fully locked out"]);
+    // A hinge isn't finished until the hips are straight; squats and presses get a little more room.
+    if (top != null && top < (family === "hinge" ? 168 : 155)) f.push([15, family === "hinge" ? "Hips not fully locked out" : "Not fully locked out"]);
     const bd = r.bottomAngles[driver];
     if (bd != null && reps.length >= 3 && Math.abs(bd - typicalBottom) > 15) f.push([10, "Depth changed from the other reps"]);
     if (firstUp > 0 && r.index > 0 && r.up > firstUp * 1.6) f.push([10, "Slowed down a lot on the way up"]);
@@ -274,14 +279,17 @@ export function analyseForm(exercise: string, frames: PoseFrame[], opts: Analyse
     const speed = cmPerUnit && y0 != null && y1 != null && dt > 0 ? round(((y0 - y1) * cmPerUnit) / 100 / dt, 2) : null;
     return { t: f.t, knee: round(sm.knee[i] ?? null), hip: round(sm.hip[i] ?? null), elbow: round(sm.elbow[i] ?? null), lean: round(lean[i] ?? null), bar: bx != null && by != null ? { x: bx / sx, y: by } : null, speed, rep: rep >= 0 ? rep : null };
   });
+  // Best rep: highest score, then the fullest range, then the fastest.
+  const repRange = (r: RepMetrics) => (r.topAngles[driver] ?? 0) - (r.bottomAngles[driver] ?? 0);
   const speeds = reps.map((r) => r.peakSpeed).filter((v): v is number => v != null);
-  const best = reps.length ? reps.reduce((b, r) => (r.score > b.score || (r.score === b.score && (r.peakSpeed ?? 0) > (b.peakSpeed ?? 0)) ? r : b)).index : null;
+  const best = reps.length ? reps.reduce((b, r) => (r.score > b.score || (r.score === b.score && (repRange(r) > repRange(b) + 3 || (Math.abs(repRange(r) - repRange(b)) <= 3 && (r.peakSpeed ?? 0) > (b.peakSpeed ?? 0)))) ? r : b)).index : null;
   return {
     exercise, family, side, driver, frames: metrics, reps, tracked, total: frames.length,
     averageScore: reps.length ? Math.round(mean(reps.map((r) => r.score))) : null,
     bestRep: best,
     speedLossPct: speeds.length >= 2 && speeds[0]! > 0 ? Math.round(((speeds[0]! - speeds[speeds.length - 1]!) / speeds[0]!) * 100) : null,
     heightCm, heightAssumed: !(opts.heightCm && opts.heightCm >= 120 && opts.heightCm <= 230),
+    cmPerUnit, aspect: sx,
   };
 }
 
@@ -296,7 +304,7 @@ export function draftFormReply(a: FormAnalysis, clientFirstName = ""): string {
   const top = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
   const good: string[] = [];
   if (a.reps.every((r) => !r.faults.includes("Depth changed from the other reps"))) good.push("every rep hit the same depth");
-  if (a.speedLossPct != null && a.speedLossPct <= 20) good.push(`your speed held well (only ${a.speedLossPct}% slower by the last rep)`);
+  if (a.speedLossPct != null && a.speedLossPct <= 20) good.push(a.speedLossPct <= 5 ? "your speed held steady to the last rep" : `your speed held well (only ${a.speedLossPct}% slower by the last rep)`);
   if (a.reps.every((r) => !r.faults.some((f) => f.includes("locked out")))) good.push("you finished every rep tall");
   if (a.bestRep != null) good.push(`rep ${a.bestRep + 1} was your best (${a.reps[a.bestRep]!.score}/100)`);
   const cue: Record<string, string> = {
@@ -316,4 +324,221 @@ export function draftFormReply(a: FormAnalysis, clientFirstName = ""): string {
     `Lowest ${JOINT_WORD[a.driver]} angle: about ${a.reps[0]!.bottomAngles[a.driver] ?? "?"}°.`,
   ];
   return lines.filter(Boolean).join("\n");
+}
+
+/* ---------- Ghost rep: the client's own best rep, laid over the rep being watched ---------- */
+
+export interface GhostFrame {
+  /** 33 points of the best rep at the same moment of the movement, moved onto the client's feet. */
+  points: (BodyPoint | null)[];
+  /** The best rep's index. */
+  rep: number;
+  /** Where this rep is furthest from the best one, if the gap is big enough to matter. */
+  gap: { point: number; name: string; cm: number | null } | null;
+}
+
+const GAP_POINTS: [string, keyof typeof L][] = [["Shoulders", "shoulder"], ["Hips", "hip"], ["Knee", "knee"], ["Elbow", "elbow"], ["Hands", "wrist"]];
+
+function nearestFrame(frames: { t: number }[], t: number): number {
+  let lo = 0, hi = frames.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (frames[mid]!.t < t) lo = mid + 1; else hi = mid; }
+  if (lo > 0 && Math.abs(frames[lo - 1]!.t - t) < Math.abs(frames[lo]!.t - t)) return lo - 1;
+  return lo;
+}
+
+/** Maps a moment of one rep onto the same moment of another, phase by phase (start → bottom → top → end). */
+export function matchRepTime(from: RepMetrics, to: RepMetrics, t: number): number {
+  const a = [from.start, Math.min(from.bottom, from.top), Math.max(from.bottom, from.top), from.end];
+  const b = [to.start, Math.min(to.bottom, to.top), Math.max(to.bottom, to.top), to.end];
+  for (let k = 0; k < 3; k++) {
+    if (t <= a[k + 1]! || k === 2) {
+      const span = a[k + 1]! - a[k]!;
+      const p = span > 0 ? Math.min(1, Math.max(0, (t - a[k]!) / span)) : 0;
+      return b[k]! + p * (b[k + 1]! - b[k]!);
+    }
+  }
+  return to.end;
+}
+
+/** The best rep drawn see-through over the rep at time t, lined up on the client's feet and scaled to their body,
+    with the body point that differs most. Null outside reps, with one rep, or on the best rep itself. */
+export function ghostAt(a: FormAnalysis, poses: PoseFrame[], t: number): GhostFrame | null {
+  if (a.bestRep == null || a.reps.length < 2 || !poses.length) return null;
+  const i = nearestFrame(poses, t);
+  const repIx = a.frames[i]?.rep;
+  if (repIx == null || repIx === a.bestRep) return null;
+  const rep = a.reps[repIx]!, best = a.reps[a.bestRep]!;
+  const cur = poses[i]!.points;
+  const gh = poses[nearestFrame(poses, matchRepTime(rep, best, t))]!.points;
+  if (!cur || !gh) return null;
+  const S = a.side === "left" ? L : R;
+  const ok = (p: BodyPoint | undefined): p is BodyPoint => !!p && vis(p) >= 0.3;
+  const ca = cur[S.ankle], ga = gh[S.ankle], cs = cur[S.shoulder], gs = gh[S.shoulder];
+  if (!ok(ca) || !ok(ga) || !ok(cs) || !ok(gs)) return null;
+  const sx = a.aspect || 1;
+  const len = (p: BodyPoint, q: BodyPoint) => Math.hypot((p.x - q.x) * sx, p.y - q.y);
+  // Shoulder-to-ankle length changes as the body bends, so scale by the longest-segment sum instead.
+  const bodyLen = (pts: BodyPoint[]) => {
+    const seg = (x: number, y: number) => (ok(pts[x]) && ok(pts[y]) ? len(pts[x]!, pts[y]!) : 0);
+    return seg(S.ankle, S.knee) + seg(S.knee, S.hip) + seg(S.hip, S.shoulder);
+  };
+  const lc = bodyLen(cur), lg = bodyLen(gh);
+  const k = lc > 0 && lg > 0 ? lc / lg : 1;
+  const points = gh.map((p) => (ok(p) ? { x: ca.x + (p.x - ga.x) * k, y: ca.y + (p.y - ga.y) * k, visibility: p.visibility } : null));
+  let gap: GhostFrame["gap"] = null, worst = 0;
+  for (const [name, key] of GAP_POINTS) {
+    const c = cur[S[key]], g = points[S[key]];
+    if (!ok(c) || !g) continue;
+    const d = len(c, g);
+    if (d > worst) { worst = d; gap = { point: S[key], name, cm: a.cmPerUnit ? Math.round(d * a.cmPerUnit) : null }; }
+  }
+  // Only call out a difference a coach would notice: about 5 cm, or 3% of the picture without a scale.
+  if (gap && (gap.cm != null ? gap.cm < 5 : worst < 0.03)) gap = null;
+  return { points, rep: best.index, gap };
+}
+
+/* ---------- One-page report: 2 strong points, 1 fix, 3 drills. AI suggestion until the coach edits and sends it. ---------- */
+
+export interface FormReport {
+  exercise: string;
+  client: string;
+  score: number | null;
+  reps: number;
+  strengths: string[];
+  fix: { title: string; cue: string } | null;
+  drills: { name: string; how: string }[];
+  numbers: { label: string; value: string }[];
+}
+
+const FIX_CUE: Record<string, string> = {
+  "Not deep enough": "Sit between your heels and get your hip crease level with your knee.",
+  "Chest dropped forward": "Big breath in at the top and keep your chest proud as you stand.",
+  "Short range at the bottom": "Lower under control until your upper arm is level, then drive.",
+  "Not fully locked out": "Finish each rep fully straight before starting the next.",
+  "Hips not fully locked out": "Squeeze your glutes to stand all the way tall at the top.",
+  "Depth changed from the other reps": "Pick one depth target and hit it every rep.",
+  "Slowed down a lot on the way up": "Keep the load where the last rep moves as fast as the first, or rest a little longer.",
+  "Bar drifted forward or back": "Keep the weight over your mid-foot the whole way up.",
+};
+
+type Drill = { name: string; how: string };
+const FIX_DRILLS: Record<string, Drill[]> = {
+  "Not deep enough": [
+    { name: "Box squat to a low box", how: "3 x 6, touch the box lightly and stand" },
+    { name: "Goblet squat with a 3 second pause", how: "3 x 5, sit tall in the bottom" },
+    { name: "Deep squat hold", how: "3 x 30 s, elbows pushing knees out" },
+  ],
+  "Chest dropped forward": [
+    { name: "Front-loaded goblet squat", how: "3 x 8, weight held high on the chest" },
+    { name: "Tempo squat, 3 seconds down", how: "3 x 5, chest up the whole way" },
+    { name: "Dead bug", how: "3 x 8 each side, ribs down" },
+  ],
+  "Short range at the bottom": [
+    { name: "Pause at the bottom", how: "3 x 5, 2 second pause, then press" },
+    { name: "Tempo lowering, 3 seconds", how: "3 x 6, full range" },
+    { name: "Thoracic opener on a foam roller", how: "2 x 10 slow reps" },
+  ],
+  "Not fully locked out": [
+    { name: "Top-half reps", how: "3 x 6, finish fully straight every time" },
+    { name: "Pause at the top", how: "3 x 5, 1 second hold locked out" },
+    { name: "Band lockout drill", how: "2 x 12, squeeze to finish" },
+  ],
+  "Hips not fully locked out": [
+    { name: "Glute bridge with a 2 second hold", how: "3 x 10, squeeze at the top" },
+    { name: "Romanian deadlift", how: "3 x 8, stand fully tall each rep" },
+    { name: "Band hip hinge", how: "2 x 15, snap the hips through" },
+  ],
+  "Depth changed from the other reps": [
+    { name: "Squat to a target", how: "3 x 6, same touch point every rep" },
+    { name: "Tempo reps, 3 seconds down", how: "3 x 5" },
+    { name: "Filmed top set", how: "1 set, check every rep hits the same depth" },
+  ],
+  "Slowed down a lot on the way up": [
+    { name: "Speed sets at 60%", how: "6 x 2, move every rep as fast as you can" },
+    { name: "Cluster set", how: "5 x 2 with 20 s rest between pairs" },
+    { name: "Longer rest between sets", how: "Take 2 to 3 minutes on the top sets" },
+  ],
+  "Bar drifted forward or back": [
+    { name: "Paused reps just off the bottom", how: "3 x 4, 2 second pause, weight over mid-foot" },
+    { name: "Tempo reps, 3 seconds down", how: "3 x 5, same line up and down" },
+    { name: "Wall-facing drill", how: "2 x 8, stand a foot from a wall" },
+  ],
+};
+const KEEP_DRILLS: Record<FormFamily, Drill[]> = {
+  squat: [
+    { name: "Paused squat", how: "3 x 3, 2 second pause at the bottom" },
+    { name: "Tempo squat, 3 seconds down", how: "3 x 5" },
+    { name: "Bulgarian split squat", how: "3 x 8 each leg" },
+  ],
+  hinge: [
+    { name: "Romanian deadlift", how: "3 x 8, slow on the way down" },
+    { name: "Paused lift just off the floor", how: "3 x 3, 1 second pause" },
+    { name: "Hip thrust", how: "3 x 10, 1 second squeeze" },
+  ],
+  press: [
+    { name: "Paused press", how: "3 x 4, 1 second pause at the bottom" },
+    { name: "Tempo press, 3 seconds down", how: "3 x 5" },
+    { name: "Single-arm dumbbell press", how: "3 x 8 each side" },
+  ],
+  pull: [
+    { name: "Paused row", how: "3 x 6, 1 second hold at the top" },
+    { name: "Tempo pull, 3 seconds down", how: "3 x 5" },
+    { name: "Scapular pull", how: "2 x 10" },
+  ],
+  other: [
+    { name: "Tempo reps, 3 seconds down", how: "3 x 5" },
+    { name: "Paused reps", how: "3 x 4, 1 second pause at the hardest point" },
+    { name: "Filmed top set", how: "1 set, compare with this video" },
+  ],
+};
+
+/** The report the coach starts from. Every line is editable before it goes to the client. */
+export function formReport(a: FormAnalysis, clientName = ""): FormReport {
+  const counts = new Map<string, number>();
+  for (const r of a.reps) for (const f of r.faults) counts.set(f, (counts.get(f) ?? 0) + 1);
+  const top = [...counts.entries()].sort((x, y) => y[1] - x[1])[0];
+  const strengths: string[] = [];
+  const bestRep = a.bestRep != null ? a.reps[a.bestRep] : undefined;
+  if (a.reps.length && a.reps.every((r) => !r.faults.some((f) => f.includes("locked out")))) strengths.push(a.reps.length === 1 ? "Finished the rep fully tall" : "Finished every rep fully tall");
+  if (a.reps.length >= 2 && a.reps.every((r) => !r.faults.includes("Depth changed from the other reps"))) strengths.push("Same depth on every rep");
+  if (a.speedLossPct != null && a.speedLossPct <= 20 && a.reps.length >= 2) strengths.push(a.speedLossPct <= 5 ? "Speed held steady to the last rep" : `Speed held well: only ${a.speedLossPct}% slower by the last rep`);
+  if (a.reps.length && a.reps.every((r) => !r.faults.includes("Bar drifted forward or back"))) strengths.push("The weight stayed in a straight line");
+  if (bestRep?.peakSpeed != null) strengths.push(`Strong drive: up to ${bestRep.peakSpeed.toFixed(2)} m/s`);
+  if (a.reps.length && a.reps.every((r) => !r.faults.includes("Chest dropped forward"))) strengths.push("Upper body stayed controlled");
+  const drills = top ? FIX_DRILLS[top[0]] ?? KEEP_DRILLS[a.family] : KEEP_DRILLS[a.family];
+  const numbers: FormReport["numbers"] = [];
+  if (bestRep) {
+    const low = bestRep.bottomAngles[a.driver];
+    if (low != null) numbers.push({ label: `Lowest ${a.driver} angle`, value: `${low}°` });
+    numbers.push({ label: "Time up", value: `${bestRep.up.toFixed(1)} s` });
+    if (bestRep.peakSpeed != null) numbers.push({ label: "Peak speed", value: `${bestRep.peakSpeed.toFixed(2)} m/s` });
+    if (bestRep.travelCm != null) numbers.push({ label: "Range", value: `${bestRep.travelCm} cm` });
+  }
+  return {
+    exercise: a.exercise,
+    client: clientName,
+    score: a.averageScore,
+    reps: a.reps.length,
+    strengths: strengths.slice(0, 2),
+    fix: top ? { title: top[0], cue: FIX_CUE[top[0]] ?? "" } : null,
+    drills: drills.slice(0, 3),
+    numbers,
+  };
+}
+
+/** The report as plain text, for the reply box. */
+export function formReportText(r: FormReport): string {
+  const lines = [
+    `${r.exercise}: ${r.reps} rep${r.reps === 1 ? "" : "s"}${r.score != null ? `, ${r.score}/100` : ""}`,
+    "",
+    "What went well",
+    ...r.strengths.filter(Boolean).map((s) => `• ${s}`),
+    "",
+    r.fix ? `One thing to fix: ${r.fix.title}` : "One thing to fix: nothing stood out. Keep it exactly like this.",
+    r.fix?.cue ? r.fix.cue : "",
+    "",
+    "Your drills",
+    ...r.drills.filter((d) => d.name.trim()).map((d, i) => `${i + 1}. ${d.name}${d.how ? `: ${d.how}` : ""}`),
+  ];
+  return lines.filter((l, i, all) => !(l === "" && all[i - 1] === "")).join("\n").trim();
 }

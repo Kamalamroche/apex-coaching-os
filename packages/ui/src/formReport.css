@@ -1,0 +1,28 @@
+/* One-page form report: a calm white page inside the app, matching the printed version. */
+.fr{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; display:flex; flex-direction:column; gap:14px; color:var(--text)}
+.fr-head{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:12px; border-bottom:2px solid var(--text)}
+.fr-eyebrow{font:700 10px/1 var(--ui); letter-spacing:.14em; text-transform:uppercase; color:var(--act)}
+.fr-title{font:800 24px/1.05 var(--display, var(--ui)); text-transform:uppercase; letter-spacing:-.01em; margin:6px 0 4px}
+.fr-sub{font:500 12px var(--ui); color:var(--text2)}
+.fr-score{white-space:nowrap} .fr-score b{font:800 40px/1 var(--num)} .fr-score span{font:600 13px var(--num); color:var(--text2)}
+.fr-nums{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px}
+.fr-nums div{border:1px solid var(--line); border-radius:10px; padding:8px 10px}
+.fr-nums small{display:block; font:500 11px var(--ui); color:var(--text2)} .fr-nums b{font:700 16px var(--num)}
+.fr-block{display:flex; flex-direction:column; gap:6px}
+.fr-h{display:flex; align-items:center; gap:8px; font:700 11px var(--ui); letter-spacing:.1em; text-transform:uppercase}
+.fr-ic{width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--bg2, var(--line)); color:var(--text)}
+.fr-block.good .fr-ic{background:color-mix(in srgb,var(--good) 16%,transparent); color:var(--good)}
+.fr-block.fix{border-left:3px solid var(--crit); background:color-mix(in srgb,var(--crit) 6%,transparent); padding:10px 12px; border-radius:0 12px 12px 0}
+.fr-block.fix .fr-ic{background:color-mix(in srgb,var(--crit) 16%,transparent); color:var(--crit)}
+.fr-in{width:100%; font:500 14px/1.4 var(--ui); color:var(--text); background:transparent; border:1px solid transparent; border-radius:8px; padding:6px 8px; resize:vertical}
+.fr-in.strong{font-weight:700}
+.fr-in:hover{border-color:var(--line)} .fr-in:focus{outline:none; border-color:var(--data); background:var(--bg, transparent)}
+.fr-add{align-self:flex-start; display:inline-flex; gap:6px; align-items:center; font:600 12px var(--ui); color:var(--text2); background:none; border:0; cursor:pointer; padding:4px 8px}
+.fr-drills{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.fr-drills li{display:flex; gap:10px; align-items:flex-start}
+.fr-drills li > div{flex:1; display:flex; flex-direction:column}
+.fr-drills li > div .fr-in:last-child{color:var(--text2); font-size:13px; padding-top:0}
+.fr-n{width:24px; height:24px; border-radius:50%; background:var(--text); color:var(--card); display:grid; place-items:center; font:700 12px var(--num); margin-top:6px; flex:none}
+.fr-foot{display:flex; flex-direction:column; gap:10px; padding-top:12px; border-top:1px solid var(--line)}
+.fr-actions{display:flex; gap:8px; flex-wrap:wrap}
+.fr-note{display:flex; gap:8px; align-items:center; flex-wrap:wrap; font:500 12px var(--ui); color:var(--text2)}

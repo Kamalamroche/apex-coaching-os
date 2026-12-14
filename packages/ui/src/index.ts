@@ -65,3 +65,4 @@ export { Bento, BentoCard, HomeHeader, HomeSect, StreakCard, WaveCard, WeekPills
 export { DashClip, type DashThen, DashHabitTile, DashPage, DashPeek, DashPopHost, dashPop, DashVessel, DrinkPicker, DashStage, dashLookSrc, drawDashCard, type DashLayer } from "./dash";
 export { dashFx, type DashFx, drinkSoundsMuted, fullSound, pickDrinkSound, pourSound, setDrinkSoundsMuted } from "./drinkSound";
 export { FormStudio } from "./formStudio";
+export { FormReportCard, formReportPage, printFormReport } from "./formReport";

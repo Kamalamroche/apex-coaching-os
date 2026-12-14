@@ -1,4 +1,4 @@
-import type { FormAnalysis, Joint, PoseFrame, RepMetrics } from "@apex/core";
+import { ghostAt, type FormAnalysis, type Joint, type PoseFrame, type RepMetrics } from "@apex/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icons } from "./icons";
 import { Label } from "./primitives";
@@ -51,6 +51,7 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(poses.at(-1)?.t ?? 0);
   const [aspect, setAspect] = useState(9 / 16);
+  const [showGhost, setShowGhost] = useState(true);
 
   // Follow the video smoothly while it plays.
   useEffect(() => {
@@ -66,6 +67,8 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
   const rep = repIx != null ? a.reps[repIx] : undefined;
   const inRep = fm?.rep != null;
   const phase = phaseAt(inRep ? rep : undefined, t, fm?.[a.driver], a.driver);
+  const canGhost = a.reps.length >= 2 && a.bestRep != null;
+  const ghost = useMemo(() => (showGhost && canGhost ? ghostAt(a, poses, t) : null), [showGhost, canGhost, a, poses, t]);
 
   // Draw the body for this moment.
   useEffect(() => {
@@ -94,6 +97,27 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
         g.stroke();
       }
     };
+    // The client's best rep, see-through, lined up on their feet; the biggest gap circled in red.
+    if (ghost) {
+      const G = (k: number) => { const p = ghost.points[k]; return p ? { x: p.x * w, y: p.y * h } : null; };
+      g.save();
+      g.setLineDash([7, 6]); g.lineCap = "round"; g.lineJoin = "round";
+      for (const ks of [[S.shoulder, S.elbow, S.wrist], [S.shoulder, S.hip, S.knee, S.ankle]]) {
+        const ps = ks.map(G);
+        for (const [stroke, width] of [["rgba(8,10,14,.4)", 5.5], ["rgba(255,255,255,.95)", 3]] as const) {
+          g.beginPath(); g.lineWidth = width; g.strokeStyle = stroke;
+          let started = false;
+          for (const p of ps) { if (!p) { started = false; continue; } if (!started) { g.moveTo(p.x, p.y); started = true; } else g.lineTo(p.x, p.y); }
+          g.stroke();
+        }
+      }
+      g.setLineDash([]);
+      for (const k of [S.shoulder, S.elbow, S.wrist, S.hip, S.knee, S.ankle]) {
+        const p = G(k); if (!p) continue;
+        g.beginPath(); g.arc(p.x, p.y, 4, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(8,10,14,.5)"; g.stroke();
+      }
+      g.restore();
+    }
     // Bar path for this rep so far (or the last second and a half between reps).
     const from = inRep && rep ? rep.start : t - 1.5;
     g.fillStyle = "rgba(255,255,255,.9)";
@@ -132,7 +156,31 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
         g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText(label, lx + 6, oy + 0.5);
       }
     }
-  }, [i, t, a, poses, rep, inRep, fm]);
+    // The gap to the best rep: a red ring on the client's own body, and a line to where the best rep was.
+    const gp = ghost?.gap;
+    if (gp) {
+      const p = P(gp.point), q = ghost.points[gp.point];
+      if (p && q) {
+        const qx = q.x * w, qy = q.y * h;
+        g.save();
+        g.setLineDash([3, 4]); g.lineWidth = 2; g.strokeStyle = col("--fa-bad");
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(qx, qy); g.stroke();
+        g.setLineDash([]);
+        g.beginPath(); g.arc(p.x, p.y, 18, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = "rgba(8,10,14,.45)"; g.stroke();
+        g.beginPath(); g.arc(p.x, p.y, 18, 0, Math.PI * 2); g.lineWidth = 2.5; g.strokeStyle = col("--fa-bad"); g.stroke();
+        const label = gp.cm != null ? `${gp.name} ${gp.cm} cm off best` : `${gp.name} off best`;
+        g.font = `600 12px ${css.getPropertyValue("--ui") || "sans-serif"}`;
+        const tw = g.measureText(label).width + 14;
+        // On the side the client faces (the numbered markers sit behind them), level with the ring.
+        const front = (P(S.shoulder)?.x ?? 0) < (P(S.wrist)?.x ?? 0) ? 1 : -1;
+        const lx = Math.min(w - tw - 6, Math.max(6, front > 0 ? p.x + 26 : p.x - 26 - tw)), ly = p.y - 11;
+        g.fillStyle = col("--fa-bad");
+        g.beginPath(); g.roundRect(lx, ly, tw, 22, 11); g.fill();
+        g.fillStyle = "#fff"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(label, lx + 7, ly + 11.5);
+        g.restore();
+      }
+    }
+  }, [i, t, a, poses, rep, inRep, fm, ghost]);
 
   const toggle = () => { const v = videoRef.current; if (!v) return; if (v.paused) void v.play(); else v.pause(); };
   const seek = (s: number) => { const v = videoRef.current; if (v) { v.currentTime = Math.max(0, Math.min(duration, s)); setT(v.currentTime); } };
@@ -196,6 +244,17 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
           </div>
         )}
 
+        {canGhost && (
+          <div className="fa-ghost">
+            <button className={`fa-toggle ${showGhost ? "on" : ""}`} onClick={() => setShowGhost((v) => !v)} aria-pressed={showGhost}>
+              <span className="fa-ghost-key" aria-hidden="true" />Best rep ghost
+            </button>
+            <span className="fa-dim">
+              {!showGhost ? "Off" : ghost ? (ghost.gap ? `Rep ${ghost.rep + 1} is the dashed body. Red ring: biggest gap.` : `Rep ${ghost.rep + 1} is the dashed body. A close match here.`) : repIx === a.bestRep && inRep ? `This is rep ${a.bestRep! + 1}, the best rep.` : "Shows during the other reps."}
+            </span>
+          </div>
+        )}
+
         <div className="fa-chart">
           <div className="fa-row"><span>{JOINT_LABEL[a.driver]} angle</span><span className="fa-dim">{t.toFixed(1)} of {duration.toFixed(1)} s</span></div>
           <svg viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label={`${JOINT_LABEL[a.driver]} angle through the set`}>
@@ -237,7 +296,7 @@ export function FormStudio({ src, poses, analysis: a, title }: { src: string; po
 
         <div className="fa-foot">
           {r ? (r.faults.length ? r.faults.map((f) => <span key={f} className="fa-chip bad">{f}</span>) : <span className="fa-chip ok">Clean rep</span>) : null}
-          {a.speedLossPct != null && <span className="fa-chip">Speed lost rep 1 → {a.reps.length}: {a.speedLossPct}%</span>}
+          {a.speedLossPct != null && <span className="fa-chip">{a.speedLossPct > 0 ? `Speed lost rep 1 → ${a.reps.length}: ${a.speedLossPct}%` : `No speed lost rep 1 → ${a.reps.length}`}</span>}
         </div>
         <div className="fa-note"><Label kind="data">Data</Label><span>Measured from the video on this device. {a.heightAssumed ? "Speeds assume a height of 170 cm." : `Scaled to ${a.heightCm} cm.`} {a.tracked} of {a.total} frames tracked.</span></div>
       </aside>
