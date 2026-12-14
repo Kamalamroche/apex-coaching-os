@@ -24,6 +24,7 @@ import { coachQuickFind } from "./quickFindItems";
 import type { MessagesStart } from "./screens/Messages";
 import type { BusinessStart } from "./screens/Business";
 import type { BuilderStart } from "./screens/Builder";
+import { ExerciseLibraryProvider } from "./exerciseLibraryContext";
 
 /* Loaded when first opened, so the app starts faster. */
 const CoachGym = lazy(() => import("./screens/CoachGym").then((m) => ({ default: m.CoachGym })));
@@ -94,6 +95,7 @@ export function CoachApp({ live }: { live?: CoachLiveProps }) {
   const subFor = (t: Tab) => (sub?.tab === t ? sub : null);
   const changeTab = (t: Tab) => { setAccount(false); setGym(false); setSub(null); setTab(t); if (t !== "clients") { setClientId(null); setLiveOpen(null); } setStartTab(undefined); };
   return (
+    <ExerciseLibraryProvider live={live}>
     <Shell side="Coach" switchHref="/start/" tabs={tabs} tab={tab} setTab={changeTab} wide={tab === "brief" || (tab === "money" && !gym) || tab === "build" || (tab === "clients" && !account)} actions={<><button className="iconbtn ib" onClick={openFind} aria-label={t("Find")} title={`${t("Find")} (/ or ⌘K)`}><Icons.search width={16} height={16} aria-hidden="true" /><span>{t("Find")}</span></button><button className="iconbtn ib" aria-pressed={account} aria-label={t("Account")} title={t("Account")} onClick={() => setAccount((a) => !a)}><Icons.account width={16} height={16} aria-hidden="true" /><span>{t("Account")}</span></button>{signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}</>}>
       <Suspense fallback={<div className="card"><div className="small">Loading…</div></div>}>
       {account && <><div className="full"><BackLink onClick={() => setAccount(false)}>{t("Back")}</BackLink></div><UnitsAndLanguage /><AccountScreen say={say} /></>}
@@ -107,6 +109,7 @@ export function CoachApp({ live }: { live?: CoachLiveProps }) {
       {finding && <QuickFind items={find.items} starter={find.starter} onPick={onFind} onClose={() => setFinding(false)} />}
       {toast}
     </Shell>
+    </ExerciseLibraryProvider>
   );
 }
 

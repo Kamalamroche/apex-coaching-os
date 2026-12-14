@@ -1,5 +1,5 @@
 import { muscleHighlights, type Exercise } from "@apex/core";
-import { Icons, MuscleMap } from "@apex/ui";
+import { Icons, MuscleMap, YoutubePlayer } from "@apex/ui";
 
 export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
   const [primary, ...supporting] = ex.muscles;
@@ -9,7 +9,9 @@ export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
   return (
     <article className="card exc">
       <div className="ex-stage">
-        {ex.video ? (
+        {ex.youtubeId ? (
+          <YoutubePlayer id={ex.youtubeId} title={ex.name} />
+        ) : ex.video ? (
           <div className="video clip">
             <Icons.figure />
             <video src={ex.video.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${ex.name} demonstration`} />
@@ -26,6 +28,7 @@ export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
           <div className="ex-over" style={{ color: "var(--act)" }}>{[ex.category, ex.equipment, ex.type].join("  ·  ")}</div>
           <h2 className="h1" style={{ marginTop: 8 }}>{ex.name}</h2>
           <div className="small" style={{ marginTop: 4 }}>{ex.pattern} pattern</div>
+          {ex.description && <p className="small" style={{ margin: "10px 0 0" }}>{ex.description}</p>}
         </header>
 
         {primary && (
@@ -81,6 +84,13 @@ export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
             </div>
           )}
         </section>
+
+        {!!ex.variations?.length && (
+          <section className="ex-sect">
+            <div className="ex-over"><b>{num()}</b>Variations</div>
+            <div className="ex-cues">{ex.variations.map((c) => <div key={c}>{c}</div>)}</div>
+          </section>
+        )}
       </div>
     </article>
   );

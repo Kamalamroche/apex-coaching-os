@@ -1,5 +1,5 @@
 import {
-  addExercise, alternativesFor, estimatedOneRepMax, exerciseById, exerciseFor, insertExercise, isSuperset, kgFromPercent, moveItem, parseLastTime, removeItem, searchExercises,
+  addExercise, allExercises, alternativesFor, estimatedOneRepMax, exerciseById, exerciseFor, insertExercise, isSuperset, kgFromPercent, moveItem, parseLastTime, removeItem, searchExercises,
   swapExercise, toggleSuperset, updateItem, DAY_NAMES, addDay, blockAt, blockLabel, freeDayIndex, setCircuit, setRounds, setTargets, setVarySets, updateSetTarget,
   type Exercise, type Program, type Workout, type WorkoutItem,
   planChanges, toTemplate,
@@ -22,6 +22,8 @@ import { Templates } from "./Templates";
 import { demoTemplates, liveTemplates } from "../../data/templates";
 import type { CoachLiveProps } from "../CoachApp";
 import { EXERCISE_MIME, LibraryPanel } from "./LibraryPanel";
+import { ExerciseLibrary, type LibraryTab } from "./ExerciseLibrary";
+import { useExerciseLibrary, useExercisesVersion } from "../exerciseLibraryContext";
 
 /* Loaded when first opened, so the app starts faster. */
 const PlanBuilder = lazy(() => import("./PlanBuilder").then((m) => ({ default: m.PlanBuilder })));
@@ -72,7 +74,11 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
   const [fresh, setFresh] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const hits = useMemo(() => searchExercises(q), [q]);
+  const libVersion = useExercisesVersion();
+  const library = useExerciseLibrary();
+  const hits = useMemo(() => searchExercises(q, 6, allExercises()), [q, libVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* The full exercise library page, opened on a tab (and with a name when creating from a search). */
+  const [libPage, setLibPage] = useState<{ tab: LibraryTab; name?: string } | null>(null);
   /* What each day looked like when the coach opened it (or last told the client), to say what changed on publish. */
   const baselines = useRef<Record<string, Workout>>({});
   const [publishing, setPublishing] = useState(false);
@@ -191,6 +197,17 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       sourceLabel={aiDraft ? `${aiDraft.source} draft` : undefined}
     />
   );
+  if (libPage) {
+    return (
+      <ExerciseLibrary
+        start={libPage.tab}
+        startName={libPage.name}
+        say={say}
+        onBack={() => setLibPage(null)}
+        onUse={status === "ready" ? (ex) => { add(ex); setLibPage(null); } : undefined}
+      />
+    );
+  }
   if (mode === "live" && !clientName) {
     return <Empty title="No clients yet" body="Invite your first client, then build their programme here." action="Invite a client" onAction={onInvite} />;
   }
@@ -223,7 +240,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFileOver(false); }}
       onDrop={onPageDrop}
     >
-      <aside className="bld-side card flat"><LibraryPanel onAdd={(ex) => add(ex)} /></aside>
+      <aside className="bld-side card flat"><LibraryPanel onAdd={(ex) => add(ex)} onOpenLibrary={() => setLibPage({ tab: "apex" })} /></aside>
       <section className="bld-main">
       {who}
       <ProgramBar startBlock={start === "block"} say={say} onTemplates={() => setTemplatesOpen(true)} onCopilot={() => setCopilotOpen(true)} onPlan={() => setPlanOpen(true)} onCopyTo={live && (live.clients?.length ?? 0) > 1 ? () => setCopyOpen(true) : undefined} />
@@ -267,7 +284,9 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
         <input id="exsearch" className="field" placeholder='Add exercise: try "rdl", "hinge" or "cable"' value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
         {q && (
           <div className="card flat list" style={{ position: "absolute", left: 0, right: 0, top: "calc(100% + 6px)", zIndex: 30, boxShadow: "0 12px 30px rgba(0,0,0,.3)" }}>
-            {hits.length === 0 && <div className="hit small">No match for “{q}”. Create it as a custom exercise.</div>}
+            {hits.length === 0 && (library.ready
+              ? <button className="hit" onClick={() => { setLibPage({ tab: "create", name: q.trim() }); setQ(""); }}><div className="grow small">No match for “{q}”.</div><span className="btn ghost sm"><Icons.plus width={12} height={12} /> Create “{q.trim()}”</span></button>
+              : <div className="hit small">No match for “{q}”.</div>)}
             {hits.map(({ exercise: e, matchedAlias }) => (
               <button key={e.id} className="hit" onClick={() => add(e)}>
                 <div className="grow">
@@ -283,6 +302,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       {!q && (
         <div className="chips">
           <button className="chip bld-libchip" onClick={() => setLibOpen(true)}><Icons.plus width={12} height={12} />Browse library</button>
+          <button className="chip" onClick={() => setLibPage({ tab: "apex" })}><Icons.library width={12} height={12} />Exercise library</button>
           <button className="chip bld-libchip" onClick={() => fileRef.current?.click()}><Icons.file width={12} height={12} />Import PDF</button>
           <button className="chip bld-libchip" onClick={() => setImporting("text")}>Paste or speak</button>
           <span className="tiny" style={{ alignSelf: "center" }}>Recent:</span>
@@ -418,7 +438,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
 
       {libOpen && (
         <Sheet onClose={() => setLibOpen(false)} label="Movement library">
-          <LibraryPanel onAdd={(ex) => add(ex)} inSheet />
+          <LibraryPanel onAdd={(ex) => add(ex)} inSheet onOpenLibrary={() => { setLibOpen(false); setLibPage({ tab: "apex" }); }} />
           <button className="btn ghost block" onClick={() => setLibOpen(false)}>Done</button>
         </Sheet>
       )}

@@ -1,8 +1,39 @@
 import { EXERCISES } from "./data/exercises";
 import type { BodyArea, Exercise, TrainingType } from "./types";
 
+/* Trainers' own exercises (APEX keeps ids below 100000 for its library), loaded from the database and registered
+   here so every screen can look them up by id like a library movement. */
+const own = new Map<number, Exercise>();
+const ownListeners = new Set<() => void>();
+
+/** Add or replace trainer-owned exercises, e.g. after loading them or saving one. */
+export function registerExercises(list: Exercise[]): void {
+  for (const e of list) own.set(e.id, e);
+  ownListeners.forEach((f) => f());
+}
+
+/** Forget a deleted exercise. */
+export function unregisterExercise(id: number): void {
+  if (own.delete(id)) ownListeners.forEach((f) => f());
+}
+
+/** Called whenever the registered exercises change. Returns the unsubscribe. */
+export function onExercisesChanged(fn: () => void): () => void {
+  ownListeners.add(fn);
+  return () => ownListeners.delete(fn);
+}
+
+/** Registered trainer-owned exercises, newest first. */
+export const ownExercises = (): Exercise[] => [...own.values()].sort((a, b) => b.id - a.id);
+
+/** True once this id can be shown: a library movement or a registered trainer exercise. */
+export const isKnownExercise = (id: number): boolean => own.has(id) || EXERCISES.some((e) => e.id === id);
+
+/** Everything a trainer can pick from: their own (not archived) first, then the APEX library. */
+export const allExercises = (): Exercise[] => [...ownExercises().filter((e) => !e.archived), ...EXERCISES];
+
 export function exerciseById(id: number): Exercise {
-  const ex = EXERCISES.find((e) => e.id === id);
+  const ex = own.get(id) ?? EXERCISES.find((e) => e.id === id);
   if (!ex) throw new Error(`Unknown exercise id ${id}`);
   return ex;
 }

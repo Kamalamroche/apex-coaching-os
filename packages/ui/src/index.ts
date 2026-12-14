@@ -66,3 +66,4 @@ export { DashClip, type DashThen, DashHabitTile, DashPage, DashPeek, DashPopHost
 export { dashFx, type DashFx, drinkSoundsMuted, fullSound, pickDrinkSound, pourSound, setDrinkSoundsMuted } from "./drinkSound";
 export { FormStudio } from "./formStudio";
 export { FormReportCard, formReportPage, printFormReport } from "./formReport";
+export { ExerciseThumb, SourceTag, YoutubePlayer } from "./exerciseLibrary";
