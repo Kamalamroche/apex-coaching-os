@@ -1,4 +1,4 @@
-import { businessSummary, parsePounds, pounds, sampleBusiness, type BizClient, type BizInput } from "@apex/core";
+import { aiConnection, businessSummary, parsePounds, pounds, sampleBusiness, type BizClient, type BizInput } from "@apex/core";
 
 /** Whole pounds for the headline tiles: £834, not £833.65. */
 const wholePounds = (pence: number) => `£${Math.round(pence / 100).toLocaleString("en-GB")}`;
@@ -6,6 +6,7 @@ import { Avatar, BusinessHero, ClientFlow, CountUp, Icons, IncomeBars, Label, So
 import { Suspense, useCallback, useEffect, useMemo, useState, lazy } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { loadBusiness, setClientFee, setClientStatus } from "../../data/business";
+import { demoAiConnect, liveAiConnect } from "../../data/aiConnect";
 import type { CoachLiveProps } from "../CoachApp";
 import { CoachAgreements } from "./CoachAgreements";
 import { CoachClasses } from "./CoachClasses";
@@ -44,6 +45,15 @@ export function Business({ live, say = () => {}, openGym, start }: { live?: Coac
     setFailed(false);
     loadBusiness(live.db, live.coachId).then((r) => { setData(r.input); setNeedsSql(r.needsSql); }, (e: unknown) => { console.error("Couldn't load business", e); setFailed(true); });
   }, [isLive, live?.db, live?.coachId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Is ChatGPT or Claude connected? Shown as a badge on its tile; read again when the coach comes back from that page.
+  const [ai, setAi] = useState<ReturnType<typeof aiConnection> | null>(null);
+  useEffect(() => {
+    if (view) return;
+    let alive = true;
+    const api = isLive && live ? liveAiConnect(live.db, live.coachId) : demoAiConnect();
+    api.keys().then((k) => { if (alive) setAi(aiConnection(k)); }, () => { /* no badge when it can't be read */ });
+    return () => { alive = false; };
+  }, [view, isLive, live?.db, live?.coachId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(load, [load]);
   const sum = useMemo(() => (data ? businessSummary(data) : null), [data]);
 
@@ -86,11 +96,12 @@ export function Business({ live, say = () => {}, openGym, start }: { live?: Coac
     }
   };
 
-  const tools: { key: string; icon: keyof typeof Icons; title: string; note: string; open: () => void }[] = [
+  const tools: { key: string; icon: keyof typeof Icons; title: string; note: string; open: () => void; badge?: { text: string; on: boolean } }[] = [
     ...(marketing ? [{ key: "marketing", icon: "up" as const, title: "Marketing", note: "This week's plan, posts, offers, QR poster", open: () => setView("marketing") }] : []),
     ...(growApi ? [{ key: "grow", icon: "globe" as const, title: "Your page and leads", note: "Train with me page, enquiries, referrals, reviews", open: () => setView("grow") }] : []),
     { key: "sessions", icon: "check", title: "Sessions and packs", note: "Packs paid in cash or by bank, the register, sessions left", open: () => setView("sessions") },
-    { key: "assistant", icon: "spark", title: "ChatGPT and Claude", note: "Ask about your clients, get programme drafts to check", open: () => setView("assistant") },
+    { key: "assistant", icon: "spark", title: "ChatGPT and Claude", note: "Ask about your clients, get programme drafts to check", open: () => setView("assistant"),
+      badge: ai && ai.state !== "none" ? { text: ai.state === "connected" ? `Connected · ${ai.title}` : "Waiting for first use", on: ai.state === "connected" } : undefined },
     { key: "programmes", icon: "train", title: "Programmes", note: "Sell ready-made plans, free or paid", open: () => setShop(true) },
     ...(extras ? [
       { key: "classes", icon: "calendar" as const, title: "Group classes", note: "Place limits and a waitlist", open: () => setView("classes") },
@@ -109,6 +120,7 @@ export function Business({ live, say = () => {}, openGym, start }: { live?: Coac
               <span className={`mi c${(i % 4) + 1}`}><I /></span>
               <b>{t.title}</b>
               <small>{t.note}</small>
+              {t.badge && <span className={`bz-badge${t.badge.on ? " on" : ""}`}><i aria-hidden="true" />{t.badge.text}</span>}
             </button>
           );
         })}

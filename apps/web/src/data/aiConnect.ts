@@ -7,6 +7,8 @@ export interface AiConnectApi {
   keys(): Promise<AiKey[]>;
   make(label: string): Promise<{ key: string; url: string }>;
   revoke(id: string): Promise<void>;
+  /** Rename a connection, e.g. to say it's Claude or ChatGPT. */
+  rename(id: string, label: string): Promise<void>;
   /** Programme drafts written by the assistant, newest first, not yet used. */
   drafts(): Promise<AiDraft[]>;
   markUsed(id: string): Promise<void>;
@@ -41,6 +43,12 @@ export function liveAiConnect(db: SupabaseClient, coachId: string): AiConnectApi
       const { error } = await db.from("coach_api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("coach_id", coachId);
       if (error) throw err(error);
     },
+    async rename(id, label) {
+      const problem = aiKeyLabelProblem(label);
+      if (problem) throw new Error(problem);
+      const { error } = await db.from("coach_api_keys").update({ label: label.trim() }).eq("id", id).eq("coach_id", coachId);
+      if (error) throw err(error);
+    },
     async drafts() {
       const { data, error } = await db.from("coach_ai_drafts").select("id, name, body, note, source, client_id, created_at, used_at").eq("coach_id", coachId).is("used_at", null).order("created_at", { ascending: false }).limit(20).returns<DraftRow[]>();
       if (error) throw err(error);
@@ -73,7 +81,9 @@ const writeDrafts = (v: AiDraft[]) => { try { localStorage.setItem(DRAFTS, JSON.
 /** Demo: keys are kept on this device and the address points at an example project. */
 export function demoAiConnect(): AiConnectApi {
   const read = (): AiKey[] => {
-    try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as AiKey[]; } catch { return []; }
+    // A first visit shows a Claude connection already in use, so the demo shows what "connected" looks like.
+    const sample: AiKey[] = [{ id: "sample-ai-key", label: "Claude", hint: "36IO", createdAt: new Date(Date.now() - 3 * 864e5).toISOString(), lastUsedAt: new Date(Date.now() - 12 * 60000).toISOString(), revokedAt: null }];
+    try { const raw = localStorage.getItem(KEY); return raw ? (JSON.parse(raw) as AiKey[]) : sample; } catch { return sample; }
   };
   const write = (v: AiKey[]) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* this visit only */ } };
   return {
@@ -86,6 +96,7 @@ export function demoAiConnect(): AiConnectApi {
       return { key, url: connectorUrl("https://your-project.supabase.co", key) };
     },
     async revoke(id) { write(read().map((k) => (k.id === id ? { ...k, revokedAt: new Date().toISOString() } : k))); },
+    async rename(id, label) { write(read().map((k) => (k.id === id ? { ...k, label: label.trim() } : k))); },
     async drafts() { return readDrafts().filter((d) => !d.usedAt); },
     async markUsed(id) { writeDrafts(readDrafts().map((d) => (d.id === id ? { ...d, usedAt: new Date().toISOString() } : d))); },
     async removeDraft(id) { writeDrafts(readDrafts().filter((d) => d.id !== id)); },

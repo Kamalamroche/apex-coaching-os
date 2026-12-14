@@ -66,6 +66,38 @@ export function aiKeyStatus(k: AiKey, now = new Date()): string {
   return `Used ${day(k.lastUsedAt)}`;
 }
 
+/** Which assistant a connection is for, read from its name. Null when the name doesn't say. */
+export function aiKeyApp(label: string): "Claude" | "ChatGPT" | null {
+  if (/claude|anthropic/i.test(label)) return "Claude";
+  if (/chat\s*gpt|openai|\bgpt\b/i.test(label)) return "ChatGPT";
+  return null;
+}
+
+export interface AiConnection {
+  /** connected: an assistant has used an address; ready: an address waits for its first use; none: nothing switched on. */
+  state: "connected" | "ready" | "none";
+  /** The assistants behind the switched-on addresses, e.g. ["Claude", "ChatGPT"]; "AI assistant" when the name doesn't say. */
+  apps: string[];
+  /** Short words for a badge: "Claude", "Claude and ChatGPT". */
+  title: string;
+  /** One line for the coach: "Connected to Claude · used 5 minutes ago". */
+  line: string;
+}
+
+/** The coach's connection at a glance, for the badge on Business and the status card. */
+export function aiConnection(keys: AiKey[], now = new Date()): AiConnection {
+  const on = keys.filter((k) => !k.revokedAt);
+  const apps = [...new Set(on.map((k) => aiKeyApp(k.label) ?? "AI assistant"))];
+  const title = apps.length > 1 ? `${apps.slice(0, -1).join(", ")} and ${apps[apps.length - 1]}` : apps[0] ?? "";
+  const used = on.filter((k) => k.lastUsedAt).sort((a, b) => (b.lastUsedAt ?? "").localeCompare(a.lastUsedAt ?? ""));
+  if (used.length) {
+    const last = used[0]!;
+    return { state: "connected", apps, title, line: `Connected to ${title} · ${aiKeyStatus(last, now).replace(/^Used/, "used")}` };
+  }
+  if (on.length) return { state: "ready", apps, title, line: `Address made for ${title}. Waiting for its first question.` };
+  return { state: "none", apps: [], title: "", line: "Not connected yet" };
+}
+
 /** What the assistant can read. Shown to the coach so they know exactly what they're sharing. */
 export const AI_TOOLS: { name: string; title: string; note: string }[] = [
   { name: "list_clients", title: "Your clients", note: "Names, goals, last workout, workouts this week and this month, last check-in" },
