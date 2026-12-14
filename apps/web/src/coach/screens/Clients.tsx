@@ -21,6 +21,7 @@ import { demoRosterHealth } from "../../data/health";
 import { ClientHealthPanel } from "./ClientHealth";
 import { CoachCardio, CoachRecovery } from "./CoachCardio";
 import { InviteShare } from "./InviteShare";
+import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 
 const DEMO_FEATURES = demoFeatures();
 
@@ -31,10 +32,10 @@ const OneToOneTab = lazy(() => import("./OneToOne").then((m) => ({ default: m.On
 
 type Segment = "All" | "Needs attention" | TrainingMode;
 const SEGMENTS: Segment[] = ["All", "Needs attention", "Online", "Hybrid", "In person"];
-type ProfileTab = "Overview" | "Programme" | "Report" | "Check-ins" | "Assessment" | "Form checks" | "Goals" | "Habits" | "Nutrition" | "Recovery" | "About" | "Notes" | "In person" | "Sessions";
+type ProfileTab = "Overview" | "Programme" | "Report" | "Check-ins" | "Assessment" | "Form checks" | "Goals" | "Habits" | "Nutrition" | "Recovery" | "About" | "Notes" | "In person" | "Sessions" | "Tasks" | "Measures";
 
 /** The tabs on a sample client's profile: the demo client has every tab, the others the basics. */
-const profileTabs = (id: number) => (id === DEMO_CLIENT_ID ? (["Overview", "In person", "Sessions", "Programme", "Report", "Check-ins", "Assessment", "Form checks", "Goals", "Habits", "Nutrition", "Recovery", "About", "Notes"] as const) : (["Overview", "In person", "Sessions", "Programme", "Check-ins", "Notes"] as const));
+const profileTabs = (id: number) => (id === DEMO_CLIENT_ID ? (["Overview", "In person", "Sessions", "Programme", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"] as const) : (["Overview", "In person", "Sessions", "Programme", "Check-ins", "Tasks", "Notes"] as const));
 
 const CHECK_INS = [
   { date: "Sat 18 Oct", weight: "62.6 kg", stats: "Energy 4/5 · sleep 7 h", note: "Hip a little tight after RDLs" },
@@ -179,6 +180,8 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
       {tab === "Habits" && <CoachHabits clientName={c.name} say={say} />}
       {tab === "Nutrition" && <CoachNutritionPanel clientName={c.name} say={say} />}
       {tab === "Recovery" && <RecoveryTab name={c.name} />}
+      {tab === "Tasks" && <CoachTasksTab clientId={String(c.id)} clientName={c.name} say={say} />}
+      {tab === "Measures" && <CoachMeasuresTab clientId={String(c.id)} clientName={c.name} say={say} />}
       {tab === "About" && <><IntakeView clientName={c.name} /><FeatureSwitches api={DEMO_FEATURES} clientId={c.id === DEMO_CLIENT_ID ? DEMO_FEATURES_CLIENT : String(c.id)} clientName={c.name} say={say} /></>}
       {tab === "Notes" && <ClientNotes clientId={String(c.id)} clientName={c.name} say={say} />}
       {tab === "Sessions" && <ClientSessions clientId={`demo-${c.name.split(" ")[0]!.toLowerCase()}`} name={c.name} say={say} />}

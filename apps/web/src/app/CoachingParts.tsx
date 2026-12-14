@@ -1,0 +1,315 @@
+import {
+  HERO_IMAGES, MEASURE_STARTERS, MEASURES_MAX, MEASURE_NAME_MAX, MEASURE_UNIT_MAX, SHELF_MAX, SHELF_NOTE_MAX, SHELF_TITLE_MAX, TASK_NOTE_MAX, TASK_TITLE_MAX,
+  dueLabel, formatMeasure, localDate, measureProblem, measureTrend, seriesOf, shelfCover, shelfFromDay, shelfMeta, sortTasks, taskCounts, taskFromTemplate, taskProblem, taskState, tasksForToday,
+  type ClientTask, type CustomMeasure, type MeasureEntry, type ShelfSession, type TaskTemplate, type Workout,
+} from "@apex/core";
+import { HeroBackdrop, Icons, Label, Sheet, Spark } from "@apex/ui";
+import { useCallback, useEffect, useState } from "react";
+import { useCoaching } from "../data/coaching";
+import { useStore } from "../data/StoreContext";
+
+const newId = () => crypto.randomUUID();
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+const errText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
+/* ───────────── Tasks ───────────── */
+
+function useTasks(clientId: string) {
+  const api = useCoaching();
+  const [list, setList] = useState<ClientTask[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => { api?.tasks.list(clientId).then(setList, (e: Error) => setErr(e.message)); }, [api, clientId]);
+  useEffect(load, [load]);
+  return { api, list, setList, err, load };
+}
+
+/** Client Today: the coach's to-dos, ticked off in one tap. Hidden when there's nothing to do. */
+export function TodayTasks({ coachName, say }: { coachName: string; say?: (m: string) => void }) {
+  const { api, list, setList } = useTasks("me");
+  if (!api || !list) return null;
+  const today = localDate(new Date());
+  const shown = tasksForToday(list, today, startOfToday());
+  if (!shown.length) return null;
+  const tick = async (t: ClientTask) => {
+    const done = !t.doneAt;
+    setList(list.map((x) => (x.id === t.id ? { ...x, doneAt: done ? new Date().toISOString() : null } : x)));
+    try {
+      await api.tasks.setDone(t.id, done);
+      if (done) say?.(`Done · ${coachName} can see it`);
+    } catch (e) {
+      setList(list);
+      say?.(errText(e));
+    }
+  };
+  return (
+    <section aria-label={`To do from ${coachName}`} className="tk-today">
+      <div className="sect"><h2 className="h2">To do from {coachName}</h2><span className="tiny num">{shown.filter((t) => !t.doneAt).length} left</span></div>
+      <div className="card flat list">
+        {shown.map((t) => {
+          const state = taskState(t, today);
+          return (
+            <button key={t.id} className={`li tk-row ${t.doneAt ? "done" : ""}`} onClick={() => void tick(t)} aria-pressed={!!t.doneAt}>
+              <span className={`tk-tick ${t.doneAt ? "on" : ""}`} aria-hidden>{t.doneAt && <Icons.check width={14} height={14} />}</span>
+              <span className="grow" style={{ textAlign: "left" }}>
+                <span className="h3" style={{ display: "block" }}>{t.title}</span>
+                {t.note && <span className="tiny" style={{ display: "block" }}>{t.note}</span>}
+              </span>
+              <span className={`tiny tk-due ${state}`}>{dueLabel(t, today)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Coach: one client's tasks, with templates for the ones you give everyone. */
+export function CoachTasksTab({ clientId, clientName, say }: { clientId: string; clientName: string; say: (m: string) => void }) {
+  const { api, list, err, load } = useTasks(clientId);
+  const [templates, setTemplates] = useState<TaskTemplate[]>([]);
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [due, setDue] = useState<number | null>(2);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api?.templates.list().then(setTemplates, () => setTemplates([])); }, [api]);
+  const first = clientName.split(" ")[0] ?? clientName;
+  if (!api) return <div className="card small">Tasks aren't available here.</div>;
+  if (err) return <div className="card small">{err}</div>;
+  if (!list) return <div className="card small">Loading…</div>;
+  const today = localDate(new Date());
+  const counts = taskCounts(list, today);
+  const give = async (t: Omit<TaskTemplate, "id">) => {
+    const problem = taskProblem(t);
+    if (problem) { say(problem); return; }
+    setBusy(true);
+    try {
+      await api.tasks.add(clientId, taskFromTemplate(t, today, newId()));
+      setTitle(""); setNote("");
+      load();
+      say(`Task given to ${first}`);
+    } catch (e) { say(errText(e)); }
+    setBusy(false);
+  };
+  const saveTemplate = async () => {
+    const t = { id: newId(), title: title.trim(), note: note.trim(), dueInDays: due };
+    if (taskProblem(t)) { say(taskProblem(t)!); return; }
+    try { const next = [...templates, t]; await api.templates.save(next); setTemplates(next); say("Saved as a template"); } catch (e) { say(errText(e)); }
+  };
+  const removeTemplate = async (id: string) => {
+    try { const next = templates.filter((x) => x.id !== id); await api.templates.save(next); setTemplates(next); } catch (e) { say(errText(e)); }
+  };
+  return (
+    <>
+      <div className="kpis">
+        <div className="kpi"><b className="num">{counts.open}</b><small>To do</small></div>
+        <div className="kpi"><b className="num" style={counts.late ? { color: "var(--crit)" } : undefined}>{counts.late}</b><small>Late</small></div>
+        <div className="kpi"><b className="num">{counts.done}</b><small>Done</small></div>
+      </div>
+      <section className="card stack">
+        <h2 className="h2">Give {first} a task</h2>
+        <div className="tiny">One-off to-dos with a date. {first} ticks them on Today. For daily ones, use Habits.</div>
+        {templates.length > 0 && <div className="chips" style={{ flexWrap: "wrap" }} aria-label="Your templates">
+          {templates.map((t) => <span key={t.id} className="chip tk-tpl"><button className="link" onClick={() => void give(t)} disabled={busy}>+ {t.title}</button><button className="link" aria-label={`Delete template ${t.title}`} onClick={() => void removeTemplate(t.id)}>×</button></span>)}
+        </div>}
+        <input className="field" maxLength={TASK_TITLE_MAX} placeholder="Task, e.g. Send your starting photos" aria-label="Task" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="field" maxLength={TASK_NOTE_MAX} placeholder="A short note (optional)" aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <select className="field" style={{ width: "auto" }} aria-label="Due" value={due ?? ""} onChange={(e) => setDue(e.target.value === "" ? null : Number(e.target.value))}>
+            <option value="">No date</option>{[0, 1, 2, 3, 5, 7, 14].map((d) => <option key={d} value={d}>{d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : `Due in ${d} days`}</option>)}
+          </select>
+          <button className="btn act grow" disabled={busy || !title.trim()} onClick={() => void give({ title, note, dueInDays: due })}>Give task</button>
+          <button className="btn ghost" disabled={!title.trim()} onClick={() => void saveTemplate()}>Save as template</button>
+        </div>
+      </section>
+      <section>
+        <div className="sect"><h2 className="h2">{first}'s tasks</h2><Label kind="data">Data</Label></div>
+        <div className="card flat list">
+          {list.length === 0 && <div className="li small">No tasks yet.</div>}
+          {sortTasks(list, today).map((t) => (
+            <div key={t.id} className="li">
+              <span className={`tk-tick ${t.doneAt ? "on" : ""}`} aria-hidden>{t.doneAt && <Icons.check width={14} height={14} />}</span>
+              <div className="grow"><div className="h3">{t.title}</div><div className="tiny">{t.source === "journey" ? "From a journey · " : ""}{t.note}</div></div>
+              <span className={`tiny tk-due ${taskState(t, today)}`}>{dueLabel(t, today)}</span>
+              <button className="iconbtn" aria-label={`Delete ${t.title}`} onClick={() => void api.tasks.remove(t.id).then(load, (e) => say(errText(e)))}>×</button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+/* ───────────── Custom measures ───────────── */
+
+function useMeasures(clientId: string) {
+  const api = useCoaching();
+  const [data, setData] = useState<{ measures: CustomMeasure[]; entries: MeasureEntry[] } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => { api?.measures.load(clientId).then(setData, (e: Error) => setErr(e.message)); }, [api, clientId]);
+  useEffect(load, [load]);
+  return { api, data, setData, err, load };
+}
+
+function MeasureLine({ m, entries }: { m: CustomMeasure; entries: MeasureEntry[] }) {
+  const t = measureTrend(m, entries);
+  const s = seriesOf(entries, m.id);
+  return (
+    <>
+      <div className="row" style={{ gap: 8 }}>
+        <div className="grow"><div className="h3">{m.name}</div><div className="tiny">{m.better === "down" ? "Lower is better" : "Higher is better"}</div></div>
+        {t && <div style={{ textAlign: "right" }}><b className="num">{formatMeasure(t.latest.value, m.unit)}</b>
+          {t.change !== null && t.change !== 0 && <div className="tiny num" style={{ color: t.good ? "var(--good)" : "var(--warn)" }}>{t.change > 0 ? "+" : "−"}{formatMeasure(Math.abs(t.change), m.unit)} since start</div>}</div>}
+      </div>
+      {s.length > 1 && <Spark data={s.map((e) => e.value)} unit={m.unit} />}
+    </>
+  );
+}
+
+/** Client Progress: the measures the coach chose, with a box to log today's value. Hidden when there are none. */
+export function ProgressMeasures({ coachName, say }: { coachName: string; say?: (m: string) => void }) {
+  const { api, data, setData } = useMeasures("me");
+  const [vals, setVals] = useState<Record<string, string>>({});
+  if (!api || !data || !data.measures.length) return null;
+  const today = localDate(new Date());
+  const log = async (m: CustomMeasure) => {
+    const value = Number((vals[m.id] ?? "").replace(",", "."));
+    try {
+      await api.measures.log("me", { measureId: m.id, day: today, value });
+      setData({ ...data, entries: [...data.entries.filter((e) => !(e.measureId === m.id && e.day === today)), { measureId: m.id, day: today, value }] });
+      setVals({ ...vals, [m.id]: "" });
+      say?.(`Logged · ${coachName} can see it`);
+    } catch (e) { say?.(errText(e)); }
+  };
+  return (
+    <section aria-label="Your measures">
+      <div className="sect"><h2 className="h2">Your measures</h2><span className="tiny">Set by {coachName}</span></div>
+      <div className="stack">
+        {data.measures.map((m) => (
+          <div key={m.id} className="card stack ms-card">
+            <MeasureLine m={m} entries={data.entries} />
+            <div className="row" style={{ gap: 8 }}>
+              <input className="field num grow" inputMode="decimal" placeholder={`Today's ${m.name.toLowerCase()}${m.unit ? ` (${m.unit})` : ""}`} aria-label={`Log ${m.name}`} value={vals[m.id] ?? ""} onChange={(e) => setVals({ ...vals, [m.id]: e.target.value })} />
+              <button className="btn act" disabled={!(vals[m.id] ?? "").trim()} onClick={() => void log(m)}>Log</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Coach: choose which extra measures a client tracks, and see their lines. */
+export function CoachMeasuresTab({ clientId, clientName, say }: { clientId: string; clientName: string; say: (m: string) => void }) {
+  const { api, data, err, load } = useMeasures(clientId);
+  const [name, setName] = useState("");
+  const [unit, setUnit] = useState("");
+  const [better, setBetter] = useState<"up" | "down">("up");
+  const first = clientName.split(" ")[0] ?? clientName;
+  if (!api) return <div className="card small">Measures aren't available here.</div>;
+  if (err) return <div className="card small">{err}</div>;
+  if (!data) return <div className="card small">Loading…</div>;
+  const save = async (list: CustomMeasure[], msg: string) => {
+    try { await api.measures.setMeasures(clientId, list); load(); say(msg); } catch (e) { say(errText(e)); }
+  };
+  const add = (m: Omit<CustomMeasure, "id">) => {
+    const p = measureProblem(m);
+    if (p) { say(p); return; }
+    if (data.measures.length >= MEASURES_MAX) { say(`Up to ${MEASURES_MAX} measures`); return; }
+    void save([...data.measures, { ...m, name: m.name.trim(), unit: m.unit.trim(), id: newId() }], `${first} can log ${m.name.trim()} on Progress`);
+    setName(""); setUnit("");
+  };
+  const unused = MEASURE_STARTERS.filter((s) => !data.measures.some((m) => m.name === s.name));
+  return (
+    <>
+      <div className="tiny">Beyond weight and the body measurements in check-ins. {first} logs these on Progress; you see the same line.</div>
+      {data.measures.map((m) => (
+        <div key={m.id} className="card stack">
+          <MeasureLine m={m} entries={data.entries} />
+          <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => void save(data.measures.filter((x) => x.id !== m.id), `${m.name} removed`)}>Remove</button>
+        </div>
+      ))}
+      <section className="card stack">
+        <h2 className="h2">Add a measure</h2>
+        {unused.length > 0 && <div className="chips" style={{ flexWrap: "wrap" }}>{unused.map((s) => <button key={s.name} className="chip" onClick={() => add(s)}>+ {s.name}</button>)}</div>}
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <input className="field grow" maxLength={MEASURE_NAME_MAX} placeholder="Your own, e.g. Waist at the navel" aria-label="Measure name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="field" style={{ width: 90 }} maxLength={MEASURE_UNIT_MAX} placeholder="Unit" aria-label="Unit" value={unit} onChange={(e) => setUnit(e.target.value)} />
+        </div>
+        <div className="chips" role="radiogroup" aria-label="Progress is">
+          {(["up", "down"] as const).map((b) => <button key={b} role="radio" aria-checked={better === b} className={`chip ${better === b ? "on" : ""}`} onClick={() => setBetter(b)}>{b === "up" ? "Higher is better" : "Lower is better"}</button>)}
+        </div>
+        <button className="btn act" disabled={!name.trim()} onClick={() => add({ name, unit, better })}>Add measure</button>
+      </section>
+    </>
+  );
+}
+
+/* ───────────── Session shelf ───────────── */
+
+/** Coach (Builder): put the open day on the shelf, and manage what's there. */
+export function ShelfSheet({ onClose, say }: { onClose: () => void; say: (m: string) => void }) {
+  const api = useCoaching();
+  const store = useStore();
+  const [list, setList] = useState<ShelfSession[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const day = store.get().workout;
+  const [title, setTitle] = useState(day.name);
+  const [note, setNote] = useState("");
+  useEffect(() => { api?.shelf.list().then(setList, (e: Error) => setErr(e.message)); }, [api]);
+  const save = async (next: ShelfSession[], msg: string) => {
+    if (!api) return;
+    try { await api.shelf.save(next); setList(next); say(msg); } catch (e) { say(errText(e)); }
+  };
+  return (
+    <Sheet label="Session shelf" onClose={onClose}>
+      <div className="stack">
+        <div className="sect" style={{ margin: 0 }}><h2 className="h2">Session shelf</h2><button className="iconbtn" onClick={onClose}>Close</button></div>
+        <div className="tiny">Extra sessions your clients may pick on a day with nothing planned: travel days, a short core finisher, recovery. You write them; they can't change them. Hide the shelf from anyone in their profile, under About.</div>
+        {!api ? <div className="card small">Not available here.</div> : err ? <div className="card small">{err}</div> : !list ? <div className="card small">Loading…</div> : (
+          <>
+            <section className="card stack">
+              <div className="h3">Put “{day.name}” on the shelf</div>
+              <input className="field" maxLength={SHELF_TITLE_MAX} aria-label="Name on the shelf" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <input className="field" maxLength={SHELF_NOTE_MAX} placeholder="One line for clients, e.g. No kit, for travel days" aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+              <button className="btn act" disabled={!day.items.length || list.length >= SHELF_MAX || !title.trim()} onClick={() => void save([shelfFromDay(day, newId(), title, note), ...list], `“${title.trim()}” is on the shelf`)}>{day.items.length ? "Add to shelf" : "This day has no exercises yet"}</button>
+            </section>
+            <div className="card flat list">
+              {list.length === 0 && <div className="li small">Nothing on the shelf yet.</div>}
+              {list.map((s) => (
+                <div key={s.id} className="li">
+                  <div className="grow"><div className="h3">{s.title}</div><div className="tiny">{shelfMeta(s)}{s.note ? ` · ${s.note}` : ""}</div></div>
+                  <button className="iconbtn" aria-label={`Take ${s.title} off the shelf`} onClick={() => void save(list.filter((x) => x.id !== s.id), `“${s.title}” taken off`)}>×</button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+/** Client Train: the coach's extra sessions. Hidden when the shelf is empty. */
+export function ShelfList({ coachName, onStart }: { coachName: string; onStart: (w: Workout) => void }) {
+  const api = useCoaching();
+  const [list, setList] = useState<ShelfSession[]>([]);
+  useEffect(() => { api?.shelf.list().then(setList, () => setList([])); }, [api]);
+  if (!list.length) return null;
+  return (
+    <section aria-label={`Extra sessions from ${coachName}`}>
+      <div className="sect"><h2 className="h2">Extra sessions</h2><span className="tiny">From {coachName}, for free days</span></div>
+      <div className="sh-row">
+        {list.map((s) => (
+          <article key={s.id} className="sh-card">
+            <HeroBackdrop art={HERO_IMAGES[shelfCover(s)]} word={null} />
+            <div className="sh-body">
+              <div className="h3">{s.title}</div>
+              <div className="tiny">{shelfMeta(s)}{s.note ? ` · ${s.note}` : ""}</div>
+              <button className="btn act sm" onClick={() => onStart(s.workout)}><Icons.play width={14} height={14} /> Start</button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}

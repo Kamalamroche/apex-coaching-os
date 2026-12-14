@@ -3,9 +3,10 @@ import { groupOfTab, groupProfileTabs } from "./profileTabs";
 
 describe("profile tab groups", () => {
   it("groups the full live profile into five", () => {
-    const g = groupProfileTabs(["Programme", "In person", "Health", "Report", "Check-ins", "Assessment", "Form checks", "Goals", "Habits", "Nutrition", "Recovery", "About", "Notes"]);
+    const g = groupProfileTabs(["Programme", "In person", "Health", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"]);
     expect(g.map((x) => x.label)).toEqual(["Overview", "Training", "Check-ins", "Lifestyle", "About"]);
-    expect(g.flatMap((x) => x.tabs)).toHaveLength(13);
+    expect(g.flatMap((x) => x.tabs)).toHaveLength(15);
+    expect(groupOfTab(g, "Tasks")?.label).toBe("Lifestyle");
     expect(groupOfTab(g, "Nutrition")?.label).toBe("Lifestyle");
   });
   it("drops empty groups and keeps unknown tabs", () => {

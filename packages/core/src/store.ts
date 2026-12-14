@@ -41,7 +41,8 @@ export interface ApexStore {
   /** Replaces the client's program with a new one, e.g. from a template. The old one is kept as history where the store can. */
   startProgram(program: Program): void;
   /** Client finished a session. `sets` is every set as logged. */
-  finishSession(log: SessionLog, sets: SessionSets): void;
+  /** Saves a finished session. `extra`: a session from the coach's shelf, not today's planned day (today stays open). */
+  finishSession(log: SessionLog, sets: SessionSets, extra?: Workout): void;
   sendMessage(from: Message["from"], text: string): void;
   /** Sends a recorded voice note. Needs a connection; throws with a message to show when it can't send. */
   sendVoice?(from: Message["from"], audio: Blob, seconds: number): Promise<void>;
@@ -144,7 +145,7 @@ export function createDemoStore(
     selectDay: (key) => update((s) => withProgram(s, s.program, key)),
     saveProgram: (program, activeDay) => update((s) => withProgram(s, program, activeDay)),
     startProgram: (program) => update((s) => withProgram({ ...s, log: null }, program, "")),
-    finishSession: (log, sets) => update((s) => ({ ...s, log, history: nextHistory(s.history, log, s.workout, sets) })),
+    finishSession: (log, sets, extra) => update((s) => (extra ? { ...s, history: nextHistory(s.history, log, extra, sets) } : { ...s, log, history: nextHistory(s.history, log, s.workout, sets) })),
     sendMessage: (from, text) => update((s) => ({ ...s, messages: [...s.messages, { from, text, time: "Now" }] })),
     async sendVoice(from, audio, seconds) {
       // The demo keeps the recording in the page itself, so it still plays after a reload.

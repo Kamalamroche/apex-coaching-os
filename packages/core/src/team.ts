@@ -21,6 +21,8 @@ export interface TeamPost {
   isMe: boolean;
   fives: number;
   iFived: boolean;
+  /** The coach's own post that isn't out yet: only the coach sees it until then. */
+  scheduled?: boolean;
 }
 
 /** What a client is about to post: they see it before it goes. */
@@ -28,6 +30,8 @@ export interface TeamDraft {
   kind: TeamPostKind;
   title: string;
   detail: string | null;
+  /** Coach only: ISO time to post it later. Absent or null = now. */
+  postAt?: string | null;
 }
 
 export interface EffortLine {
@@ -47,6 +51,22 @@ export function draftProblem(d: TeamDraft): string | null {
   if (d.detail && d.detail.length > TEAM_DETAIL_MAX) return `Keep the detail under ${TEAM_DETAIL_MAX} characters.`;
   return null;
 }
+
+/** How far ahead the coach can schedule a team post. */
+export const TEAM_SCHEDULE_MAX_DAYS = 60;
+
+/** What's wrong with a post-later time, or null. Up to 60 days ahead and at least five minutes away. */
+export function scheduleProblem(postAt: string, now: Date): string | null {
+  const t = Date.parse(postAt);
+  if (!Number.isFinite(t)) return "Pick a day and time.";
+  if (t < now.getTime() + 5 * 60_000) return "Pick a time at least five minutes from now.";
+  if (t > now.getTime() + TEAM_SCHEDULE_MAX_DAYS * 86_400_000) return `Schedule up to ${TEAM_SCHEDULE_MAX_DAYS} days ahead.`;
+  return null;
+}
+
+/** "Tue 16 Dec, 07:00". */
+export const scheduleLabel = (iso: string): string =>
+  new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** A finished workout: name, sets and personal bests. No weights. */
 export function workoutDraft(w: { workoutName: string; sets: number; minutes: number; prs: number }): TeamDraft {
@@ -168,6 +188,7 @@ export interface TeamFeedRow {
 export const fromTeamFeedRow = (r: TeamFeedRow): TeamPost => ({
   id: r.id, kind: r.kind, title: r.title, detail: r.detail, at: r.created_at, author: r.author,
   isCoach: r.is_coach, isMe: r.is_me, fives: Number(r.fives) || 0, iFived: !!r.i_fived,
+  ...(Date.parse(r.created_at) > Date.now() ? { scheduled: true } : {}),
 });
 
 /* ---------- Sample ---------- */

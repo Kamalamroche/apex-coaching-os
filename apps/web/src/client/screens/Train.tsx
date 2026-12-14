@@ -1,4 +1,4 @@
-import { AREA_ART, HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, type Exercise, type TrainingType } from "@apex/core";
+import { AREA_ART, HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, type Exercise, type TrainingType, type Workout } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { BackLink, Bento, BentoCard, EditorialTitle, HeroBackdrop, HomeSect, Icons } from "@apex/ui";
 import { useTrainingWeek } from "./Today";
@@ -7,12 +7,17 @@ import { useStore } from "../../data/StoreContext";
 import { Cardio } from "./Cardio";
 import { PagePeek, useDashFrequency } from "../../app/DashParts";
 import { ExerciseCard } from "./ExerciseCard";
+import { ShelfList } from "../../app/CoachingParts";
+import { useFeatures } from "../../data/features";
+import { useAppInfo } from "../../app/AppContext";
 
 const AREAS: ("All" | BodyArea)[] = ["All", "Legs", "Chest", "Back", "Shoulders", "Arms", "Core", "Full body"];
 const TYPES: ("All" | TrainingType)[] = ["All", "Strength", "Accessory", "Power", "Plyometric", "Isometric", "Balance", "Core", "Mobility", "Stretching", "Yoga"];
 const PAGE = 40;
 
-export function Train({ start, say }: { start: () => void; say: (m: string) => void }) {
+export function Train({ start, startExtra, say }: { start: () => void; /** Start a session from the coach's shelf. */ startExtra?: (w: Workout) => void; say: (m: string) => void }) {
+  const on = useFeatures();
+  const { coachName } = useAppInfo();
   const store = useStore();
   const [mode, setMode] = useState<"strength" | "cardio">("strength");
   const { workout, log, program, activeDay } = useApexState(store);
@@ -84,6 +89,7 @@ export function Train({ start, say }: { start: () => void; say: (m: string) => v
         })()}
         <BentoCard tone="act" art="/home/flame.webp" kicker="This week" value={`${tw.done}/${tw.planned}`} sub={tw.done >= tw.planned && tw.planned ? "Week done. Brilliant" : "sessions done"} label={`${tw.done} of ${tw.planned} sessions done this week`} />
       </Bento>
+      {startExtra && on("shelf") && <ShelfList coachName={coachName} onStart={startExtra} />}
       <section>
         <div className="sect"><h2 className="h2">Exercise library</h2><span className="tiny num">{list.length}</span></div>
         <div className="tr-areas" role="list" aria-label="Browse by body area">

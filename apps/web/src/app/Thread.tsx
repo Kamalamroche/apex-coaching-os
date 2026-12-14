@@ -1,6 +1,6 @@
-import { VOICE_MIN_SECONDS, readComment, voiceClock, type Message } from "@apex/core";
+import { VOICE_MIN_SECONDS, draftReply, readComment, voiceClock, type Message, type ReplyDraft } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { CommentTag, Icons, VoiceNote } from "@apex/ui";
+import { CommentTag, Icons, Label, VoiceNote } from "@apex/ui";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../data/StoreContext";
 import type { RepliesApi } from "../data/savedReplies";
@@ -15,6 +15,7 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
   const [text, setText] = useState("");
   const [picking, setPicking] = useState(false);
   const [sending, setSending] = useState(false);
+  const [draft, setDraft] = useState<ReplyDraft | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
@@ -33,6 +34,16 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
   });
   const record = () => voice.start().catch(() => tell("Allow the microphone for this site to send voice notes"));
   const voiceOn = !!store.sendVoice && canRecord();
+  // Coach: the client's latest words since the coach last wrote, for a first draft the coach edits.
+  const last = messages.at(-1);
+  const theirLatest = me === "coach" && last?.from === "client" && !last.voice
+    ? messages.slice(messages.findLastIndex((m) => m.from === "coach") + 1).filter((m) => !m.voice).map((m) => readComment(m.text)?.body ?? m.text).join(" ")
+    : "";
+  const makeDraft = async () => {
+    const saved = replies ? await replies.list().catch(() => []) : [];
+    setDraft(draftReply({ message: theirLatest, firstName: to, saved }));
+  };
+  useEffect(() => { setDraft(null); }, [messages.length]);
   return (
     <>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -57,6 +68,16 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
         {sending && <div className="tiny" style={{ alignSelf: "flex-end" }}>Sending voice note…</div>}
         <div ref={end} />
       </div>
+      {draft && (
+        <div className="card flat stack rd-draft" style={{ gap: 8 }} role="status">
+          <div className="row" style={{ gap: 8 }}><Label kind="ai">AI suggestion</Label><span className="tiny grow">{draft.why} Edit it before you send.</span></div>
+          <div className="small" style={{ whiteSpace: "pre-line" }}>{draft.text}</div>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn act" onClick={() => { setText(draft.text); setDraft(null); setTimeout(() => box.current?.focus(), 0); }}>Use and edit</button>
+            <button className="btn ghost" onClick={() => setDraft(null)}>Dismiss</button>
+          </div>
+        </div>
+      )}
       <div className="row" style={{ position: "sticky", bottom: "calc(84px + env(safe-area-inset-bottom,0px))" }}>
         {voice.recording ? (
           <div className="vn-rec grow" role="status" aria-live="polite">
@@ -69,6 +90,9 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
           <>
             {replies && (
               <button className="iconbtn" aria-label="Saved replies" title="Saved replies" onClick={() => setPicking(true)}><Icons.replies width={18} height={18} /></button>
+            )}
+            {theirLatest && !text.trim() && (
+              <button className="iconbtn" aria-label="Draft a reply" title="Draft a reply" onClick={() => void makeDraft()}><Icons.spark width={18} height={18} /></button>
             )}
             <input ref={box} id="chatbox" className="field" placeholder={`Message ${to}`} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} />
             {voiceOn && !text.trim() ? (

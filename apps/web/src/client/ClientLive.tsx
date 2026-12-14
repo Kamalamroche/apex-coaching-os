@@ -30,6 +30,7 @@ import { ResourceProvider, liveResources } from "../data/resources";
 import { CoachRecipeProvider, liveCoachRecipes } from "../data/coachRecipes";
 import { ProgrammeProvider, liveProgrammes } from "../data/programmes";
 import { ExtrasProvider, liveExtras } from "../data/extras";
+import { CoachingProvider, liveCoaching } from "../data/coaching";
 import { createSupabaseStore } from "../data/supabaseStore";
 import { ClientApp } from "./ClientApp";
 import { ClientFeaturesProvider, loadMyFeatures } from "../data/features";
@@ -97,6 +98,7 @@ export function ClientLive({ db, profile, signOut }: Live) {
   const marketing = useMemo(() => (coach ? liveMarketing(db, { side: "client", coachId: coach.id, me: profile.id }) : null), [db, coach, profile.id]);
   const bookings = useMemo(() => (coach ? liveBookings(db, { side: "client", coachId: coach.id, me: profile.id }) : null), [db, coach, profile.id]);
   const extras = useMemo(() => (coach ? liveExtras(db, { side: "client", coachId: coach.id, me: profile.id }) : null), [db, coach, profile.id]);
+  const coaching = useMemo(() => (coach ? liveCoaching(db, { side: "client", coachId: coach.id, me: profile.id }) : null), [db, coach, profile.id]);
   const wearables = useMemo(() => liveWearableLink(db, activities), [db, activities]);
   const notice = useConnectReturn(db, activities, strava, wearables);
 
@@ -121,7 +123,7 @@ export function ClientLive({ db, profile, signOut }: Live) {
                   <ChallengeProvider value={challenges}>
                     <LiveProvider value={liveLink}><TeamProvider value={team}><GrowthProvider value={growth}><GrowProvider value={grow}><MarketingProvider value={marketing}>
                     <ResourceProvider value={resources}><CoachRecipeProvider value={coachRecipes}>
-                      <ProgrammeProvider value={programmes}><ExtrasProvider value={extras}><ClientFeaturesProvider value={hidden}><ClientApp notice={notice} /></ClientFeaturesProvider></ExtrasProvider></ProgrammeProvider>
+                      <ProgrammeProvider value={programmes}><ExtrasProvider value={extras}><CoachingProvider value={coaching}><ClientFeaturesProvider value={hidden}><ClientApp notice={notice} /></ClientFeaturesProvider></CoachingProvider></ExtrasProvider></ProgrammeProvider>
                     </CoachRecipeProvider></ResourceProvider>
                     </MarketingProvider></GrowProvider></GrowthProvider></TeamProvider></LiveProvider>
                   </ChallengeProvider>

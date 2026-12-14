@@ -130,3 +130,8 @@ export * from "./youtube";
 export * from "./exerciseVideo";
 export * from "./exerciseFolders";
 export * from "./brand";
+export * from "./tasks";
+export * from "./journeys";
+export * from "./replyDraft";
+export * from "./measures";
+export * from "./shelf";

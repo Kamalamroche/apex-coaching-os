@@ -19,13 +19,16 @@ import { demoReplies, liveReplies } from "../../data/savedReplies";
 import { CoachAnswers } from "./CoachAnswers";
 import { useExtras } from "../../data/extras";
 import { useViewScroll } from "../../app/useViewScroll";
+import { useCoaching } from "../../data/coaching";
+import { CLIENTS } from "@apex/core";
+import { CoachJourneys } from "./CoachJourneys";
 
 /* Loaded when first opened, so the app starts faster. */
 
 const initials = (name: string) => name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
 /** The coach's side of the chat: pick a client, read their thread (workout summaries included) and reply. */
-export type MessagesStart = "auto" | "group" | "challenges" | "live" | "resources" | "team" | "answers";
+export type MessagesStart = "auto" | "group" | "challenges" | "live" | "resources" | "team" | "answers" | "journeys";
 
 export function Messages({ live, say, start }: { live?: CoachLiveProps; say: (m: string) => void; /** Open straight onto one of the tools (from quick find). */ start?: MessagesStart }) {
   const { clientName, coachName } = useAppInfo();
@@ -36,9 +39,10 @@ export function Messages({ live, say, start }: { live?: CoachLiveProps; say: (m:
   const api = useMemo(() => (live ? liveAutomations(live.db, live.coachId) : demoAutomations()), [live?.db, live?.coachId]);
   const replies = useMemo(() => (live ? liveReplies(live.db, live.coachId) : demoReplies()), [live?.db, live?.coachId]);
   const [auto, setAuto] = useState(start === "auto");
-  const [extra, setExtra] = useState<"group" | "challenges" | "live" | "resources" | "team" | "answers" | null>(() => (start && start !== "auto" ? start : null));
+  const [extra, setExtra] = useState<"group" | "challenges" | "live" | "resources" | "team" | "answers" | "journeys" | null>(() => (start && start !== "auto" ? start : null));
   const teamApi = useTeamApi();
   const extras = useExtras();
+  const coaching = useCoaching();
   const [on, setOn] = useState<number | null>(null);
   useEffect(() => {
     if (auto) return;
@@ -51,10 +55,12 @@ export function Messages({ live, say, start }: { live?: CoachLiveProps; say: (m:
   if (extra === "live" && liveLink) return <CoachLiveSession coach={coachFirst} onBack={() => setExtra(null)} say={say} />;
   if (extra === "team") return <CoachTeam onBack={() => setExtra(null)} say={say} />;
   if (extra === "answers") return <CoachAnswers onBack={() => setExtra(null)} say={say} />;
+  if (extra === "journeys") return <CoachJourneys clients={clients ? clients.map((c) => ({ id: c.id, name: c.name })) : CLIENTS.map((c) => ({ id: String(c.id), name: c.name }))} onBack={() => setExtra(null)} say={say} />;
   if (extra === "resources") return <CoachResources live={live} onBack={() => setExtra(null)} say={say} />;
   // Same tile layout as Business › Your tools, so every tab's tools look and work the same way.
   const tools: { key: string; icon: keyof typeof Icons; colour?: string; title: string; note: string; open: () => void }[] = [
     { key: "auto", icon: "energy", title: "Automatic messages", note: on ? `${on} on · welcome, missed workouts, reminders` : "Welcome, missed workouts, check-in reminders", open: () => setAuto(true) },
+    ...(coaching ? [{ key: "journeys", icon: "calendar" as const, title: "Client journeys", note: "Day-by-day messages and tasks for new clients", open: () => setExtra("journeys") }] : []),
     { key: "group", icon: "clients", title: "Message everyone", note: "One message, each in their own chat", open: () => setExtra("group") },
     ...(extras ? [{ key: "answers", icon: "replies" as const, title: "Quick answers", note: "Shown to clients the moment they ask", open: () => setExtra("answers") }] : []),
     ...(liveLink ? [{ key: "live", icon: "play" as const, title: "Live session", note: "Run one timer, clients follow live", open: () => setExtra("live") }] : []),

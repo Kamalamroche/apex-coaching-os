@@ -24,11 +24,11 @@ const RPE_SCALE = [6, 7, 8, 9, 10];
 
 /** Guided workout: one exercise per screen, pre-filled sets, auto rest timer. Supersets, giant sets and circuits
     move station to station and rest after the round; timed stations get a work countdown. */
-export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => void }) {
+export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone: () => void; /** An extra session from the coach's shelf instead of today's planned day. */ workout?: Workout }) {
   const store = useStore();
   const u = useUnits();
   // Snapshot the program at start so a coach edit mid-session can't reshuffle the sets being logged.
-  const [w, setW] = useState(() => store.get().workout);
+  const [w, setW] = useState(() => workout ?? store.get().workout);
   /** Undefined until the client answers or skips the readiness check. */
   const [readiness, setReadiness] = useState<Readiness | null | undefined>(undefined);
   // Bests and last session as they were before this workout, so the summary compares against them.
@@ -243,7 +243,7 @@ export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => v
     if (sp && !rest) voice.say(introLine(sp, it.note));
   };
 
-  if (finishing) return <Finish workout={w} sets={sets} history={history} readiness={readiness} comments={comments} minutes={minutes} onDone={onDone} />;
+  if (finishing) return <Finish workout={w} sets={sets} history={history} readiness={readiness} comments={comments} minutes={minutes} extra={!!workout} onDone={onDone} />;
 
   // The plate calculator opens on the next set still to do.
   const nextSet = itemSets.find((s) => !s.done) ?? itemSets.at(-1);
@@ -411,7 +411,7 @@ export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => v
   );
 }
 
-function Finish({ workout: w, sets, history, readiness, comments, minutes, onDone }: { workout: Workout; sets: SessionSets; history: TrainingHistory; readiness: Readiness | null; comments: ExerciseComment[]; minutes: () => number; onDone: () => void }) {
+function Finish({ workout: w, sets, history, readiness, comments, minutes, extra, onDone }: { workout: Workout; extra?: boolean; sets: SessionSets; history: TrainingHistory; readiness: Readiness | null; comments: ExerciseComment[]; minutes: () => number; onDone: () => void }) {
   const store = useStore();
   const u = useUnits();
   const { clientName, coachName } = useAppInfo();
@@ -442,7 +442,7 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, onDon
   const save = () => {
     if (sessionRpe === null) return;
     const log: SessionLog = { workoutName: w.name, sets: count, volumeKg: volume, minutes: mins, rpe: sessionRpe, prs, summary, ...(note.trim() ? { note: note.trim() } : {}) };
-    store.finishSession(log, sets);
+    store.finishSession(log, sets, extra ? w : undefined);
     // The coach gets the summary straight away in the message thread too.
     store.sendMessage("client", summaryMessage(log));
     onDone();

@@ -13,6 +13,7 @@ import { Recovery } from "./Recovery";
 import { ShareProgress } from "./ShareProgress";
 import { LiftLadderRow } from "../../app/RewardParts";
 import { WeekStoryViewer } from "./WeekStory";
+import { ProgressMeasures } from "../../app/CoachingParts";
 
 const WEEK_MS = 7 * 86400000;
 
@@ -65,6 +66,7 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
 
       <WeightTrend measurements={measurements} />
       <MeasurementHub progress={progress} extra={<button className="link" onClick={() => setSheet("measure")}>+ Log</button>} />
+      <ProgressMeasures coachName={coachName} say={say} />
 
       <section>
         <div className="sect"><h2 className="h2">Check-ins</h2><button className="link" onClick={openCheckIn}>+ New check-in</button></div>

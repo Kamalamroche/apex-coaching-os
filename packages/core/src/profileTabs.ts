@@ -1,11 +1,11 @@
-/* Client profile: 13 tabs grouped into five, so the coach picks a group first and the group's tabs second.
+/* Client profile: 15 tabs grouped into five, so the coach picks a group first and the group's tabs second.
    Pure: works on whatever tabs a profile has (the demo and live profiles differ slightly). */
 
 export const PROFILE_GROUPS = [
   { id: "overview", label: "Overview", tabs: ["Overview", "Health"] },
   { id: "training", label: "Training", tabs: ["Programme", "In person", "Sessions", "Report"] },
-  { id: "checkins", label: "Check-ins", tabs: ["Check-ins", "Form checks", "Assessment"] },
-  { id: "lifestyle", label: "Lifestyle", tabs: ["Habits", "Nutrition", "Recovery"] },
+  { id: "checkins", label: "Check-ins", tabs: ["Check-ins", "Form checks", "Assessment", "Measures"] },
+  { id: "lifestyle", label: "Lifestyle", tabs: ["Habits", "Tasks", "Nutrition", "Recovery"] },
   { id: "about", label: "About", tabs: ["About", "Goals", "Notes"] },
 ] as const;
 

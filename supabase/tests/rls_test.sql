@@ -2757,3 +2757,126 @@ reset role;
 do $$ begin
   assert (select count(*) from exercises where name = 'Team Sled Push') = 1, 'only the owner can rename it';
 end $$;
+
+-- Journeys, tasks, measures, shelf and scheduled posts: a coach and client, plus a rival coach and their client.
+insert into auth.users values ('00000000-0000-0000-0000-00000000e7c0'),('00000000-0000-0000-0000-00000000e7c1'),('00000000-0000-0000-0000-00000000e7d0'),('00000000-0000-0000-0000-00000000e7d1');
+insert into profiles values ('00000000-0000-0000-0000-00000000e7c0','coach','Kamal Journey'),('00000000-0000-0000-0000-00000000e7c1','client','Priya Journey'),('00000000-0000-0000-0000-00000000e7d0','coach','Rival Journey'),('00000000-0000-0000-0000-00000000e7d1','client','Sam Journey');
+insert into coach_clients (coach_id, client_id) values ('00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7c1'),('00000000-0000-0000-0000-00000000e7d0','00000000-0000-0000-0000-00000000e7d1');
+
+-- client tasks: the coach sets tasks for their own client, the client only ticks them, the rival sees nothing
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c0');
+insert into client_tasks (id, coach_id, client_id, title, due_on) values ('00000000-0000-0000-0000-000000a7a001','00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7c1','Send your photos', current_date + 2);
+do $$ begin
+  assert (select count(*) from client_tasks) = 1, 'coach sets a client task';
+  begin
+    insert into client_tasks (coach_id, client_id, title) values ('00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7d1','Not mine');
+    raise exception 'coach set a task for a client that is not theirs';
+  exception when insufficient_privilege then null; end;
+end $$;
+insert into coach_task_templates (coach_id, templates) values ('00000000-0000-0000-0000-00000000e7c0', '{"items":[{"id":"t1","title":"Photos","note":"","dueInDays":2}]}');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c1');
+update client_tasks set done_at = now();
+do $$ begin
+  assert (select done_at is not null from client_tasks), 'client ticks own task';
+  begin
+    update client_tasks set title = 'Changed';
+    raise exception 'client changed the task title';
+  exception when raise_exception then
+    if sqlerrm not like 'Clients can only tick%' then raise; end if;
+  end;
+  begin
+    insert into client_tasks (coach_id, client_id, title) values ('00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7c1','Self-set');
+    raise exception 'client set their own task';
+  exception when insufficient_privilege then null; end;
+  assert (select count(*) from coach_task_templates) = 0, 'client cannot read task templates';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7d0');
+do $$ begin
+  assert (select count(*) from client_tasks) = 0, 'rival sees no tasks';
+end $$;
+reset role;
+
+-- custom measures: the coach chooses them, the client logs values, the rival sees nothing
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c0');
+insert into client_measures (client_id, measures) values ('00000000-0000-0000-0000-00000000e7c1','{"items":[{"id":"rhr","name":"Resting heart rate","unit":"bpm","better":"down"}]}');
+do $$ begin
+  begin
+    insert into measure_entries (client_id, measure_id, day, value) values ('00000000-0000-0000-0000-00000000e7c1','rhr', current_date, 60);
+    raise exception 'coach logged a value for the client';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c1');
+insert into measure_entries (client_id, measure_id, day, value) values ('00000000-0000-0000-0000-00000000e7c1','rhr', current_date, 61);
+update client_measures set measures = '{"items":[]}';
+do $$ begin
+  assert jsonb_array_length((select measures->'items' from client_measures)) = 1, 'client cannot change their measures';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c0');
+do $$ begin
+  assert (select value from measure_entries) = 61, 'coach reads the logged value';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7d0');
+do $$ begin
+  assert (select count(*) from measure_entries) = 0 and (select count(*) from client_measures) = 0, 'rival sees no measures';
+end $$;
+reset role;
+
+-- session shelf: the coach's clients read it, only the coach writes it
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c0');
+insert into coach_shelf (coach_id, sessions) values ('00000000-0000-0000-0000-00000000e7c0','{"items":[{"id":"x","title":"Hotel gym"}]}');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c1');
+update coach_shelf set sessions = '{"items":[]}';
+do $$ begin
+  assert jsonb_array_length((select sessions->'items' from coach_shelf)) = 1, 'client reads the shelf but cannot change it';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7d1');
+do $$ begin
+  assert (select count(*) from coach_shelf) = 0, 'another coach''s client cannot read the shelf';
+end $$;
+reset role;
+
+-- journeys: due steps go out once, as messages and tasks, and only for the coach's own clients
+insert into coach_journeys (id, coach_id, name, is_on, auto_new, steps, created_at) values
+  ('00000000-0000-0000-0000-000000a7b001','00000000-0000-0000-0000-00000000e7c0','First two weeks', true, true,
+   '[{"id":"s1","day":1,"kind":"message","text":"Welcome {first_name}! {coach}","note":"","dueInDays":null},{"id":"s2","day":1,"kind":"task","text":"Send your photos","note":"Front and side","dueInDays":2},{"id":"s3","day":5,"kind":"message","text":"Day five","note":"","dueInDays":null}]',
+   now() - interval '30 days');
+do $$
+declare n int; m int;
+begin
+  n := public.run_journeys(((current_date + time '12:00') at time zone 'Europe/London'));
+  assert n = 2, format('two day-1 steps sent, got %s', n);
+  assert (select count(*) from journey_runs where client_id = '00000000-0000-0000-0000-00000000e7c1') = 1, 'new client put on the journey';
+  assert (select count(*) from client_tasks where source = 'journey' and title = 'Send your photos') = 1, 'journey task given';
+  assert exists (select 1 from messages where body like 'Welcome %' and client_id = '00000000-0000-0000-0000-00000000e7c1'), 'journey message sent';
+  m := public.run_journeys(((current_date + time '13:00') at time zone 'Europe/London'));
+  assert m = 0, 'nothing sent twice';
+  assert (select count(*) from journey_runs where client_id = '00000000-0000-0000-0000-00000000e7d1') = 0, 'rival''s client not put on the journey';
+end $$;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7d0');
+do $$ begin
+  assert (select count(*) from coach_journeys) = 0 and (select count(*) from journey_runs) = 0, 'rival sees no journeys';
+end $$;
+reset role;
+
+-- scheduled team posts: the coach can post ahead; clients don't see it until then and can't post ahead
+insert into team_members (coach_id, client_id) values ('00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7c1') on conflict do nothing;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c0');
+insert into team_posts (coach_id, author_id, kind, title, created_at) values ('00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7c0','note','Monday plan', now() + interval '2 days');
+do $$ begin
+  assert (select count(*) from public.team_feed('00000000-0000-0000-0000-00000000e7c0') where title = 'Monday plan') = 1, 'coach sees own scheduled post';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e7c1');
+do $$ begin
+  assert (select count(*) from public.team_feed('00000000-0000-0000-0000-00000000e7c0') where title = 'Monday plan') = 0, 'client does not see it early';
+  assert (select count(*) from team_posts where title = 'Monday plan') = 0, 'not even by reading the table';
+  begin
+    insert into team_posts (coach_id, author_id, kind, title, created_at) values ('00000000-0000-0000-0000-00000000e7c0','00000000-0000-0000-0000-00000000e7c1','note','Future me', now() + interval '2 days');
+    raise exception 'client posted ahead';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
