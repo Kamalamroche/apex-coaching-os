@@ -1,4 +1,4 @@
-import { DEFAULT_AUTH_OPTIONS, friendlyAuthError, inAppBrowser, parseAuthSettings, type AuthOptions, type OAuthProvider } from "@apex/core";
+import { DEFAULT_AUTH_OPTIONS, friendlyAuthError, inAppBrowser, oauthErrorFromUrl, parseAuthSettings, type AuthOptions, type OAuthProvider } from "@apex/core";
 import { Icons } from "@apex/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
@@ -29,8 +29,10 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const [state, setState] = useState<"idle" | "busy" | "link-sent" | "confirm-sent" | "error">("idle");
-  const [error, setError] = useState("");
+  // Google or Apple sent the person back with a reason it failed: show it rather than a silent return here.
+  const [returned] = useState(() => oauthErrorFromUrl(location.search, location.hash));
+  const [state, setState] = useState<"idle" | "busy" | "link-sent" | "confirm-sent" | "error">(returned ? "error" : "idle");
+  const [error, setError] = useState(returned ? friendlyAuthError(returned) : "");
   const [copied, setCopied] = useState(false);
   const appBrowser = inAppBrowser(navigator.userAgent);
   const [last] = useState(lastMethod);
