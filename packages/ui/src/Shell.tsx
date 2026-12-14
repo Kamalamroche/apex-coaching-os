@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { accentStyle, brandInitials, type ShownBrand } from "@apex/core";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useReveal } from "./reveal";
 import { ApexLogo, Icons, type IconName } from "./icons";
 import { ThemeButton } from "./ThemeButton";
@@ -20,11 +21,23 @@ interface ShellProps<T extends string> {
   wide?: boolean;
   /** Extra buttons in the top bar, e.g. Sign out. */
   actions?: ReactNode;
+  /** The trainer's own brand (client app): their logo or name in the top bar and their colour on buttons. */
+  brand?: ShownBrand | null;
   children: ReactNode;
 }
 
+/** The trainer's logo and business name, in place of the APEX logo. */
+export function BrandMark({ brand, height = 28 }: { brand: Pick<ShownBrand, "name" | "logo">; height?: number }) {
+  return (
+    <span className="brandmark" style={{ ["--bm-h" as string]: `${height}px` }}>
+      {brand.logo ? <img src={brand.logo} alt={brand.name || "Logo"} /> : <i aria-hidden="true">{brandInitials(brand.name)}</i>}
+      {brand.name && <b>{brand.name}</b>}
+    </span>
+  );
+}
+
 /** App frame: top bar with logo and theme, content, floating tab bar (the open tab shows its name, the rest are icons). */
-export function Shell<T extends string>({ side, switchHref, tabs, tab, setTab, wide, actions, children }: ShellProps<T>) {
+export function Shell<T extends string>({ side, switchHref, tabs, tab, setTab, wide, actions, brand, children }: ShellProps<T>) {
   const nav = useRef<HTMLElement>(null);
   const tr = useT();
   const pill = useRef<HTMLSpanElement>(null);
@@ -49,11 +62,11 @@ export function Shell<T extends string>({ side, switchHref, tabs, tab, setTab, w
     return () => ro?.disconnect();
   }, [tab, tabs.length]);
   return (
-    <div className={`shell ${side.toLowerCase()} ${wide ? "wide" : ""}`} data-area={tab}>
+    <div className={`shell ${side.toLowerCase()} ${wide ? "wide" : ""}${brand ? " branded" : ""}`} data-area={tab} style={brand ? (accentStyle(brand.accent) as CSSProperties) : undefined}>
       <div className="top">
         <a className="iconbtn" href={switchHref} aria-label="Switch app" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{tr("← Switch")}</a>
         <div className="wordmark" style={{ gap: 7 }}>
-          <ApexLogo height={28} />
+          {brand ? <BrandMark brand={brand} /> : <ApexLogo height={28} />}
         </div>
         <div style={{ display: "flex", gap: 6 }}>{actions}<ThemeButton /></div>
       </div>

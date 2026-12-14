@@ -2676,3 +2676,43 @@ do $$ begin
   assert (select count(*) from exercises where name = 'Kamal Landmine Twist') = 1, 'the exercise stays';
 end $$;
 reset role;
+
+-- trainer brand: own brand, else the gym owner's; seen by the trainer, their clients and their gym, nobody else
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-000000b4a001'),('00000000-0000-0000-0000-000000b4a002'),('00000000-0000-0000-0000-000000b4a003'),('00000000-0000-0000-0000-000000b4a004'),('00000000-0000-0000-0000-000000b4a005');
+insert into profiles values ('00000000-0000-0000-0000-000000b4a001','coach','Brand Owner'),('00000000-0000-0000-0000-000000b4a002','coach','Brand Trainer'),('00000000-0000-0000-0000-000000b4a003','client','Brand Client'),('00000000-0000-0000-0000-000000b4a004','coach','Brand Outsider'),('00000000-0000-0000-0000-000000b4a005','client','Brand Outsider Client');
+insert into coach_clients (coach_id, client_id) values ('00000000-0000-0000-0000-000000b4a002','00000000-0000-0000-0000-000000b4a003'),('00000000-0000-0000-0000-000000b4a004','00000000-0000-0000-0000-000000b4a005');
+insert into gyms (id, name, owner_id) values ('00000000-0000-0000-0000-000000b4a900', 'Brand Gym', '00000000-0000-0000-0000-000000b4a001');
+insert into gym_members (gym_id, coach_id, role) values ('00000000-0000-0000-0000-000000b4a900','00000000-0000-0000-0000-000000b4a001','owner'),('00000000-0000-0000-0000-000000b4a900','00000000-0000-0000-0000-000000b4a002','trainer');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000b4a001');
+insert into coach_brand (coach_id, business_name, accent, logo_path, shown) values ('00000000-0000-0000-0000-000000b4a001', 'Seafront Strength', 'royal', '00000000-0000-0000-0000-000000b4a001/logo-1.png', true);
+insert into storage.objects (bucket_id, name) values ('coach-brand', '00000000-0000-0000-0000-000000b4a001/logo-1.png');
+do $$ begin
+  begin insert into coach_brand (coach_id, business_name) values ('00000000-0000-0000-0000-000000b4a004', 'Not mine'); assert false, 'brand only for yourself'; exception when insufficient_privilege then null; end;
+  begin update coach_brand set accent = 'pink'; assert false, 'accent from the list'; exception when check_violation then null; end;
+  begin update coach_brand set logo_path = '00000000-0000-0000-0000-000000b4a004/logo-1.png'; assert false, 'logo in own folder'; exception when check_violation then null; end;
+  begin insert into storage.objects (bucket_id, name) values ('coach-brand', '00000000-0000-0000-0000-000000b4a004/logo-1.png'); assert false, 'upload logo only to own folder'; exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000b4a003');
+do $$ begin
+  assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a002')) = 1, 'client sees the gym brand of their trainer';
+  assert (select from_gym and business_name = 'Seafront Strength' from public.brand_for_coach('00000000-0000-0000-0000-000000b4a002')), 'it is marked as the gym brand';
+  assert (select count(*) from coach_brand) = 0, 'client cannot read the table directly';
+  assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a004')) = 0, 'client cannot read another trainer brand';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000b4a002');
+insert into coach_brand (coach_id, business_name, accent, shown) values ('00000000-0000-0000-0000-000000b4a002', 'Trainer Own', 'green', true);
+do $$ begin
+  assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a002')) = 2, 'trainer sees own and gym brand';
+  assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a001')) = 1, 'gym trainer sees the owner brand';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000b4a005');
+do $$ begin
+  assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a001')) = 0, 'outsider client sees no gym brand';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-000000b4a004');
+do $$ begin
+  assert (select count(*) from public.brand_for_coach('00000000-0000-0000-0000-000000b4a002')) = 0, 'outsider trainer sees no brand';
+end $$;
+reset role;

@@ -1,3 +1,4 @@
+import type { ShownBrand } from "@apex/core";
 import { outboxLabel } from "@apex/core";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { useStore } from "../data/StoreContext";
@@ -9,6 +10,8 @@ export interface AppInfo {
   clientName: string;
   /** Live mode only. */
   signOut?: () => void;
+  /** Client app, live: the trainer's brand (or their gym's). Null = plain APEX. */
+  brand?: ShownBrand | null;
 }
 
 const DEMO: AppInfo = { mode: "demo", coachName: "Kamal", clientName: "Priya Sharma" };

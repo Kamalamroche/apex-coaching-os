@@ -33,6 +33,7 @@ export function coachPlaces(opts: { gym: boolean; share?: boolean }): Place[] {
     screen("money:classes", "Group classes", "Business · limits and waitlist", { tab: "money", sub: "classes" }, ["classes", "group", "waitlist", "bootcamp"]),
     screen("money:agreements", "Contracts and waivers", "Business · clients sign by name", { tab: "money", sub: "agreements" }, ["contract", "waiver", "sign", "agreement", "terms"]),
     screen("money:assistant", "ChatGPT and Claude", "Business · ask your AI assistant about clients", { tab: "money", sub: "assistant" }, ["chatgpt", "claude", "ai", "mcp", "connector", "assistant", "openai"]),
+    screen("money:brand", "Your brand", "Business · your logo, name and colour on the client app", { tab: "money", sub: "brand" }, ["brand", "logo", "colour", "color", "white label", "branding", "business name"]),
     ...(opts.gym ? [screen("money:gym", "Gym", "Business · your trainers", { tab: "money", sub: "gym" }, ["gym", "trainers", "staff", "studio"])] : []),
     screen("build:templates", "Templates", "Builder · saved workouts and plans", { tab: "build", sub: "templates" }, ["template", "saved", "library", "reuse"]),
     screen("build:plan", "Plan builder", "Builder · lay out the weeks", { tab: "build", sub: "plan" }, ["block", "weeks", "mesocycle", "periodisation", "periodization"]),

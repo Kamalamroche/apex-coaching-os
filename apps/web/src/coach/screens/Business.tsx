@@ -11,6 +11,7 @@ import type { CoachLiveProps } from "../CoachApp";
 import { CoachAgreements } from "./CoachAgreements";
 import { CoachClasses } from "./CoachClasses";
 import { CoachAssistant } from "./CoachAssistant";
+import { CoachBrand } from "./CoachBrand";
 import { Calendar } from "./Calendar";
 import { IncomeGoal } from "./IncomeGoal";
 import { MoneyOwed } from "./MoneyOwed";
@@ -27,14 +28,14 @@ const CoachMarketing = lazy(() => import("./CoachMarketing").then((m) => ({ defa
 const initials = (name: string) => name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
 /** The coach's business from their own records: fees, packs, programme sales, clients joining and leaving, leads, sessions. */
-export type BusinessStart = "programmes" | "agreements" | "classes" | "marketing" | "grow" | "sessions" | "assistant";
+export type BusinessStart = "programmes" | "agreements" | "classes" | "marketing" | "grow" | "sessions" | "assistant" | "brand";
 
 export function Business({ live, say = () => {}, openGym, start }: { live?: CoachLiveProps; say?: (m: string) => void; openGym?: () => void; /** Open straight onto one of the tools (from quick find). */ start?: BusinessStart }) {
   const { mode, coachName } = useAppInfo();
   const marketing = useMarketingApi();
   const growApi = useGrowthApi();
   const [shop, setShop] = useState(start === "programmes");
-  const [view, setView] = useState<"agreements" | "classes" | "marketing" | "grow" | "sessions" | "assistant" | null>(start && start !== "programmes" ? start : null);
+  const [view, setView] = useState<"agreements" | "classes" | "marketing" | "grow" | "sessions" | "assistant" | "brand" | null>(start && start !== "programmes" ? start : null);
   const extras = useExtras();
   const [data, setData] = useState<BizInput | null>(null);
   const [needsSql, setNeedsSql] = useState(false);
@@ -62,6 +63,7 @@ export function Business({ live, say = () => {}, openGym, start }: { live?: Coac
   if (view === "agreements") return <CoachAgreements live={isLive ? live : undefined} onBack={() => setView(null)} say={say} />;
   if (view === "sessions") return <Calendar clients={live?.clients} live={live} startMode="sessions" backLabel="Business" onBack={() => setView(null)} say={say} />;
   if (view === "assistant") return <CoachAssistant live={isLive ? live : undefined} onBack={() => setView(null)} say={say} />;
+  if (view === "brand") return <CoachBrand live={isLive ? live : undefined} onBack={() => setView(null)} say={say} />;
   if (view === "classes") return <CoachClasses onBack={() => setView(null)} say={say} />;
   if (view === "grow") return <Suspense fallback={<div className="card"><div className="small">Loading…</div></div>}><CoachGrow live={live} backLabel="Business" onBack={() => setView(null)} say={say} /></Suspense>;
   if (view === "marketing") return <CoachMarketing live={isLive ? live : undefined} coachName={coachName} onBack={() => setView(null)} say={say} />;
@@ -102,6 +104,7 @@ export function Business({ live, say = () => {}, openGym, start }: { live?: Coac
     { key: "sessions", icon: "check", title: "Sessions and packs", note: "Packs paid in cash or by bank, the register, sessions left", open: () => setView("sessions") },
     { key: "assistant", icon: "spark", title: "ChatGPT and Claude", note: "Ask about your clients, get programme drafts to check", open: () => setView("assistant"),
       badge: ai && ai.state !== "none" ? { text: ai.state === "connected" ? `Connected · ${ai.title}` : "Waiting for first use", on: ai.state === "connected" } : undefined },
+    { key: "brand", icon: "palette", title: "Your brand", note: "Your logo, name and colour on your clients' app", open: () => setView("brand") },
     { key: "programmes", icon: "train", title: "Programmes", note: "Sell ready-made plans, free or paid", open: () => setShop(true) },
     ...(extras ? [
       { key: "classes", icon: "calendar" as const, title: "Group classes", note: "Place limits and a waitlist", open: () => setView("classes") },

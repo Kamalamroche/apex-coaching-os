@@ -6,7 +6,7 @@ export { Spark } from "./Spark";
 export { Sheet } from "./Sheet";
 export { useToast } from "./useToast";
 export { ThemeButton, applySavedTheme } from "./ThemeButton";
-export { Shell, type TabDef } from "./Shell";
+export { BrandMark, Shell, type TabDef } from "./Shell";
 export { SwipeStart } from "./SwipeStart";
 export { RatingPicker, PhotoFrame } from "./progress";
 export { FuelGauge, HabitDays, MacroBars, MacroRings, NumberField, type DayDot, type MacroLine } from "./lifestyle";
@@ -67,3 +67,4 @@ export { dashFx, type DashFx, drinkSoundsMuted, fullSound, pickDrinkSound, pourS
 export { FormStudio } from "./formStudio";
 export { FormReportCard, formReportPage, printFormReport } from "./formReport";
 export { ExerciseThumb, SourceTag, YoutubePlayer } from "./exerciseLibrary";
+export { AccentPicker, BrandPreview } from "./brandStudio";

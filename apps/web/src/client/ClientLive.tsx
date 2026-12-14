@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { LiveProvider, liveSessionLink } from "../data/live";
 import { useEffect, useMemo, useState } from "react";
-import { WEARABLES } from "@apex/core";
+import { WEARABLES, type ShownBrand } from "@apex/core";
+import { loadShownBrand } from "../data/brand";
 import type { StravaLink, WearableLink } from "../data/ActivityContext";
 import type { LiveActivityStore } from "../data/supabaseActivities";
 import { AppInfoProvider } from "../app/AppContext";
@@ -64,6 +65,14 @@ export function ClientLive({ db, profile, signOut }: Live) {
     return () => { live = false; document.removeEventListener("visibilitychange", onShow); };
   }, [db, coach, profile.id]);
 
+  // The trainer's brand (or their gym's) for the top bar and buttons; plain APEX until it loads or when none is on.
+  const [brand, setBrand] = useState<ShownBrand | null>(null);
+  useEffect(() => {
+    if (!coach) return;
+    let on = true;
+    void loadShownBrand(db, coach.id).then((b) => { if (on) setBrand(b); });
+    return () => { on = false; };
+  }, [db, coach]);
   const store = useMemo(() => (coach ? createSupabaseStore(db, { coachId: coach.id, clientId: profile.id, me: profile.id }) : null), [db, coach, profile.id]);
   const activities = useMemo(() => createSupabaseActivities(db, profile.id), [db, profile.id]);
   const strava = useMemo(() => liveStravaLink(db, activities), [db, activities]);
@@ -102,7 +111,7 @@ export function ClientLive({ db, profile, signOut }: Live) {
     );
   }
   return (
-    <AppInfoProvider info={{ mode: "live", coachName: coach.name.split(" ")[0] ?? coach.name, clientName: profile.full_name, signOut }}>
+    <AppInfoProvider info={{ mode: "live", coachName: coach.name.split(" ")[0] ?? coach.name, clientName: profile.full_name, signOut, brand }}>
       <StoreProvider store={store}>
         <ActivityProvider store={activities} strava={strava} wearables={wearables}>
           <LifestyleProvider store={lifestyle}>
