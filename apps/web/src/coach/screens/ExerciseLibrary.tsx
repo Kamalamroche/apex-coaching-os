@@ -1,12 +1,13 @@
 import {
   BODY_AREAS, DIFFICULTIES, EQUIPMENT, EXERCISES, PATTERNS, TRAINING_TYPES, draftFrom, exerciseById, formatBytes, formatSeconds, type DemoVideo, type UploadedVideo, exerciseDraftProblem, emptyDraft, exerciseNameFromTitle, filterExercises, lines,
-  ownExercises, sourceOf, youtubeId, youtubeStart, youtubeThumb, type Exercise, type ExerciseDraft, type ExerciseFilter, type YoutubeInfo,
+  folderCounts, inFolder, ownExercises, sourceOf, type FolderPick, youtubeId, youtubeStart, youtubeThumb, type Exercise, type ExerciseDraft, type ExerciseFilter, type YoutubeInfo,
 } from "@apex/core";
 import { BackLink, ExerciseThumb, Icons, SourceTag, YoutubePlayer } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { youtubeInfo } from "../../data/exerciseLibrary";
 import { useExerciseLibrary, useExercisesVersion } from "../exerciseLibraryContext";
 import { ExerciseFilters } from "./ExerciseFilters";
+import { BulkBar, FolderBar, FolderSelect } from "./ExerciseFolders";
 import { StorageMeter, VideoUpload } from "./VideoUpload";
 
 const exerciseByIdSafe = (id: number) => { try { return exerciseById(id); } catch { return null; } };
@@ -24,9 +25,11 @@ const PAGE = 60;
 
 /** The trainer's exercise library: browse APEX, keep your own, add a YouTube demo, or write an exercise from scratch.
     Opened from the Builder; "Add to workout" puts an exercise straight into the day being built. */
-export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName = "" }: {
+export function ExerciseLibrary({ onBack, onUse, onUseMany, say, start = "apex", startName = "" }: {
   onBack: () => void;
   onUse?: (e: Exercise) => void;
+  /** Adds several picked exercises to the day being built, in the order shown. */
+  onUseMany?: (list: Exercise[]) => void;
   say: (m: string) => void;
   start?: LibraryTab;
   /** Pre-fills the create form, e.g. from a Builder search with no match. */
@@ -108,11 +111,12 @@ export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName 
           onDuplicate={async (e) => saved(await lib.api.duplicate(e), "copied")}
           onArchive={async (e, a) => { await lib.api.setArchived(e.id, a); setOpen({ ...e, archived: a }); say(a ? `${e.name} archived. Old workouts still show it.` : `${e.name} is back in your library`); }}
           onDelete={async (e) => { const r = await lib.api.remove(e.id); setOpen(null); say(r === "deleted" ? `${e.name} deleted` : `${e.name} is used in a workout, so it's archived instead`); }}
+          say={say}
         />
       ) : tab === "apex" ? (
         <Browse list={EXERCISES} onOpen={setOpen} empty="No APEX movement matches." />
       ) : (
-        <MyExercises own={own} onOpen={setOpen} onCreate={() => go("create")} onYoutube={() => go("youtube")} onUpload={lib.videos ? () => go("upload") : undefined} />
+        <MyExercises own={own} onOpen={setOpen} onCreate={() => go("create")} onYoutube={() => go("youtube")} onUpload={lib.videos ? () => go("upload") : undefined} onUseMany={onUseMany} say={say} />
       )}
     </div>
   );
@@ -120,7 +124,14 @@ export function ExerciseLibrary({ onBack, onUse, say, start = "apex", startName 
 
 /* ───────────── browsing ───────────── */
 
-function Browse({ list, onOpen, empty, showSource = false }: { list: Exercise[]; onOpen: (e: Exercise) => void; empty: string; showSource?: boolean }) {
+/** Picking several exercises at once (My exercises). */
+interface Picking {
+  picked: ReadonlySet<number>;
+  toggle: (e: Exercise) => void;
+  setAll: (list: Exercise[]) => void;
+}
+
+function Browse({ list, onOpen, empty, showSource = false, picking }: { list: Exercise[]; onOpen: (e: Exercise) => void; empty: string; showSource?: boolean; picking?: Picking }) {
   const lib = useExerciseLibrary();
   const [filter, setFilter] = useState<ExerciseFilter>({ area: "All" });
   const [shown, setShown] = useState(PAGE);
@@ -128,10 +139,15 @@ function Browse({ list, onOpen, empty, showSource = false }: { list: Exercise[];
   return (
     <>
       <ExerciseFilters filter={filter} set={(f) => { setFilter(f); setShown(PAGE); }} showSource={showSource} />
-      <div className="tiny num">{rows.length} exercise{rows.length === 1 ? "" : "s"}</div>
+      <div className="row" style={{ gap: 10, alignItems: "center" }}>
+        <span className="tiny num">{rows.length} exercise{rows.length === 1 ? "" : "s"}</span>
+        {picking && rows.length > 0 && (rows.every((e) => picking.picked.has(e.id))
+          ? <button className="link small" onClick={() => picking.setAll([])}>Clear selection</button>
+          : <button className="link small" onClick={() => picking.setAll(rows)}>Select all {rows.length}</button>)}
+      </div>
       {rows.length === 0 ? <div className="xl-empty small">{empty}</div> : (
         <div className="xl-grid">
-          {rows.slice(0, shown).map((e) => <Card key={e.id} e={e} onOpen={onOpen} />)}
+          {rows.slice(0, shown).map((e) => <Card key={e.id} e={e} onOpen={picking ? picking.toggle : onOpen} picked={picking ? picking.picked.has(e.id) : undefined} />)}
         </div>
       )}
       {rows.length > shown && <button className="btn ghost" style={{ alignSelf: "center" }} onClick={() => setShown((s) => s + PAGE)}>Show more</button>}
@@ -139,13 +155,17 @@ function Browse({ list, onOpen, empty, showSource = false }: { list: Exercise[];
   );
 }
 
-function Card({ e, onOpen }: { e: Exercise; onOpen: (e: Exercise) => void }) {
+function Card({ e, onOpen, picked }: { e: Exercise; onOpen: (e: Exercise) => void; /** Set while picking several. */ picked?: boolean }) {
   const lib = useExerciseLibrary();
   const apex = sourceOf(e) === "apex";
   const on = lib.saved.has(e.id);
+  const picking = picked !== undefined;
+  const folder = lib.folders?.find((f) => f.id === lib.filed.get(e.id));
   return (
-    <div className={`xl-card${e.archived ? " archived" : ""}`} role="button" tabIndex={0} onClick={() => onOpen(e)} onKeyDown={(k) => { if (k.key === "Enter") onOpen(e); }}>
-      {apex && (
+    <div className={`xl-card${e.archived ? " archived" : ""}${picked ? " picked" : ""}`} role={picking ? "checkbox" : "button"} aria-checked={picking ? picked : undefined} tabIndex={0}
+      onClick={() => onOpen(e)} onKeyDown={(k) => { if (k.key === "Enter" || (picking && k.key === " ")) { k.preventDefault(); onOpen(e); } }}>
+      {picking && <span className="xl-tick" aria-hidden><Icons.check width={14} height={14} /></span>}
+      {apex && !picking && (
         <button className={`xl-heart${on ? " on" : ""}`} aria-pressed={on} aria-label={on ? `Remove ${e.name} from My exercises` : `Save ${e.name} to My exercises`}
           onClick={(ev) => { ev.stopPropagation(); void lib.toggleSaved(e.id).catch(() => {}); }}>
           <Icons.heart width={15} height={15} />
@@ -155,17 +175,42 @@ function Card({ e, onOpen }: { e: Exercise; onOpen: (e: Exercise) => void }) {
       <div className="xl-body">
         <span className="xl-name">{e.name}</span>
         <span className="xl-meta">{e.category} · {e.equipment}</span>
-        <span className="row" style={{ gap: 6, flexWrap: "wrap" }}><SourceTag exercise={e} />{e.archived && <span className="xl-src">Archived</span>}</span>
+        <span className="row" style={{ gap: 6, flexWrap: "wrap" }}><SourceTag exercise={e} />{e.archived && <span className="xl-src">Archived</span>}{folder && <span className="xl-src xl-infolder"><Icons.folder width={10} height={10} />{folder.name}</span>}</span>
       </div>
     </div>
   );
 }
 
-function MyExercises({ own, onOpen, onCreate, onYoutube, onUpload }: { own: Exercise[]; onOpen: (e: Exercise) => void; onCreate: () => void; onYoutube: () => void; onUpload?: () => void }) {
+function MyExercises({ own, onOpen, onCreate, onYoutube, onUpload, onUseMany, say }: {
+  own: Exercise[];
+  onOpen: (e: Exercise) => void;
+  onCreate: () => void;
+  onYoutube: () => void;
+  onUpload?: () => void;
+  onUseMany?: (list: Exercise[]) => void;
+  say: (m: string) => void;
+}) {
   const lib = useExerciseLibrary();
   const [archived, setArchived] = useState(false);
+  const [pick, setPick] = useState<FolderPick>("all");
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const savedApex = useMemo(() => EXERCISES.filter((e) => lib.saved.has(e.id)), [lib.saved]);
-  const list = archived ? own.filter((e) => e.archived).map((e) => ({ ...e, archived: false })) : [...own.filter((e) => !e.archived), ...savedApex];
+  const live = useMemo(() => [...own.filter((e) => !e.archived), ...savedApex], [own, savedApex]);
+  const base = archived ? own.filter((e) => e.archived).map((e) => ({ ...e, archived: false })) : live;
+  // A folder that was deleted elsewhere falls back to All.
+  const folderPick = pick !== "all" && pick !== "none" && !lib.folders?.some((f) => f.id === pick) ? "all" : pick;
+  const list = lib.folders && !archived ? inFolder(base, lib.filed, folderPick) : base;
+  const counts = useMemo(() => folderCounts(live, lib.filed), [live, lib.filed]);
+  const unfiled = live.filter((e) => !lib.filed.has(e.id)).length;
+  const byId = new Map(base.map((e) => [e.id, e]));
+  const pickedList = [...picked].map((id) => byId.get(id)).filter((e): e is Exercise => !!e);
+  const stop = () => { setSelecting(false); setPicked(new Set()); };
+  const picking: Picking | undefined = selecting ? {
+    picked,
+    toggle: (e) => setPicked((p) => { const n = new Set(p); if (n.has(e.id)) n.delete(e.id); else n.add(e.id); return n; }),
+    setAll: (rows) => setPicked(new Set(rows.map((e) => e.id))),
+  } : undefined;
   if (!own.length && !savedApex.length) {
     return (
       <div className="xl-empty">
@@ -178,19 +223,25 @@ function MyExercises({ own, onOpen, onCreate, onYoutube, onUpload }: { own: Exer
   return (
     <>
       {lib.videos && <StorageMeter />}
-      {own.some((e) => e.archived) && (
-        <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button className={`chip ${archived ? "on" : ""}`} aria-pressed={archived} onClick={() => setArchived((a) => !a)}><Icons.archive width={12} height={12} /> {archived ? "Showing archived" : "Archived"}</button>
-        </div>
+      {lib.folders && !archived && <FolderBar pick={folderPick} setPick={(p) => { setPick(p); setPicked(new Set()); }} counts={counts} total={live.length} unfiled={unfiled} say={say} />}
+      <div className="row" style={{ justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+        {!selecting && <button className="chip" onClick={() => setSelecting(true)}><Icons.select width={12} height={12} /> Select</button>}
+        {own.some((e) => e.archived) && (
+          <button className={`chip ${archived ? "on" : ""}`} aria-pressed={archived} onClick={() => { setArchived((a) => !a); setPicked(new Set()); }}><Icons.archive width={12} height={12} /> {archived ? "Showing archived" : "Archived"}</button>
+        )}
+      </div>
+      {selecting && (
+        <BulkBar picked={pickedList} archivedView={archived} say={say} onClear={() => setPicked(new Set())} onDone={stop}
+          onUseMany={onUseMany && ((l) => { onUseMany(l); stop(); })} />
       )}
-      <Browse key={String(archived)} list={list} onOpen={(e) => onOpen(own.find((o) => o.id === e.id) ?? e)} empty="Nothing here matches." showSource />
+      <Browse key={`${archived}:${folderPick}`} list={list} onOpen={(e) => onOpen(own.find((o) => o.id === e.id) ?? e)} empty={folderPick === "all" ? "Nothing here matches." : "Nothing in this folder yet. Tap Select, pick exercises, then Move to folder."} showSource picking={picking} />
     </>
   );
 }
 
 /* ───────────── one exercise ───────────── */
 
-function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArchive, onDelete }: {
+function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArchive, onDelete, say }: {
   exercise: Exercise;
   onBack: () => void;
   onUse?: (e: Exercise) => void;
@@ -198,6 +249,7 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
   onDuplicate: (e: Exercise) => Promise<void>;
   onArchive: (e: Exercise, archived: boolean) => Promise<void>;
   onDelete: (e: Exercise) => Promise<void>;
+  say: (m: string) => void;
 }) {
   const lib = useExerciseLibrary();
   const apex = sourceOf(e) === "apex";
@@ -229,6 +281,7 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
         {e.cues.length > 0 && <section><div className="eyebrow">Coaching notes</div><ol className="small">{e.cues.map((s) => <li key={s}>{s}</li>)}</ol></section>}
         {e.commonMistake && <section><div className="eyebrow">Mistake to avoid</div><p className="small" style={{ margin: "6px 0 0" }}>{e.commonMistake}</p></section>}
         {!!e.variations?.length && <section><div className="eyebrow">Variations</div><ol className="small">{e.variations.map((s) => <li key={s}>{s}</li>)}</ol></section>}
+        {(!apex || on) && !e.archived && <FolderSelect exercise={e} say={say} />}
         {error && <p className="small" style={{ color: "var(--crit)", margin: 0 }}>{error}</p>}
         <div className="xl-actions">
           {onUse && !e.archived && <button className="btn act" onClick={() => onUse(e)}><Icons.plus width={14} height={14} /> Add to workout</button>}

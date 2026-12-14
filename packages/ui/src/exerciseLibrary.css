@@ -89,3 +89,27 @@
 .xl-meter-bar i.full{background:var(--warn)}
 .xl-vid{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}
 .xl-vid legend{font:600 12px/1 var(--ui);color:var(--text2);padding:0 6px}
+/* folders + picking several */
+.xl-folders{display:flex;flex-direction:column;gap:10px}
+.xl-fchips{display:flex;gap:6px;flex-wrap:wrap}
+.xl-fchip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:var(--pill);border:1px solid var(--line);background:var(--card);color:var(--text2);font:600 13px/1 var(--ui);cursor:pointer}
+.xl-fchip svg{color:var(--viz-4)}
+.xl-fchip .num{font-weight:500;color:var(--text3)}
+.xl-fchip.on{border-color:var(--viz-4);color:var(--text);box-shadow:inset 0 0 0 1px var(--viz-4)}
+.xl-fchip.ghost{border-style:dashed}
+.xl-fchip.add{border-style:dashed;color:var(--text3)}
+.xl-fname{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2)}
+.xl-fname .field{flex:1;min-width:180px}
+.xl-fmanage{gap:12px;align-items:center}
+.xl-fconfirm{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2)}
+.xl-fsel{display:flex;flex-direction:column;gap:6px;max-width:280px}
+.xl-infolder{gap:4px;text-transform:none;letter-spacing:0;font-weight:500}
+.xl-bulk{position:sticky;top:8px;z-index:3;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--viz-4);border-radius:var(--r-sm);background:var(--card);box-shadow:var(--card-shadow)}
+.xl-bulk-n{font:600 14px/1.2 var(--ui);color:var(--text)}
+.xl-bulk-move{display:inline-flex;align-items:center;gap:6px;color:var(--viz-4)}
+.xl-bulk-move select{min-width:170px}
+.xl-bulk-done{margin-left:auto}
+.xl-tick{position:absolute;top:8px;left:8px;z-index:1;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--glass-ink);background:var(--glass-dim);color:transparent;display:grid;place-items:center}
+.xl-card.picked{border-color:var(--viz-4);box-shadow:inset 0 0 0 1px var(--viz-4)}
+.xl-card.picked .xl-tick{background:var(--viz-4);border-color:var(--viz-4);color:var(--card)}
+@media (max-width:760px){.xl-bulk{padding:8px 10px;gap:6px}.xl-bulk .row{gap:6px !important}.xl-bulk .btn{padding:7px 10px;font-size:13px;min-height:0}.xl-bulk .xl-note{display:none}.xl-bulk-n{flex-basis:100%}.xl-bulk-done{margin-left:auto}.xl-bulk-move select{min-width:0;padding:7px 10px;font-size:13px}}
