@@ -6,7 +6,7 @@ import { useStore } from "../../data/StoreContext";
 import { useAppInfo } from "../../app/AppContext";
 
 /** Weeks and days of the program. Pick a day to edit it; add days, copy a week forward (as is or progressed), remove. */
-export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, startBlock }: { say: (m: string) => void; onTemplates: () => void; onCopilot: () => void; onPlan?: () => void; /** Live coaches with other clients: copy the whole programme to them. */ onCopyTo?: () => void; /** Open the next-block sheet straight away (from the Brief). */ startBlock?: boolean }) {
+export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onShelf, startBlock }: { say: (m: string) => void; onTemplates: () => void; onCopilot: () => void; onPlan?: () => void; /** Live coaches with other clients: copy the whole programme to them. */ onCopyTo?: () => void; /** Put this day on the client shelf as an extra session. */ onShelf?: () => void; /** Open the next-block sheet straight away (from the Brief). */ startBlock?: boolean }) {
   const store = useStore();
   const { program, activeDay, workout } = useApexState(store);
   const [week, setWeek] = useState(workout.week);
@@ -82,6 +82,7 @@ export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, star
       <div className="pb-tools">
         <button className="btn ghost sm" onClick={() => setTools(true)}>Week tools</button>
         <button className="btn ghost sm" onClick={onTemplates}>Templates</button>
+        {onShelf && <button className="btn ghost sm" onClick={onShelf}>Shelf</button>}
         {onPlan && <button className="btn ghost sm pb-cop" onClick={onPlan}>Plan builder</button>}
         <button className="btn ghost sm pb-cop" onClick={onCopilot}>Copilot</button>
       </div>

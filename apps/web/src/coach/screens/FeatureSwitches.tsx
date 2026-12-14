@@ -1,4 +1,4 @@
-import { CLIENT_FEATURES, featureOn, featuresSummary, toggleFeature, type ClientFeature } from "@apex/core";
+import { CLIENT_FEATURES, calmOn, featureOn, featuresSummary, setCalm, toggleFeature, type ClientFeature } from "@apex/core";
 import { useEffect, useState } from "react";
 import type { FeaturesApi } from "../../data/features";
 
@@ -29,6 +29,20 @@ export function FeatureSwitches({ api, clientId, clientName, say }: { api: Featu
     }
   };
 
+  const calm = async (turnOn: boolean) => {
+    if (!hidden) return;
+    const before = hidden;
+    const next = setCalm(hidden, turnOn);
+    setHidden(next);
+    try {
+      await api.save(clientId, next);
+      say(turnOn ? `Calm mode on for ${first}: no mascot, rings, mood or moving pictures` : `Calm mode off for ${first}`);
+    } catch (e) {
+      setHidden(before);
+      say(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   return (
     <section className="card fs-card" aria-label={`What ${first} sees`}>
       <div className="sect" style={{ marginBottom: 4 }}>
@@ -40,6 +54,10 @@ export function FeatureSwitches({ api, clientId, clientName, say }: { api: Featu
       </p>
       {error ? <div className="small">{error}</div> : !hidden ? <div className="small">Loading…</div> : (
         <div className="fs-list">
+          <label className="fs-row fs-calm">
+            <span className="grow"><span className="h3">Calm mode</span><span className="tiny">One switch for a quieter app: no mascot, rings, mood or moving pictures. Good for clients who want the plan and nothing else.</span></span>
+            <input type="checkbox" role="switch" aria-label={`Calm mode for ${first}`} checked={calmOn(hidden)} onChange={(e) => void calm(e.target.checked)} />
+          </label>
           {CLIENT_FEATURES.map((f) => {
             const on = featureOn(hidden, f.key);
             return (

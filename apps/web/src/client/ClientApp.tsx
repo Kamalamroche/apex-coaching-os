@@ -1,6 +1,6 @@
 import { useApexState } from "@apex/core/react";
 import { Celebrate, DashPopHost, Shell, dashPop, useT, useToast, type TabDef } from "@apex/ui";
-import { dashWin } from "@apex/core";
+import { dashWin, type Workout } from "@apex/core";
 import { useFeatures } from "../data/features";
 import { useDashReminders } from "../app/DashParts";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -39,10 +39,19 @@ export function ClientApp({ notice }: { notice?: string | null }) {
   const { messages } = useApexState(store);
   const [tab, setTab] = useState<Tab>("today");
   const [playing, setPlaying] = useState(false);
+  // A session from the coach's shelf, played instead of today's planned day.
+  const [extra, setExtra] = useState<Workout | null>(null);
   const [checkedIn, setCheckedIn] = useState(false);
   const [party, setParty] = useState(0); // confetti when a check-in is sent
-  const dashOn = useFeatures()("dash");
+  const feature = useFeatures();
+  const dashOn = feature("dash");
+  const motionOn = feature("motion");
   useDashReminders(dashOn);
+  // Calm mode (set by the coach): still pictures, no celebrations or moving parts anywhere in the client app.
+  useEffect(() => {
+    document.documentElement.classList.toggle("calm-motion", !motionOn);
+    return () => document.documentElement.classList.remove("calm-motion");
+  }, [motionOn]);
   const [checkingIn, setCheckingIn] = useState(false);
   const [intaking, setIntaking] = useState(false);
   // Opens More straight on a screen, e.g. Team from Today.
@@ -70,21 +79,21 @@ export function ClientApp({ notice }: { notice?: string | null }) {
   }, [notice, say]);
 
   if (playing) {
-    return <Player onExit={() => setPlaying(false)} onDone={() => { setPlaying(false); setTab("today"); say(`Session saved · ${coachName} can see it`); }} />;
+    return <Player workout={extra ?? undefined} onExit={() => { setPlaying(false); setExtra(null); }} onDone={() => { setPlaying(false); setExtra(null); setTab("today"); say(`Session saved · ${coachName} can see it`); }} />;
   }
   return (
     <Shell side="Client" switchHref="/start/" brand={brand} tabs={tabs} tab={tab} setTab={(t) => { setCheckingIn(false); setIntaking(false); setMoreStart(null); setTab(t); }} actions={signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}>
       <OfflineBanner />
       {welcome === null ? <div className="card"><div className="small">Loading…</div></div> : inWelcome ? <Onboarding steps={welcome} agreements={agreements} onFinish={() => { setWelcomed(true); setTab("today"); }} say={say} /> : agreements.required.length > 0 ? <SignRequired list={agreements.required} onSigned={agreements.reload} say={say} /> : <>
       {checkingIn && !intaking && <CheckIn onExit={() => setCheckingIn(false)} onDone={() => { setCheckingIn(false); setTab("today"); window.scrollTo(0, 0); setParty((n) => n + 1); say(`Check-in sent · ${coachName} can see it`); if (dashOn) { const w = dashWin("checkin", coachName); dashPop(w.clip, w.line); } }} />}
-      {party > 0 && <Celebrate key={party} />}
+      {party > 0 && motionOn && <Celebrate key={party} />}
       {intaking && <Intake onExit={() => setIntaking(false)} onDone={() => { setIntaking(false); setTab("today"); window.scrollTo(0, 0); say(`Sent · ${coachName} can see your answers`); }} />}
       {!checkingIn && !intaking && tab === "today" && <Today start={start} checkedIn={checkedIn} onCheckIn={() => { setCheckedIn(true); say(`Thanks, ${coachName} will see this`); }} openCheckIn={openCheckIn} openIntake={openIntake} say={say} openTeam={() => { setMoreStart((p) => ({ view: "team", n: (p?.n ?? 0) + 1 })); setTab("more"); window.scrollTo(0, 0); }} openMore={(view) => { setMoreStart((p) => ({ view, n: (p?.n ?? 0) + 1 })); setTab("more"); window.scrollTo(0, 0); }} openChat={() => { setTab("chat"); window.scrollTo(0, 0); }} unread={messages.at(-1)?.from === "coach"} go={(id) => {
         const more = (view: "account" | "habits") => { setMoreStart((p) => ({ view, n: (p?.n ?? 0) + 1 })); setTab("more"); window.scrollTo(0, 0); };
         if (id === "intake") openIntake(); else if (id === "checkin") openCheckIn(); else if (id === "notifications") more("account"); else if (id === "habit") more("habits");
         else { setTab(id === "hello" ? "chat" : "train"); window.scrollTo(0, 0); }
       }} />}
-      {!checkingIn && !intaking && tab === "train" && <Train start={start} say={say} />}
+      {!checkingIn && !intaking && tab === "train" && <Train start={start} startExtra={(w) => { setExtra(w); setPlaying(true); window.scrollTo(0, 0); }} say={say} />}
       {!checkingIn && !intaking && tab === "progress" && <Progress say={say} openCheckIn={openCheckIn} />}
       {!checkingIn && !intaking && tab === "chat" && <Chat say={say} />}
       {!checkingIn && !intaking && tab === "more" && <More key={moreStart?.n ?? 0} say={say} start={moreStart?.view ?? null} goTrain={() => { setTab("train"); window.scrollTo(0, 0); }} />}

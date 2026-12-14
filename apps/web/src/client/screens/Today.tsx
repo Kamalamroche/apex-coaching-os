@@ -21,6 +21,7 @@ import { TeamPeek } from "../../app/TeamParts";
 import { PushPrompt } from "../../app/PushParts";
 import { FirstWeek, useFirstWeek } from "../FirstWeek";
 import { PlanChanged } from "../PlanChanged";
+import { TodayTasks } from "../../app/CoachingParts";
 import { ReviewPrompt } from "../Review";
 import { HappinessPrompt } from "../Happiness";
 import type { FirstWeekStepId } from "@apex/core";
@@ -168,6 +169,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
           value={<span className="hm-title">Tell {coachName} how your week went</span>} sub="Weight, photos, sleep and a few words. Two minutes." onOpen={openCheckIn} label="Start your weekly check-in" />}
       </Bento>
 
+      <TodayTasks coachName={coachName} say={say} />
       <PlanChanged />
       {go && <FirstWeek go={go} />}
 

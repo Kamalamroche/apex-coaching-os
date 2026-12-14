@@ -520,17 +520,20 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
       chosenDay = null;
       void insertProgram(db, { ...ids, hasPlanColumns }, program).then(() => load()).catch(fail);
     },
-    finishSession(log, sets) {
-      state = { ...state, log, history: nextHistory(state.history, log, state.workout, sets) };
+    finishSession(log, sets, extra) {
+      // A shelf session is saved against no planned day, so today's planned workout stays open.
+      const done = extra ?? state.workout;
+      state = extra ? { ...state, history: nextHistory(state.history, log, extra, sets) } : { ...state, log, history: nextHistory(state.history, log, state.workout, sets) };
       emit();
       saveSnapshot();
+      const setRows = (sessionId: string) => toLoggedSetRows(sets, done, sessionId).map((r) => (extra ? { ...r, workout_item_id: null } : r));
       const startedAt = new Date(Date.now() - log.minutes * 60000).toISOString();
       const row: Record<string, unknown> = {
-        client_id: ids.clientId, workout_id: workoutId, started_at: startedAt, finished_at: new Date().toISOString(),
+        client_id: ids.clientId, workout_id: extra ? null : workoutId, started_at: startedAt, finished_at: new Date().toISOString(),
         session_rpe: log.rpe, sets_completed: log.sets, volume_kg: log.volumeKg, prs: log.prs, note: log.note ?? null,
       };
       // No signal: keep it on the phone and send it when the connection is back.
-      const later = () => queue({ kind: "session", id: crypto.randomUUID(), at: new Date().toISOString(), row, summary: log.summary ?? null, sets: toLoggedSetRows(sets, state.workout, "").map(({ session_id: _s, ...r }) => r) });
+      const later = () => queue({ kind: "session", id: crypto.randomUUID(), at: new Date().toISOString(), row, summary: log.summary ?? null, sets: setRows("").map(({ session_id: _s, ...r }) => r) });
       if (isClient && !online()) return later();
       void (async () => {
         const insert = (withSummary: boolean) =>
@@ -542,7 +545,7 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
         }
         if (e1 && isClient && isNetworkError(e1, online())) return later();
         if (e1 || !data) throw e1 ?? new Error("The session wasn't saved");
-        const rows = toLoggedSetRows(sets, state.workout, data.id);
+        const rows = setRows(data.id);
         if (rows.length) {
           const { error: e2 } = await db.from("logged_sets").insert(rows);
           if (e2) throw e2;

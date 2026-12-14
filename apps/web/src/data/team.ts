@@ -59,7 +59,8 @@ export function liveTeam(db: SupabaseClient, who: { side: "coach" | "client"; co
     async post(d) {
       const problem = draftProblem(d);
       if (problem) throw new Error(problem);
-      const { error } = await db.from("team_posts").insert({ coach_id: who.coachId, author_id: who.me, kind: d.kind, title: d.title.trim(), detail: d.detail?.trim() || null });
+      if (d.postAt && who.side !== "coach") throw new Error("Only the coach can schedule a post");
+      const { error } = await db.from("team_posts").insert({ coach_id: who.coachId, author_id: who.me, kind: d.kind, title: d.title.trim(), detail: d.detail?.trim() || null, ...(d.postAt ? { created_at: d.postAt } : {}) });
       if (error) throw err(error);
     },
     async remove(id) {
@@ -101,7 +102,11 @@ export function demoTeam(side: "coach" | "client"): TeamApi {
     async leave() { update((s) => ({ ...s, joined: false })); },
     async feed() {
       const s = read();
-      return side === "client" && !s.joined ? [] : s.posts.map(view);
+      if (side === "client" && !s.joined) return [];
+      // Scheduled coach notes: the coach sees them waiting, clients only once their time has come.
+      const now = new Date().toISOString();
+      const shown = side === "client" ? s.posts.filter((p) => p.at <= now) : s.posts;
+      return shown.map((p) => view(p.at > now ? { ...p, scheduled: true } : { ...p, scheduled: false })).sort((a, b) => b.at.localeCompare(a.at));
     },
     async effort() {
       const s = read();
@@ -115,7 +120,7 @@ export function demoTeam(side: "coach" | "client"): TeamApi {
       const problem = draftProblem(d);
       if (problem) throw new Error(problem);
       const mine: TeamPost = {
-        id: `t-${Date.now()}`, kind: d.kind, title: d.title.trim(), detail: d.detail?.trim() || null, at: new Date().toISOString(),
+        id: `t-${Date.now()}`, kind: d.kind, title: d.title.trim(), detail: d.detail?.trim() || null, at: side === "coach" && d.postAt ? d.postAt : new Date().toISOString(),
         author: side === "coach" ? "Kamal" : "Priya S.", isCoach: side === "coach", isMe: side === "client", fives: 0, iFived: false,
       };
       update((s) => ({ ...s, posts: [mine, ...s.posts].slice(0, 50) }));

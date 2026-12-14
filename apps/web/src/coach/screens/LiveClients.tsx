@@ -2,6 +2,7 @@ import { FeatureSwitches } from "./FeatureSwitches";
 import { liveFeatures } from "../../data/features";
 import { ProfileTabs } from "./ProfileTabs";
 import { BulkActions } from "./BulkActions";
+import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { exerciseFor, formatRest } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { Avatar, BackLink, ClientTable, useUnits } from "@apex/ui";
@@ -129,7 +130,7 @@ export function LiveClients({ live, say, goBuild, initialOpen = null, startTab }
   );
 }
 
-const LIVE_TABS = ["Programme", "In person", "Sessions", "Health", "Report", "Check-ins", "Assessment", "Form checks", "Goals", "Habits", "Nutrition", "Recovery", "About", "Notes"] as const;
+const LIVE_TABS = ["Programme", "In person", "Sessions", "Health", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"] as const;
 type LiveTab = (typeof LIVE_TABS)[number];
 
 function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession, onBack, goBuild, say }: { live: CoachLiveProps; startTab?: string; health: { health: Health; trend: number | null } | null; clientId: string; name: string; mode: string; lastSession: string | null; onBack: () => void; goBuild: () => void; say: (m: string) => void }) {
@@ -161,6 +162,8 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
       {tab === "Habits" && <CoachHabits clientName={name} say={say} />}
       {tab === "Nutrition" && <CoachNutritionPanel clientName={name} say={say} />}
       {tab === "Recovery" && <RecoveryTab name={name} />}
+      {tab === "Tasks" && <CoachTasksTab clientId={clientId} clientName={name} say={say} />}
+      {tab === "Measures" && <CoachMeasuresTab clientId={clientId} clientName={name} say={say} />}
       {tab === "About" && <><IntakeView clientName={name} /><FeatureSwitches api={features} clientId={clientId} clientName={name} say={say} /></>}
       {tab === "Notes" && <ClientNotes clientId={clientId} clientName={name} say={say} />}
       {tab === "Sessions" && <ClientSessions clientId={clientId} name={name} say={say} />}
