@@ -125,3 +125,6 @@ export * from "./workoutCommand";
 export * from "./aiConnect";
 export * from "./inviteShare";
 export * from "./formAnalysis";
+export * from "./exerciseLibrary";
+export * from "./youtube";
+export * from "./exerciseVideo";

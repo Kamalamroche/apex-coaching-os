@@ -29,12 +29,41 @@ export interface Exercise {
   focus: string;
   /** Short HELIX demo clip. Code only for now: not yet a database column. */
   video?: DemoVideo;
+  /** Where it comes from. Missing = the shared APEX library. */
+  source?: ExerciseSource;
+  /** A trainer's own exercise: the trainer who owns it. */
+  ownerId?: string;
+  /** A YouTube demo, played in YouTube's own embedded player (never downloaded). */
+  youtubeId?: string;
+  /** The trainer's short description of the exercise. */
+  description?: string;
+  difficulty?: Difficulty;
+  /** Easier or harder versions the trainer suggests. */
+  variations?: string[];
+  /** Hidden from the library but kept for workouts and history that use it. */
+  archived?: boolean;
+  /** The trainer's own clip (source "upload"). `video` carries a playable link to it once signed. */
+  upload?: UploadedVideo;
 }
+
+/** apex = the shared APEX library; custom = written by the trainer; youtube = a trainer's YouTube link; upload = the trainer's own clip. */
+export type ExerciseSource = "apex" | "custom" | "youtube" | "upload";
+export type Difficulty = "Beginner" | "Intermediate" | "Advanced";
 
 export interface DemoVideo {
   src: string;
-  /** Which HELIX avatar performs it. */
-  avatar: "male" | "female";
+  /** Which HELIX avatar performs it (APEX clips only). */
+  avatar?: "male" | "female";
+  /** A still shown while the clip loads (a trainer's upload has its own). */
+  poster?: string;
+}
+
+/** A trainer's own uploaded clip, kept in their private storage folder. */
+export interface UploadedVideo {
+  path: string;
+  posterPath: string | null;
+  seconds: number;
+  bytes: number;
 }
 
 export type Risk = "high" | "medium" | "low";

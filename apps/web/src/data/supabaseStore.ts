@@ -8,6 +8,7 @@ import {
   MAX_RECENT, toRecentSession, VOICE_MAX_SECONDS, VOICE_MIN_SECONDS, voiceBody, voicePath, type PersonalBest, type PreviousSessionRow, type Program, type ProgramDay, type ProgressState, type ReadinessPoint, type SessionLog, type SessionRow, type SessionSets, type Workout, type WorkoutItemRow, type WorkoutRow,
 } from "@apex/core";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import { ensureExercises } from "./exerciseLibrary";
 
 export const PHOTO_BUCKET = "progress-photos";
 const VOICE_BUCKET = "voice-notes";
@@ -202,6 +203,8 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
       if (rErr) throw rErr;
       if (fErr) throw fErr;
       if (lErr) throw lErr;
+      // A trainer's own exercises (created or from YouTube) aren't in the built-in library: fetch the ones this plan uses.
+      await ensureExercises(db, (items ?? []).map((i) => Number(i.exercise_id)));
       if (stale()) return;
 
       const recentSets = (recent ?? []) as unknown as Pick<LoggedSetRow, "session_id" | "exercise_id" | "load_kg" | "reps" | "seconds" | "rpe">[];
@@ -737,5 +740,6 @@ export async function loadLatestProgram(db: SupabaseClient, clientId: string): P
   const ids = (dayRows ?? []).map((d) => d.id);
   const { data: items, error: iErr } = ids.length ? await db.from("workout_items").select("*").in("workout_id", ids).returns<WorkoutItemRow[]>() : { data: [], error: null };
   if (iErr) throw iErr;
+  await ensureExercises(db, (items ?? []).map((i) => Number(i.exercise_id)));
   return { name: program.name, weeks: program.weeks, days: (dayRows ?? []).map((d) => ({ ...toWorkout(d, (items ?? []).filter((i) => i.workout_id === d.id), program.weeks), key: d.id, dayIndex: d.day_index })) };
 }

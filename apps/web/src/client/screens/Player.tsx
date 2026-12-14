@@ -3,7 +3,7 @@ import {
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
   sessionVolume, setTargets, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
-import { BestMoment, CarsMoment, CountUp, Icons, PocketLock, HeroBackdrop, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, useUnits } from "@apex/ui";
+import { BestMoment, CarsMoment, CountUp, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
@@ -43,6 +43,8 @@ export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => v
   const [finishing, setFinishing] = useState(false);
   const [plates, setPlates] = useState(false);
   const [filming, setFilming] = useState(false);
+  /* A coach's YouTube demo opens in YouTube's own player, never under our hero overlays. */
+  const [watching, setWatching] = useState(false);
   const [commenting, setCommenting] = useState(false);
   const [comments, setComments] = useState<ExerciseComment[]>([]);
   /** Exercises a form check video was sent for in this session. */
@@ -254,7 +256,7 @@ export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => v
       <main className="main" style={{ paddingBottom: rest || work ? 180 : 110 }}>
         <div className="pl-hero">
           {ex.video ? (
-            <video src={ex.video.src} poster={hero.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${ex.name} demonstration`} />
+            <video src={ex.video.src} poster={ex.video.poster ?? hero.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${ex.name} demonstration`} />
           ) : (
             <HeroBackdrop art={hero} />
           )}
@@ -267,6 +269,7 @@ export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => v
           <div className="bar-bot">
             <div className="eyebrow">{ex.muscles.join(" · ")}</div>
             <h1 className="h1">{ex.name}</h1>
+            {ex.youtubeId && !ex.video && <button className="gpill" style={{ marginTop: 8, alignSelf: "flex-start" }} onClick={() => setWatching(true)}><Icons.play width={13} height={13} /> Watch demo</button>}
           </div>
           <div className="pl-prog"><div style={{ width: `${(done / total) * 100}%` }} /></div>
         </div>
@@ -345,6 +348,13 @@ export function Player({ onExit, onDone }: { onExit: () => void; onDone: () => v
           onClose={() => setCommenting(false)}
           onSent={(c) => { setComments((l) => [...l, c]); setCommenting(false); }}
         />
+      )}
+      {watching && ex.youtubeId && (
+        <Sheet onClose={() => setWatching(false)} label={`${ex.name} demo`}>
+          <div className="h3">{ex.name}</div>
+          <YoutubePlayer id={ex.youtubeId} title={ex.name} />
+          <button className="btn ghost block" onClick={() => setWatching(false)}>Back to my set</button>
+        </Sheet>
       )}
       {filming && <FormCheckSheet exerciseId={ex.id} exercise={ex.name} onClose={() => setFilming(false)} onSent={() => { setFilming(false); setFilmed((f) => ({ ...f, [ex.id]: true })); }} />}
       {plates && (

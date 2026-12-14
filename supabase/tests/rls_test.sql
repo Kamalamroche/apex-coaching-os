@@ -2582,3 +2582,65 @@ do $$ begin
   assert (select count(*) from fee_payments) = 0, 'rival sees no fee ticks';
 end $$;
 reset role;
+
+-- exercise library: a trainer's own exercises and saved movements stay private to them (and their clients)
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-00000000e001'),('00000000-0000-0000-0000-00000000e002'),('00000000-0000-0000-0000-00000000e003');
+insert into profiles values ('00000000-0000-0000-0000-00000000e001','coach','Lib Coach'),('00000000-0000-0000-0000-00000000e002','client','Lib Client'),('00000000-0000-0000-0000-00000000e003','coach','Lib Rival');
+insert into coach_clients (coach_id, client_id) values ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e002');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, youtube_id)
+  values ('00000000-0000-0000-0000-00000000e001', 'Kamal Landmine Twist', 'core', 'Core', 'Landmine', 'youtube', 'dQw4w9WgXcQ');
+insert into coach_saved_exercises (coach_id, exercise_id) values ('00000000-0000-0000-0000-00000000e001', 1);
+do $$ begin
+  assert (select min(id) from exercises where owner_coach_id is not null) > 100000, 'trainer exercises get ids above the APEX range';
+  assert (select count(*) from coach_saved_exercises) = 1, 'coach sees own saved';
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source) values ('00000000-0000-0000-0000-00000000e003', 'Not mine', 'core', 'Core', 'Box', 'custom'); assert false, 'cannot write as another coach'; exception when insufficient_privilege then null; end;
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source) values ('00000000-0000-0000-0000-00000000e001', 'Fake APEX', 'core', 'Core', 'Box', 'apex'); assert false, 'own exercise is never apex'; exception when check_violation then null; end;
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, youtube_id) values ('00000000-0000-0000-0000-00000000e001', 'Bad link', 'core', 'Core', 'Box', 'youtube', 'nope'); assert false, 'youtube id checked'; exception when check_violation then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+do $$ begin
+  assert (select count(*) from exercises where name = 'Kamal Landmine Twist') = 1, 'client reads own coach exercise';
+  assert (select count(*) from coach_saved_exercises) = 0, 'client does not see coach saved list';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003');
+do $$ begin
+  assert (select count(*) from exercises where name = 'Kamal Landmine Twist') = 0, 'rival cannot see another coach exercise';
+  assert (select count(*) from coach_saved_exercises) = 0, 'rival sees no saved list';
+  update exercises set name = 'Stolen' where name = 'Kamal Landmine Twist';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from exercises where name = 'Kamal Landmine Twist') = 1, 'rival cannot rename it';
+end $$;
+
+-- exercise videos: own folder only; the trainer's clients can watch; quota of 5 GB
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+insert into storage.objects (bucket_id, name) values ('exercise-videos', '00000000-0000-0000-0000-00000000e001/clip.mp4');
+update exercises set source = 'upload', video_path = '00000000-0000-0000-0000-00000000e001/clip.mp4', poster_path = '00000000-0000-0000-0000-00000000e001/clip.jpg', video_seconds = 30, video_bytes = 20000000, youtube_id = null
+  where name = 'Kamal Landmine Twist';
+do $$ begin
+  begin insert into storage.objects (bucket_id, name) values ('exercise-videos', '00000000-0000-0000-0000-00000000e003/sneaky.mp4'); assert false, 'upload only to own folder'; exception when insufficient_privilege then null; end;
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, video_path, video_seconds, video_bytes) values ('00000000-0000-0000-0000-00000000e001', 'Elsewhere', 'core', 'Core', 'Box', 'upload', '00000000-0000-0000-0000-00000000e003/x.mp4', 30, 1000); assert false, 'video path must be in own folder'; exception when check_violation then null; end;
+end $$;
+reset role;
+-- fill the quota to just under 5 GB with existing rows, then one more clip must be refused
+insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, video_path, video_seconds, video_bytes)
+  select '00000000-0000-0000-0000-00000000e001', 'Filler ' || g, 'core', 'Core', 'Box', 'upload', '00000000-0000-0000-0000-00000000e001/f' || g || '.mp4', 30, 104857600 from generate_series(1, 51) g;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+do $$ begin
+  begin insert into exercises (owner_coach_id, name, pattern, body_area, equipment, source, video_path, video_seconds, video_bytes) values ('00000000-0000-0000-0000-00000000e001', 'One too many', 'core', 'Core', 'Box', 'upload', '00000000-0000-0000-0000-00000000e001/over.mp4', 30, 104857600); assert false, 'quota enforced'; exception when check_violation then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'exercise-videos') = 1, 'client can watch own coach videos';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003');
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'exercise-videos') = 0, 'rival cannot see another coach videos';
+end $$;
+reset role;

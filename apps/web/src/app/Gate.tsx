@@ -1,4 +1,5 @@
 import { createDemoActivityStore, createDemoAssessmentStore, createDemoFormCheckStore, createDemoGoalStore, createDemoLifestyleStore, createDemoStore, type ActivityStore, type ApexStore, type AssessmentStore, type FormCheckStore, type GoalStore, type LifestyleStore } from "@apex/core";
+import { registerDemoExercises } from "../data/exerciseLibrary";
 import { ApexLogo } from "@apex/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -70,6 +71,7 @@ export function Gate({ side, demo, live }: { side: "coach" | "client"; demo: () 
   const [mode, setMode] = useState<SignInMode | undefined>();
   if (isDemo() || !supabase) {
     if (!welcomed) return <Welcome demo onContinue={() => setWelcomed(true)} />;
+    if (!demoStore.current) registerDemoExercises();
     demoStore.current ??= createDemoStore();
     demoActivities.current ??= createDemoActivityStore();
     demoLifestyle.current ??= createDemoLifestyleStore();

@@ -672,4 +672,5 @@ on conflict (id) do update set
   training_type = excluded.training_type, focus = excluded.focus;
 
 -- New custom exercises continue after the library.
-select setval(pg_get_serial_sequence('public.exercises', 'id'), (select max(id) from public.exercises));
+-- Trainers' own exercises start above 100000, so APEX keeps the ids below for its library.
+select setval(pg_get_serial_sequence('public.exercises', 'id'), greatest((select max(id) from public.exercises), 100000));

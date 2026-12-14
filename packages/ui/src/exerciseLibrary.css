@@ -1,0 +1,91 @@
+/* Exercise library: the trainer's library page, create form, Builder filters, YouTube player. */
+.xl-thumb{position:relative;flex-shrink:0;width:44px;height:44px;border-radius:var(--r-sm);overflow:hidden;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center}
+.xl-thumb.lg{width:100%;height:auto;aspect-ratio:16/10;border-radius:var(--r-sm) var(--r-sm) 0 0;border:0;border-bottom:1px solid var(--line)}
+.xl-thumb img,.xl-thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.xl-thumb b{font:600 13px/1 var(--head);color:var(--text3);letter-spacing:.04em}
+.xl-thumb.lg b{font-size:26px}
+.xl-play{position:absolute;right:4px;bottom:4px;width:16px;height:16px;border-radius:50%;background:var(--glass-dim);color:var(--glass-ink);display:grid;place-items:center;font-style:normal}
+.xl-thumb.lg .xl-play{width:28px;height:28px;right:10px;bottom:10px}
+.xl-src{display:inline-flex;align-items:center;gap:4px;font:600 10px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:var(--pill);background:var(--card2);color:var(--text3);border:1px solid var(--line)}
+.xl-src.s-custom,.xl-src.s-upload{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+.xl-src.s-youtube{background:var(--crit-soft);color:var(--crit);border-color:transparent}
+.xl-yt{position:relative;width:100%;aspect-ratio:16/9;border-radius:var(--r-sm);overflow:hidden;background:#000}
+.xl-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* filter bar */
+.xl-filters{display:flex;flex-direction:column;gap:10px}
+.xl-search{display:flex;gap:8px;align-items:center}
+.xl-search .field{flex:1}
+.xl-fbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.xl-fbtn .num{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--act);color:var(--act-ink);font-size:11px;padding:0 5px}
+.xl-panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2)}
+.xl-panel label{display:flex;flex-direction:column;gap:5px;font:600 11px/1.2 var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--text3)}
+.xl-panel select{font:500 14px/1.2 var(--ui);text-transform:none;letter-spacing:0}
+.xl-toggles{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.xl-seg{display:inline-flex;padding:3px;border-radius:var(--pill);background:var(--card2);border:1px solid var(--line);gap:2px}
+.xl-seg button{border:0;background:none;color:var(--text2);font:600 12px/1 var(--ui);padding:7px 12px;border-radius:var(--pill);cursor:pointer}
+.xl-seg button.on{background:var(--card);color:var(--text);box-shadow:var(--card-shadow)}
+
+/* library page */
+.xl{display:flex;flex-direction:column;gap:16px}
+.xl-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.xl-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.xl-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--text2);font:600 14px/1 var(--ui);cursor:pointer}
+.xl-tab svg{color:var(--viz-4)}
+.xl-tab.on{border-color:var(--viz-4);color:var(--text);box-shadow:inset 0 0 0 1px var(--viz-4)}
+.xl-tab .tiny{font-weight:500}
+.xl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.xl-card{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);overflow:hidden;text-align:left;cursor:pointer;padding:0;color:inherit;font:inherit;transition:border-color .15s,transform .15s}
+.xl-card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.xl-card .xl-body{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px}
+.xl-card .xl-name{font:600 14px/1.25 var(--head);color:var(--text)}
+.xl-card .xl-meta{font-size:12px;color:var(--text3)}
+.xl-card.archived{opacity:.6}
+.xl-heart{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:var(--glass-dim);color:var(--glass-ink);display:grid;place-items:center;cursor:pointer;z-index:1}
+.xl-heart.on{color:var(--act)}
+.xl-heart.on svg{fill:currentColor}
+.xl-empty{padding:28px;border:1px dashed var(--line2);border-radius:var(--r-sm);text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+
+/* create / edit form */
+.xl-form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.xl-form .col{display:flex;flex-direction:column;gap:12px}
+.xl-form label{display:flex;flex-direction:column;gap:6px;font:600 12px/1.2 var(--ui);color:var(--text2)}
+.xl-form label .tiny{font-weight:400}
+.xl-form textarea{resize:vertical;min-height:72px}
+.xl-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.xl-preview{display:flex;flex-direction:column;gap:10px;position:sticky;top:12px}
+.xl-ytcard{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card2)}
+.xl-ytcard img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex-shrink:0}
+.xl-note{font-size:12px;color:var(--text3);line-height:1.45}
+.xl-actions{display:flex;gap:8px;flex-wrap:wrap}
+.xl-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.xl-detail ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+@media (max-width:760px){
+  .xl-form,.xl-detail{grid-template-columns:1fr}
+  .xl-preview{position:static}
+  .xl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .xl-tab{padding:9px 11px;font-size:13px}
+}
+
+/* Builder library rows */
+.bld-src .xl-thumb{width:36px;height:36px}
+.bld-src .xl-src{margin-left:6px;vertical-align:1px}
+.bld-heart{width:30px;height:30px;border:0;background:none;color:var(--text3);display:grid;place-items:center;flex-shrink:0;cursor:pointer;border-radius:50%}
+.bld-heart.on{color:var(--act)}
+.bld-heart.on svg{fill:currentColor}
+.xl-novideo{aspect-ratio:16/9;border-radius:var(--r-sm);border:1px dashed var(--line2);background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--text3)}
+/* uploads */
+.xl-upl,.xl-upl-done{display:flex;flex-direction:column;gap:10px}
+.xl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:26px 16px;border:1.5px dashed var(--line2);border-radius:var(--r-sm);background:var(--card2);color:var(--text2);cursor:pointer;transition:border-color .15s,background .15s}
+.xl-drop svg{color:var(--viz-4)}
+.xl-drop b{color:var(--text);font:600 14px/1.3 var(--ui)}
+.xl-drop:hover,.xl-drop.over{border-color:var(--viz-4);background:var(--card)}
+.xl-drop.busy{cursor:progress;opacity:.8}
+.xl-rights{display:flex !important;flex-direction:row !important;gap:10px !important;align-items:flex-start;font-weight:400 !important}
+.xl-rights input{accent-color:var(--act);width:18px;height:18px;margin-top:1px;flex-shrink:0}
+.xl-meter{display:flex;flex-direction:column;gap:6px}
+.xl-meter-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.xl-meter-bar i{display:block;height:100%;background:var(--viz-4);border-radius:3px}
+.xl-meter-bar i.full{background:var(--warn)}
+.xl-vid{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+.xl-vid legend{font:600 12px/1 var(--ui);color:var(--text2);padding:0 6px}
