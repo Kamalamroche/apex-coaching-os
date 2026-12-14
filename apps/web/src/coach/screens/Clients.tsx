@@ -151,7 +151,7 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
           {health && <ClientHealthPanel health={health.health} trend={health.trend} />}
           <div className="card">
             <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Squat e1RM, 8 weeks</h3><Label kind="data">Data</Label></div>
-            <Spark data={[88, 90, 91, 94, 94, 97, 99, 101].map((kg) => u.w(kg))} unit={u.weight} />
+            <Spark data={[88, 90, 91, 94, 94, 97, 99, 101].map((kg) => u.w(kg))} unit={u.weight} better="up" />
           </div>
           <div className="row" style={{ flexWrap: "wrap" }}>
             <button className="btn act" style={{ flex: 1 }} onClick={() => say(`Message thread opened with ${firstName(c.name)}`)}>Message</button>

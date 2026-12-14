@@ -4,6 +4,7 @@ import { Icons } from "./icons";
 import { EditorialTitle, HeroBackdrop } from "./primitives";
 import { COACH_BANNERS } from "./coachArt";
 import "./business.css";
+import { ChartReading, ChartStats } from "./chartFrame";
 
 /* Business dashboard, client health and chat tools, in the same poster language as Gym and Sessions.
    Colours come from the token set only: fees = action orange, packs = blue, programme sales = data cyan. */
@@ -28,14 +29,21 @@ const SHORT = (pence: number) => (pence >= 100000 ? `£${(pence / 100000).toFixe
 /** Six months of income, stacked: monthly fees, session packs, programme sales. */
 export function IncomeBars({ months }: { months: BizMonth[] }) {
   const max = Math.max(1, ...months.map((m) => m.totalPence));
+  const [sel, setSel] = useState<number | null>(null);
+  const pick = sel ?? months.length - 1;
+  const chosen = months[pick];
+  const paid = months.filter((m) => m.totalPence > 0);
+  const avg = paid.length ? paid.reduce((a, m) => a + m.totalPence, 0) / paid.length : 0;
+  const best = months.reduce((b, m) => (m.totalPence > (b?.totalPence ?? -1) ? m : b), months[0]);
   return (
-    <div className="bz-income">
+    <div className="bz-income tc">
+      {chosen && <ChartReading value={pounds(chosen.totalPence)} sub={<span>{pick === months.length - 1 ? `${chosen.label} so far` : chosen.label}{chosen.totalPence ? ` · fees ${SHORT(chosen.feesPence)} · packs ${SHORT(chosen.packsPence)} · programmes ${SHORT(chosen.salesPence)}` : ""}</span>} />}
       <div className="bz-bars" role="img" aria-label={`Income by month: ${months.map((m) => `${m.label} ${pounds(m.totalPence)}`).join(", ")}`}>
         {months.map((m, i) => {
-          const last = i === months.length - 1;
+          const last = i === pick;
           const h = (p: number) => `${(p / max) * 100}%`;
           return (
-            <div key={m.key} className={`bz-col${last ? " now" : ""}`} style={{ ["--i" as string]: i }}>
+            <div key={m.key} className={`bz-col${last ? " now" : ""}`} style={{ ["--i" as string]: i, cursor: "pointer" }} onClick={() => setSel(i)}>
               <span className="bz-val num">{m.totalPence ? SHORT(m.totalPence) : "–"}</span>
               <div className="bz-stack">
                 {m.salesPence > 0 && <i className="s-sales" style={{ height: h(m.salesPence) }} />}
@@ -52,6 +60,11 @@ export function IncomeBars({ months }: { months: BizMonth[] }) {
         <span><i className="s-packs" />Session packs</span>
         <span><i className="s-sales" />Programmes</span>
       </div>
+      <ChartStats items={[
+        { label: "Average", value: paid.length ? SHORT(avg) : "–" },
+        { label: "Best month", value: best && best.totalPence ? `${SHORT(best.totalPence)} · ${best.label}` : "–" },
+        { label: "Months paid", value: `${paid.length}/${months.length}` },
+      ]} />
     </div>
   );
 }

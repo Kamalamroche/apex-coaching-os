@@ -157,10 +157,9 @@ function MeasureLine({ m, entries }: { m: CustomMeasure; entries: MeasureEntry[]
     <>
       <div className="row" style={{ gap: 8 }}>
         <div className="grow"><div className="h3">{m.name}</div><div className="tiny">{m.better === "down" ? "Lower is better" : "Higher is better"}</div></div>
-        {t && <div style={{ textAlign: "right" }}><b className="num">{formatMeasure(t.latest.value, m.unit)}</b>
-          {t.change !== null && t.change !== 0 && <div className="tiny num" style={{ color: t.good ? "var(--good)" : "var(--warn)" }}>{t.change > 0 ? "+" : "−"}{formatMeasure(Math.abs(t.change), m.unit)} since start</div>}</div>}
+        {t && s.length < 2 && <b className="num">{formatMeasure(t.latest.value, m.unit)}</b>}
       </div>
-      {s.length > 1 && <Spark data={s.map((e) => e.value)} unit={m.unit} />}
+      {s.length > 1 && <Spark data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={2} />}
     </>
   );
 }

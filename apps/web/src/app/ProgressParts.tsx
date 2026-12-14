@@ -31,7 +31,7 @@ export function WeightTrend({ measurements }: { measurements: Measurement[] }) {
   return (
     <div className="card">
       <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Weight</h3><Label kind="data">Data</Label></div>
-      <Spark data={series.map((p) => u.w(p.value))} unit={u.weight} />
+      <Spark data={series.map((p) => u.w(p.value))} dates={series.map((p) => p.at)} unit={u.weight} />
     </div>
   );
 }
@@ -378,7 +378,7 @@ export function MeasureOneByOne({ progress }: { progress: ProgressData }) {
   return (
     <div className="card stack" style={{ gap: 12 }}>
       <div className="chips">{taken.map((m) => <button key={m.key} className={`chip ${active.key === m.key ? "on" : ""}`} onClick={() => setKey(m.key)}>{m.label}</button>)}</div>
-      {series.length > 1 ? <Spark data={series.map((p) => u.show(p.value, active.unit))} unit={u.unit(active.unit)} /> : <div className="small">One entry so far. The trend starts with the next one.</div>}
+      {series.length > 1 ? <Spark key={active.key} data={series.map((p) => u.show(p.value, active.unit))} dates={series.map((p) => p.at)} unit={u.unit(active.unit)} /> : <div className="small">One entry so far. The trend starts with the next one.</div>}
       <div className="list" style={{ margin: "0 -14px -14px" }}>
         {fortnights(progress).filter((b) => b.latest[active.key] !== undefined).map((b) => {
           const entries = series.filter((p) => { const t = Date.parse(p.at); return t >= b.from.getTime() && t < b.to.getTime() + 86400000; });

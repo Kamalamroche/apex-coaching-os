@@ -3,6 +3,7 @@ export { COACH_BANNERS } from "./coachArt";
 export { AreaHeader } from "./areaHeader";
 export { Bar, Label, Avatar, BackLink, ScriptTitle, EditorialTitle, HeroBackdrop, riskColor, type LabelKind } from "./primitives";
 export { Spark } from "./Spark";
+export { ChartDelta, ChartPill, ChartReading, ChartStats } from "./chartFrame";
 export { Sheet } from "./Sheet";
 export { useToast } from "./useToast";
 export { ThemeButton, applySavedTheme } from "./ThemeButton";
