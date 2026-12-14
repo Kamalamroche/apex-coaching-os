@@ -1,7 +1,8 @@
-import { distanceFrom, fitView, formatDuration, formatPace, HR_ZONES, metresPer, speedUnit, splitsIn, type DistanceUnit, TILE, tilesFor, viewPx, type Activity, type ProfilePoint, type Sport, type Split, type TileRef } from "@apex/core";
+import { distanceFrom, fitView, formatDuration, formatPace, HR_ZONES, metresPer, speedUnit, splitsIn, type DistanceUnit, TILE, tilesFor, viewPx, type Activity, type CalendarDay, type ProfilePoint, type Sport, type Split, type TileRef } from "@apex/core";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { niceTicks } from "./chartKit";
-import { ChartReading, ChartStats } from "./chartFrame";
+import { ChartDelta, ChartReading, ChartStats } from "./chartFrame";
+import { BarChart } from "./BarChart";
 import { Icons } from "./icons";
 import { usePrefs } from "./prefs";
 
@@ -603,32 +604,77 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function WeekBars({ weeks, unit = "km" }: { weeks: { week: Date; metres: number }[]; unit?: "km" | "mi" | "m" }) {
   const max = Math.max(1, ...weeks.map((w) => w.metres));
   const label = (m: number) => (unit === "m" ? `${Math.round(m).toLocaleString("en-GB")}` : distanceFrom(m, unit) >= 100 ? distanceFrom(m, unit).toFixed(0) : distanceFrom(m, unit).toFixed(1));
+  const axis = (m: number) => (unit === "m" ? `${Math.round(m / 1000)}k` : `${Math.round(distanceFrom(m, unit))}`);
   const [sel, setSel] = useState<number | null>(null);
   const pick = sel ?? weeks.length - 1;
   const chosen = weeks[pick];
   const active = weeks.filter((w) => w.metres > 0);
   const avg = active.length ? active.reduce((a, w) => a + w.metres, 0) / active.length : 0;
   const weekName = (w: { week: Date }) => `Week of ${w.week.getDate()} ${MONTHS[w.week.getMonth()]}`;
+  const vsAvg = chosen && avg ? Math.round(((chosen.metres - avg) / avg) * 100) : null;
   return (
     <div className="tc">
-    {chosen && <ChartReading value={label(chosen.metres)} unit={unit} sub={<span>{pick === weeks.length - 1 ? "This week" : weekName(chosen)}</span>} />}
-    <div className="cx-weeks" role="img" aria-label={`Distance per week, last ${weeks.length} weeks. Tap a week to read it.`}>
-      {weeks.map((w, i) => {
-        const now = i === pick;
-        return (
-          <div key={w.week.toISOString()} className={`cx-week ${now ? "now" : ""}`} onClick={() => setSel(i)} style={{ cursor: "pointer" }}>
-            <span className="num tiny">{w.metres ? label(w.metres) : ""}</span>
-            <i style={{ height: `${Math.max(w.metres ? 6 : 2, (w.metres / max) * 100)}%` }} />
-            <span className="tiny" style={{ whiteSpace: "nowrap" }}>{i === weeks.length - 1 ? "Now" : i === 0 || w.week.getDate() <= 7 ? `${w.week.getDate()} ${MONTHS[w.week.getMonth()]}` : w.week.getDate()}</span>
-          </div>
-        );
-      })}
+      {chosen && <ChartReading value={label(chosen.metres)} unit={unit} sub={<>
+        <span>{pick === weeks.length - 1 ? "This week" : weekName(chosen)}</span>
+        {vsAvg !== null && chosen.metres > 0 && <ChartDelta good={vsAvg === 0 ? null : vsAvg > 0}>{vsAvg > 0 ? "+" : vsAvg < 0 ? "−" : "±"}{Math.abs(vsAvg)}% vs average</ChartDelta>}
+      </>} />}
+      <BarChart label={`Distance per week, last ${weeks.length} weeks`} selected={pick} onSelect={setSel} format={axis}
+        callout={chosen ? `${label(chosen.metres)} ${unit}` : undefined}
+        avg={active.length > 1 ? avg : null}
+        bars={weeks.map((w, i) => ({
+          key: w.week.toISOString(),
+          label: i === weeks.length - 1 ? "Now" : `${w.week.getDate()} ${MONTHS[w.week.getMonth()]}`,
+          segments: [{ value: w.metres, colour: i === pick ? "var(--act)" : "var(--data)" }],
+        }))} />
+      <ChartStats items={[
+        { label: "Average", value: active.length ? label(avg) : "–" },
+        { label: "Best week", value: label(max === 1 && !active.length ? 0 : max) },
+        { label: "Active weeks", value: `${active.length}/${weeks.length}` },
+        { label: "Total", value: label(weeks.reduce((a, w) => a + w.metres, 0)) },
+      ]} />
     </div>
-    <ChartStats items={[
-      { label: "Average", value: active.length ? label(avg) : "–" },
-      { label: "Best week", value: label(max === 1 && !active.length ? 0 : max) },
-      { label: "Active weeks", value: `${active.length}/${weeks.length}` },
-    ]} />
+  );
+}
+
+/**
+ * The training calendar: one square per day for the last weeks, Monday first, darker the longer they moved.
+ * Tap a day to read it.
+ */
+export function TrainingCalendar({ weeks, unit = "km" }: { weeks: CalendarDay[][]; unit?: "km" | "mi" | "m" }) {
+  const days = weeks.flat();
+  const today = [...days].reverse().find((d) => !d.future);
+  const [sel, setSel] = useState<string | null>(null);
+  const shown = days.find((d) => d.date === sel) ?? today;
+  const past = days.filter((d) => !d.future);
+  const active = past.filter((d) => d.count > 0);
+  let streak = 0;
+  for (let i = past.length - 1; i >= 0 && past[i]!.count > 0; i--) streak++;
+  const dist = (m: number) => (unit === "m" ? `${Math.round(m).toLocaleString("en-GB")} m` : `${distanceFrom(m, unit).toFixed(1)} ${unit}`);
+  const name = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const monthOf = (w: CalendarDay[]) => { const d = new Date(`${w[0]!.date}T12:00:00`); return d.getDate() <= 7 ? MONTHS[d.getMonth()] : ""; };
+  return (
+    <div className="tc">
+      {shown && <ChartReading value={shown.count ? `${shown.minutes}` : "Rest"} unit={shown.count ? "min" : undefined}
+        sub={<><span>{shown === today && !sel ? `Today · ${name(shown.date)}` : name(shown.date)}</span>{shown.count > 0 && <span>{shown.count} {shown.count === 1 ? "session" : "sessions"}{shown.metres ? ` · ${dist(shown.metres)}` : ""}</span>}</>} />}
+      <div className="tc-plot tc-cal" role="grid" aria-label={`Training calendar, last ${weeks.length} weeks`}>
+        <div className="tc-cal-row head" role="row"><span />{["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} role="columnheader">{d}</span>)}</div>
+        {weeks.map((w) => (
+          <div key={w[0]!.date} className="tc-cal-row" role="row">
+            <span className="tc-cal-month">{monthOf(w)}</span>
+            {w.map((d) => (
+              <button key={d.date} type="button" role="gridcell" disabled={d.future}
+                className={`tc-cal-day l${d.level}${d === today ? " today" : ""}${shown === d ? " on" : ""}`}
+                aria-label={`${name(d.date)}: ${d.count ? `${d.minutes} min` : "rest"}`} onClick={() => setSel(d.date)} />
+            ))}
+          </div>
+        ))}
+        <div className="tc-cal-legend"><span>Less</span>{[0, 1, 2, 3, 4].map((l) => <i key={l} className={`tc-cal-day l${l}`} />)}<span>More</span></div>
+      </div>
+      <ChartStats items={[
+        { label: "Active days", value: `${active.length}/${past.length}` },
+        { label: "Streak", value: `${streak} ${streak === 1 ? "day" : "days"}` },
+        { label: "Time", value: (() => { const m = active.reduce((a, d) => a + d.minutes, 0); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} m`; })() },
+      ]} />
     </div>
   );
 }

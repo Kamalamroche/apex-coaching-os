@@ -216,3 +216,26 @@ export function businessGlance(sum: BizSummary): GlanceTile[] {
     { key: "leads", value: String(sum.leads90), label: "leads, last 90 days", note: sum.conversionPct !== null ? `${sum.conversionPct}% became clients` : null },
   ];
 }
+
+/** Where the money in these months came from: each source's total and share of the whole (whole percents). */
+export function incomeMix(months: readonly BizMonth[]): { key: "fees" | "packs" | "sales"; pence: number; pct: number }[] {
+  const sum = (f: (m: BizMonth) => number) => months.reduce((a, m) => a + f(m), 0);
+  const parts = [
+    { key: "fees" as const, pence: sum((m) => m.feesPence) },
+    { key: "packs" as const, pence: sum((m) => m.packsPence) },
+    { key: "sales" as const, pence: sum((m) => m.salesPence) },
+  ];
+  const total = parts.reduce((a, p) => a + p.pence, 0);
+  return parts.map((p) => ({ ...p, pct: total ? Math.round((p.pence / total) * 100) : 0 }));
+}
+
+/**
+ * Growth of the last full month over the one before, in whole percents. The last month in the list is the
+ * current one (still running), so it is left out. Null when there is nothing to compare against.
+ */
+export function incomeGrowth(months: readonly BizMonth[]): number | null {
+  const last = months.at(-2);
+  const before = months.at(-3);
+  if (!last || !before || before.totalPence <= 0) return null;
+  return Math.round(((last.totalPence - before.totalPence) / before.totalPence) * 100);
+}

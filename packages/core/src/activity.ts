@@ -501,3 +501,35 @@ export function loadVsUsual(a: Activity, all: Activity[]): { load: number; usual
   const load = activityLoad(a);
   return { load, usual, pct: usual ? Math.round(((load - usual) / usual) * 100) : 0 };
 }
+
+export type CalendarDay = { date: string; minutes: number; count: number; metres: number; level: 0 | 1 | 2 | 3 | 4; future: boolean };
+
+/**
+ * The training calendar: the last `weeks` weeks, Monday first, one cell per day with the minutes moved.
+ * Level 0 is a rest day; 1–4 step up at 30, 60 and 90 minutes.
+ */
+export function trainingCalendar(list: Activity[], sport: Sport | "all", weeks = 8, now = new Date()): CalendarDay[][] {
+  const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = ymd(now);
+  const byDay = new Map<string, { minutes: number; count: number; metres: number }>();
+  for (const a of list) {
+    if (sport !== "all" && a.sport !== sport) continue;
+    const k = ymd(new Date(a.startedAt));
+    const d = byDay.get(k) ?? { minutes: 0, count: 0, metres: 0 };
+    d.minutes += a.movingSeconds / 60;
+    d.count += 1;
+    d.metres += a.metres;
+    byDay.set(k, d);
+  }
+  const first = weekStart(now);
+  first.setDate(first.getDate() - 7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, w) => Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(first);
+    day.setDate(first.getDate() + w * 7 + i);
+    const date = ymd(day);
+    const d = byDay.get(date);
+    const minutes = Math.round(d?.minutes ?? 0);
+    const level = (!d ? 0 : minutes < 30 ? 1 : minutes < 60 ? 2 : minutes < 90 ? 3 : 4) as CalendarDay["level"];
+    return { date, minutes, count: d?.count ?? 0, metres: d?.metres ?? 0, level, future: date > today };
+  }));
+}

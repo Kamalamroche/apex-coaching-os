@@ -19,7 +19,7 @@ export function ChartReading({ value, unit, sub, right }: { value: ReactNode; un
 
 /** "+2.5 kg since start", green when it goes the right way and amber when it doesn't. */
 export function ChartDelta({ good, children }: { good: boolean | null; children: ReactNode }) {
-  return <span className={`tc-delta${good === null ? "" : good ? " good" : " bad"}`}>{children}</span>;
+  return <span className={`tc-badge${good === null ? "" : good ? " good" : " bad"}`}>{children}</span>;
 }
 
 /** The strip under a chart: up to four labelled numbers. */

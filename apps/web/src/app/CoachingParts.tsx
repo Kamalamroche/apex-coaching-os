@@ -3,7 +3,7 @@ import {
   dueLabel, formatMeasure, localDate, measureProblem, measureTrend, seriesOf, shelfCover, shelfFromDay, shelfMeta, sortTasks, taskCounts, taskFromTemplate, taskProblem, taskState, tasksForToday,
   type ClientTask, type CustomMeasure, type MeasureEntry, type ShelfSession, type TaskTemplate, type Workout,
 } from "@apex/core";
-import { HeroBackdrop, Icons, Label, Sheet, Spark } from "@apex/ui";
+import { HeroBackdrop, Icons, Label, Sheet, Spark, EntryList } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useCoaching } from "../data/coaching";
 import { useStore } from "../data/StoreContext";
@@ -160,6 +160,7 @@ function MeasureLine({ m, entries }: { m: CustomMeasure; entries: MeasureEntry[]
         {t && s.length < 2 && <b className="num">{formatMeasure(t.latest.value, m.unit)}</b>}
       </div>
       {s.length > 1 && <Spark data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={2} />}
+      {s.length > 1 && <EntryList title="Recent entries" data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={2} limit={4} />}
     </>
   );
 }

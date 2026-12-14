@@ -2,7 +2,7 @@ import {
   MEASURES, POSES, blockDates, changeOver, defaultPair, fortnights, measurementSeries, parseNumber, shortDate, signed,
   type Fortnight, type MeasureKey, type Measurement, type MeasurementInput, type PhotoUpload, type Pose, type ProgressState,
 } from "@apex/core";
-import { Icons, Label, PhotoFrame, Sheet, Spark, useUnits, type Units } from "@apex/ui";
+import { Icons, Label, MiniTrend, PhotoFrame, Sheet, Spark, useUnits, type Units } from "@apex/ui";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { preparePhoto } from "../data/photos";
 import { useProgressError } from "./AppContext";
@@ -318,7 +318,7 @@ export function ProgressHub({ progress, onDelete, extra }: { progress: Pick<Prog
   );
 }
 
-type MeasureView = "summary" | "blocks" | "each";
+type MeasureView = "charts" | "summary" | "blocks" | "each";
 
 type ProgressData = Pick<ProgressState, "checkIns" | "measurements" | "photos">;
 
@@ -368,10 +368,10 @@ export function EveryTwoWeeks({ progress, photos = true }: { progress: ProgressD
 }
 
 /** One measurement at a time: its chart and every entry, grouped by two-week block. */
-export function MeasureOneByOne({ progress }: { progress: ProgressData }) {
+export function MeasureOneByOne({ progress, initial = "weightKg" }: { progress: ProgressData; initial?: MeasureKey }) {
   const u = useUnits();
   const taken = MEASURES.filter((m) => measurementSeries(progress.measurements, m.key).length);
-  const [key, setKey] = useState<MeasureKey>("weightKg");
+  const [key, setKey] = useState<MeasureKey>(initial);
   const active = taken.find((m) => m.key === key) ?? taken[0];
   if (!active) return <div className="card small">No measurements yet.</div>;
   const series = measurementSeries(progress.measurements, active.key);
@@ -399,22 +399,38 @@ export function MeasureOneByOne({ progress }: { progress: ProgressData }) {
   );
 }
 
+/** Every measurement as a small chart in a two-column grid. Tap one to open it full size. */
+export function MeasureCharts({ progress, onOpen }: { progress: ProgressData; onOpen: (key: MeasureKey) => void }) {
+  const u = useUnits();
+  const taken = MEASURES.map((m) => ({ m, s: measurementSeries(progress.measurements, m.key) })).filter((t) => t.s.length);
+  if (!taken.length) return <div className="card small">No measurements yet.</div>;
+  return (
+    <div className="tc-grid-2">
+      {taken.map(({ m, s }) => (
+        <MiniTrend key={m.key} label={m.label} data={s.map((p) => u.show(p.value, m.unit))} dates={s.map((p) => p.at)} unit={u.unit(m.unit)} onOpen={() => onOpen(m.key)} />
+      ))}
+    </div>
+  );
+}
+
 /**
- * Every body measurement, three ways: start → now, a table of all measurements by two-week block,
+ * Every body measurement, four ways: a grid of small charts: start → now, a table of all measurements by two-week block,
  * and one measurement at a time.
  */
 export function MeasurementHub({ progress, extra }: { progress: ProgressData; extra?: ReactNode }) {
-  const [view, setView] = useState<MeasureView>("summary");
-  const tabs: [MeasureView, string][] = [["summary", "Start → now"], ["blocks", "Every 2 weeks"], ["each", "One by one"]];
+  const [view, setView] = useState<MeasureView>("charts");
+  const [open, setOpen] = useState<MeasureKey>("weightKg");
+  const tabs: [MeasureView, string][] = [["charts", "Charts"], ["summary", "Start → now"], ["blocks", "Every 2 weeks"], ["each", "One by one"]];
   return (
     <section className="stack" style={{ gap: 10 }}>
       <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Body measurements</h2>{extra ?? <Label kind="data">Data</Label>}</div>
       <div className="chips" role="tablist" aria-label="Measurements view">
         {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={`chip ${view === k ? "on" : ""}`} onClick={() => setView(k)}>{l}</button>)}
       </div>
+      {view === "charts" && <MeasureCharts progress={progress} onOpen={(k) => { setOpen(k); setView("each"); }} />}
       {view === "summary" && <div className="card flat list"><MeasurementTable measurements={progress.measurements} /></div>}
       {view === "blocks" && <EveryTwoWeeks progress={progress} photos={false} />}
-      {view === "each" && <MeasureOneByOne progress={progress} />}
+      {view === "each" && <MeasureOneByOne key={open} progress={progress} initial={open} />}
     </section>
   );
 }
@@ -429,7 +445,8 @@ export function ProgressSection({ progress }: { progress: ProgressData }) {
   const blocks = useMemo(() => fortnights(progress), [progress]);
   const [view, setView] = useState<SectionView>("photos");
   const [photoView, setPhotoView] = useState<"compare" | "library">("compare");
-  const [measureView, setMeasureView] = useState<"summary" | "each">("summary");
+  const [measureView, setMeasureView] = useState<"charts" | "summary" | "each">("charts");
+  const [openMeasure, setOpenMeasure] = useState<MeasureKey>("weightKg");
   const [pick, setPick] = useState<{ pose: Pose; before?: number; after?: number }>({ pose: "front" });
   const tabs: [SectionView, string][] = [["photos", "Photos"], ["measures", "Measurements"], ["blocks", "Every 2 weeks"]];
   const sub = <T extends string>(value: T, set: (v: T) => void, items: [T, string][]) => (
@@ -450,8 +467,10 @@ export function ProgressSection({ progress }: { progress: ProgressData }) {
         </div>
       </>}
       {view === "measures" && <>
-        {sub(measureView, setMeasureView, [["summary", "Start → now"], ["each", "One by one"]])}
-        {measureView === "summary" ? <div className="card flat list"><MeasurementTable measurements={progress.measurements} /></div> : <MeasureOneByOne progress={progress} />}
+        {sub(measureView, setMeasureView, [["charts", "Charts"], ["summary", "Start → now"], ["each", "One by one"]])}
+        {measureView === "charts" && <MeasureCharts progress={progress} onOpen={(k) => { setOpenMeasure(k); setMeasureView("each"); }} />}
+        {measureView === "summary" && <div className="card flat list"><MeasurementTable measurements={progress.measurements} /></div>}
+        {measureView === "each" && <MeasureOneByOne key={openMeasure} progress={progress} initial={openMeasure} />}
       </>}
       {view === "blocks" && <EveryTwoWeeks progress={progress} />}
     </section>

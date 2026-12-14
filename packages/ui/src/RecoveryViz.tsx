@@ -4,6 +4,7 @@ import {
 import { niceTicks, smoothPath } from "./chartKit";
 import { useId, useState, type CSSProperties, type PointerEvent } from "react";
 import { ChartDelta, ChartPill, ChartReading, ChartStats } from "./chartFrame";
+import { BarChart } from "./BarChart";
 
 /* Recovery visuals, plain SVG and tokens only. Calm by design: hairlines, flat fills, the four
    --viz hues for identity and good/warn/crit only for state. Every chart can be scrubbed to read a day. */
@@ -98,33 +99,32 @@ export function Hypnogram({ day }: { day: RecoveryDay & { hypnogram: string; bed
 export function SleepBars({ days, target = 480 }: { days: RecoveryDay[]; target?: number }) {
   const nights = [...days].reverse();
   const [at, setAt] = useState<number | null>(null);
-  const max = Math.max(target + 60, ...nights.map((d) => d.sleepMinutes ?? 0));
-  const H = 120;
   const shown = nights[at ?? nights.length - 1];
   const slept = nights.map((d) => d.sleepMinutes).filter((m): m is number => m !== undefined);
   const avgMin = slept.length ? Math.round(slept.reduce((a, m) => a + m, 0) / slept.length) : null;
   const vsTarget = shown?.sleepMinutes !== undefined ? shown.sleepMinutes - target : null;
+  const most = Math.max(target, ...slept);
+  const hours = Array.from({ length: Math.ceil(most / 120) + 1 }, (_, i) => i * 120);
   return (
     <div className="tc">
       <ChartReading value={shown?.sleepMinutes !== undefined ? formatSleep(shown.sleepMinutes) : "–"} sub={<>
         <span>{at === null ? `Last night · ${dayLabel(shown!.date, { day: "numeric", month: "short" })}` : dayLabel(shown!.date)}</span>
         {vsTarget !== null && <ChartDelta good={vsTarget >= 0}>{vsTarget >= 0 ? "On target" : `${formatSleep(-vsTarget)} under ${target / 60} h`}</ChartDelta>}
       </>} />
-      <div className="rc-sleepbars" style={{ height: H + 22 }} role="img" aria-label={`Sleep, last ${nights.length} nights`}
-        onPointerMove={(e) => setAt(scrubIndex(e, nights.length))} onPointerDown={(e) => setAt(scrubIndex(e, nights.length))} onPointerLeave={() => setAt(null)}>
-        <div className="rc-target" style={{ bottom: 22 + (target / max) * H }}><span className="tiny num">{target / 60} h</span></div>
-        {nights.map((d, i) => {
-          const on = i === (at ?? nights.length - 1);
-          return (
-            <div key={d.date} className={`rc-night ${on ? "now" : ""}`}>
-              <div className="rc-night-bar" style={{ height: ((d.sleepMinutes ?? 0) / max) * H }}>
-                {d.stages ? STAGE_ORDER.filter((k) => k !== "awake").map((k) => <i key={k} style={{ flexGrow: d.stages![k], background: STAGE_COLOURS[k] }} />) : <i style={{ flexGrow: 1, background: "var(--viz-1)" }} />}
-              </div>
-              <span className="tiny">{dayLabel(d.date, { weekday: "narrow" })}</span>
-            </div>
-          );
-        })}
-      </div>
+      <BarChart label={`Sleep, last ${nights.length} nights`} selected={at ?? nights.length - 1} onSelect={setAt}
+        format={(m) => `${Math.round(m / 60)} h`} ticks={hours}
+        target={{ value: target, text: `TARGET ${target / 60} h` }}
+        callout={shown?.sleepMinutes !== undefined ? formatSleep(shown.sleepMinutes) : "–"}
+        bars={nights.map((d) => ({
+          key: d.date,
+          label: dayLabel(d.date, { day: "numeric" }),
+          segments: d.stages
+            ? STAGE_ORDER.filter((k) => k !== "awake").map((k) => ({ value: ((d.sleepMinutes ?? 0) * d.stages![k]) / Math.max(1, STAGE_ORDER.filter((s) => s !== "awake").reduce((a, s) => a + d.stages![s], 0)), colour: STAGE_COLOURS[k] }))
+            : [{ value: d.sleepMinutes ?? 0, colour: "var(--viz-1)" }],
+        }))} />
+      {nights.some((d) => d.stages) && (
+        <div className="tc-key">{STAGE_ORDER.filter((k) => k !== "awake").map((k) => <span key={k}><i style={{ background: STAGE_COLOURS[k] }} />{STAGE_LABEL[k]}</span>)}</div>
+      )}
       <ChartStats items={[
         { label: "Average", value: avgMin !== null ? formatSleep(avgMin) : "–" },
         { label: "Longest", value: slept.length ? formatSleep(Math.max(...slept)) : "–" },
@@ -375,6 +375,12 @@ export function TrendChart({ days, value, colour, unit, usual, lowerIsBetter = f
         <span>{at === null ? `Latest · ${dayLabel(p.d.date, { day: "numeric", month: "short" })}` : dayLabel(p.d.date)}</span>
         {vsUsual !== null && <ChartDelta good={goodVsUsual}>{vsUsual > 0 ? "+" : vsUsual < 0 ? "−" : "±"}{Math.abs(vsUsual)} vs your usual</ChartDelta>}
       </>} />
+      <div className="rc-legend tiny" >
+        <span><i style={{ background: colour, height: 2.5, width: 14 }} />7-day average</span>
+        <span><i style={{ background: "var(--card)", border: `1.5px solid ${colour}`, borderRadius: "50%", width: 7, height: 7 }} />Each morning</span>
+        {usual && <span><i className="rc-usual-key" style={{ margin: 0 }} />Your usual</span>}
+        {usual && <span><i style={{ background: "var(--crit)", borderRadius: "50%", width: 7, height: 7 }} />Outside it</span>}
+      </div>
       <div className="tc-plot">
       <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg tc-svg" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setAt(null)} role="img" aria-label={label}>
         <defs>
@@ -404,12 +410,6 @@ export function TrendChart({ days, value, colour, unit, usual, lowerIsBetter = f
         <text x={W - right} y={H - 5} fontSize="10" fill="var(--text3)" textAnchor="end" fontFamily="var(--num)">Today</text>
       </svg>
       {at !== null && <ChartPill left={`clamp(60px, ${pct}%, calc(100% - 60px))`} value={`${r1(p.v)} ${unit}`} sub={dayLabel(p.d.date, { day: "numeric", month: "short" })} />}
-      </div>
-      <div className="rc-legend tiny" style={{ marginTop: 4 }}>
-        <span><i style={{ background: colour, height: 2.5, width: 14 }} />7-day average</span>
-        <span><i style={{ background: "var(--card)", border: `1.5px solid ${colour}`, borderRadius: "50%", width: 7, height: 7 }} />Each morning</span>
-        {usual && <span><i className="rc-usual-key" style={{ margin: 0 }} />Your usual</span>}
-        {usual && <span><i style={{ background: "var(--crit)", borderRadius: "50%", width: 7, height: 7 }} />Outside it</span>}
       </div>
       <ChartStats items={[
         { label: "7-day", value: avgNow },

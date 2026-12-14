@@ -1,5 +1,5 @@
-import { HERO_IMAGES, heroForSport, activityFromFile, formatDuration, manualActivity, newKey, SPORTS, weeklyMetres, weekTotals, type Activity, type Sport } from "@apex/core";
-import { BackLink, Icons, Label, Sheet, SportIcon, WeekBars, ScriptTitle, HeroBackdrop, useUnits } from "@apex/ui";
+import { HERO_IMAGES, heroForSport, activityFromFile, formatDuration, manualActivity, newKey, SPORTS, weeklyMetres, trainingCalendar, weekTotals, type Activity, type Sport } from "@apex/core";
+import { BackLink, Icons, Label, Sheet, SportIcon, WeekBars, TrainingCalendar, ScriptTitle, HeroBackdrop, useUnits } from "@apex/ui";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { ActivityRow, ActivityView } from "../../app/ActivityView";
 import { useAppInfo } from "../../app/AppContext";
@@ -104,6 +104,12 @@ export function Cardio({ say }: { say: (m: string) => void }) {
             {filters.map((f) => <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{f === "all" ? "All" : SPORTS.find((s) => s.id === f)?.label}</button>)}
           </div>
           <WeekBars weeks={weeklyMetres(activities, filter)} unit={filter === "swim" ? "m" : u.distance} />
+        </div>
+      </section>
+      <section>
+        <div className="sect"><h2 className="h2">Training calendar</h2><Label kind="data">Data</Label></div>
+        <div className="card">
+          <TrainingCalendar weeks={trainingCalendar(activities, filter)} unit={filter === "swim" ? "m" : u.distance} />
         </div>
       </section>
       <section>

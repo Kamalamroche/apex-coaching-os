@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessGlance, businessSummary, lastMonths, parsePounds, pounds, type BizClient, type BizInput } from "./business";
+import { businessGlance, incomeGrowth, incomeMix, type BizMonth, businessSummary, lastMonths, parsePounds, pounds, type BizClient, type BizInput } from "./business";
 import { sampleBusiness } from "./data/business";
 
 const NOW = new Date("2026-11-20T12:00:00Z");
@@ -139,5 +139,20 @@ describe("business glance", () => {
     expect(g[0]!.note).toBe("1 without a fee set");
     expect(g[2]!.note).toBeNull();
     expect(g[3]!.note).toBeNull();
+  });
+});
+
+describe("income mix and growth", () => {
+  const m = (key: string, fees: number, packs: number, sales: number): BizMonth => ({ key, label: key, feesPence: fees, packsPence: packs, salesPence: sales, totalPence: fees + packs + sales, newClients: 0, lostClients: 0 });
+  it("shares each source of the whole", () => {
+    const mix = incomeMix([m("a", 6000, 3000, 1000), m("b", 6000, 3000, 1000)]);
+    expect(mix.map((p) => p.pct)).toEqual([60, 30, 10]);
+    expect(mix[0]!.pence).toBe(12000);
+    expect(incomeMix([]).every((p) => p.pct === 0)).toBe(true);
+  });
+  it("compares the last full month with the one before, leaving out the running month", () => {
+    expect(incomeGrowth([m("a", 10000, 0, 0), m("b", 11800, 0, 0), m("c", 100, 0, 0)])).toBe(18);
+    expect(incomeGrowth([m("a", 0, 0, 0), m("b", 5000, 0, 0), m("c", 0, 0, 0)])).toBeNull();
+    expect(incomeGrowth([m("b", 5000, 0, 0), m("c", 0, 0, 0)])).toBeNull();
   });
 });
