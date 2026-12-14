@@ -1,0 +1,34 @@
+/* Progress chart (Spark): big reading on top, drag to read any entry, ranges, stats strip. Athletic Tech tokens only. */
+.tc{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tc-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.tc-val{display:flex;align-items:baseline;gap:4px;line-height:1}
+.tc-val b{font-family:var(--num);font-size:30px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.tc-val span{font-size:13px;font-weight:600;color:var(--text2)}
+.tc-sub{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:12px;color:var(--text2)}
+.tc-delta{font-family:var(--num);font-weight:700;color:var(--text2)}
+.tc-delta.good,.tc-stats dd.good{color:var(--good)}
+.tc-delta.bad,.tc-stats dd.bad{color:var(--warn)}
+.tc-ranges{display:flex;gap:2px;padding:3px;border-radius:var(--pill);background:var(--bg2);border:1px solid var(--line)}
+.tc-ranges button{border:0;background:none;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--text2);padding:5px 9px;border-radius:var(--pill);cursor:pointer}
+.tc-ranges button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tc-plot{position:relative}
+.tc-svg{display:block;touch-action:pan-y;cursor:crosshair;outline:none;user-select:none;-webkit-user-select:none}
+.tc-svg:focus-visible{outline:2px solid var(--data);outline-offset:2px;border-radius:6px}
+.tc-grid line{stroke:var(--line);stroke-width:1}
+.tc-grid text,.tc-x{font-family:var(--num);font-size:10.5px;fill:var(--text3)}
+.tc-avg line{stroke:var(--text3);stroke-width:1;stroke-dasharray:3 4}
+.tc-avg text{paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round;font-family:var(--num);font-size:9.5px;font-weight:700;letter-spacing:.08em;fill:var(--text3)}
+.tc-line{fill:none;stroke:var(--data);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.tc-dot{fill:var(--card);stroke:var(--data);stroke-width:1.5}
+.tc-best circle{fill:none;stroke:var(--act);stroke-width:2}
+.tc-best text{paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round;font-family:var(--num);font-size:9.5px;font-weight:700;letter-spacing:.1em;fill:var(--act);text-anchor:middle}
+.tc-cross{stroke:var(--text);stroke-width:1;opacity:.55}
+.tc-knob{fill:var(--act);stroke:var(--card);stroke-width:2.5;transition:r .15s}
+.tc-tip{position:absolute;top:-4px;transform:translateX(-50%);display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:var(--r-sm);background:var(--text);color:var(--bg);white-space:nowrap;pointer-events:none;z-index:2}
+.tc-tip b{font-size:12px}
+.tc-tip span{font-size:10.5px;opacity:.75}
+.tc-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:0;border-top:1px solid var(--line);padding-top:10px}
+.tc-stats div{display:flex;flex-direction:column;gap:3px;padding:0 8px;border-left:1px solid var(--line)}
+.tc-stats div:first-child{border-left:0;padding-left:0}
+.tc-stats dt{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.tc-stats dd{margin:0;font-size:15px;font-weight:700;color:var(--text)}

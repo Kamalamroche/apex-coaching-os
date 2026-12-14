@@ -135,3 +135,4 @@ export * from "./journeys";
 export * from "./replyDraft";
 export * from "./measures";
 export * from "./shelf";
+export * from "./trendChart";

@@ -93,12 +93,12 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
       {lift ? (
         <div className="card">
           <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">{lift.name}, estimated best</h3></div>
-          <Spark data={lift.points.map((kg) => u.w(kg))} unit={u.weight} />
+          <Spark data={lift.points.map((kg) => u.w(kg))} unit={u.weight} better="up" />
         </div>
       ) : appMode === "demo" ? (
         <div className="card">
           <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Trap bar deadlift, top set</h3></div>
-          <Spark data={[55, 57.5, 60, 62.5, 62.5, 65, 67.5, 70].map((kg) => u.w(kg))} unit={u.weight} />
+          <Spark data={[55, 57.5, 60, 62.5, 62.5, 65, 67.5, 70].map((kg) => u.w(kg))} unit={u.weight} better="up" />
         </div>
       ) : (
         <div className="card small">Your strength chart appears after two sessions of the same lift.</div>
