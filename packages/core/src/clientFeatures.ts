@@ -10,9 +10,11 @@ export const CLIENT_FEATURES = [
   { key: "mood", label: "Daily mood", note: "The “How are you feeling?” card on Today" },
   { key: "rings", label: "Rings and levels", note: "Daily rings, streaks and levels on Today" },
   { key: "dash", label: "Dash the ostrich", note: "The training buddy who moves with their day and fills up with their water" },
+  { key: "motion", label: "Moving pictures and celebrations", note: "Moving session covers, confetti and pop-ups. Off shows still pictures" },
   { key: "community", label: "Team and community", note: "Your team, high fives and the leaderboard" },
   { key: "challenges", label: "Challenges", note: "Joining your challenges" },
   { key: "programmes", label: "Ready-made programmes", note: "Starting one of your ready-made plans themselves" },
+  { key: "shelf", label: "Extra sessions", note: "Picking one of your shelf sessions on a day with nothing planned" },
   { key: "book", label: "Booking", note: "Booking calls and sessions with you" },
   { key: "classes", label: "Group classes", note: "Booking a place in your classes" },
   { key: "invite", label: "Invite and review", note: "Inviting a friend and reviewing you" },
@@ -42,4 +44,15 @@ export function toggleFeature(hidden: readonly string[], key: ClientFeature): Cl
 export function featuresSummary(hidden: readonly string[]): string {
   const n = cleanHidden(hidden).length;
   return n === 0 ? "Everything on" : `${n} of ${CLIENT_FEATURES.length} hidden`;
+}
+
+/** Calm mode: one switch for a client who wants the app plain. Hides Dash, rings, the mood card and all movement. */
+export const CALM_KEYS: readonly ClientFeature[] = ["dash", "rings", "mood", "motion"];
+
+/** True when every calm-mode feature is hidden. */
+export const calmOn = (hidden: readonly string[]): boolean => CALM_KEYS.every((k) => hidden.includes(k));
+
+/** Turns calm mode on (hides all four) or off (shows all four). Other switches stay as they are. */
+export function setCalm(hidden: readonly string[], on: boolean): ClientFeature[] {
+  return cleanHidden(on ? [...hidden, ...CALM_KEYS] : hidden.filter((k) => !(CALM_KEYS as readonly string[]).includes(k)));
 }
