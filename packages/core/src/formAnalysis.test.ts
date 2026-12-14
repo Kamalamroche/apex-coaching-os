@@ -89,6 +89,7 @@ describe("form analysis", () => {
     expect(g.points[27]!.x).toBeCloseTo(poses[0]!.points![27]!.x, 5); // lined up on the feet
     expect(g.gap).not.toBeNull();
     expect(g.gap!.cm!).toBeGreaterThan(5);
+    expect(["Hands", "Elbow"]).not.toContain(g.gap!.name); // hands only hold the bar in a squat
     // Nothing to compare on the best rep itself, or between reps.
     expect(ghostAt(a, poses, r0.bottom)).toBeNull();
     expect(ghostAt(a, poses, 0)).toBeNull();

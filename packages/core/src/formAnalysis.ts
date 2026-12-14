@@ -386,7 +386,8 @@ export function ghostAt(a: FormAnalysis, poses: PoseFrame[], t: number): GhostFr
   const k = lc > 0 && lg > 0 ? lc / lg : 1;
   const points = gh.map((p) => (ok(p) ? { x: ca.x + (p.x - ga.x) * k, y: ca.y + (p.y - ga.y) * k, visibility: p.visibility } : null));
   let gap: GhostFrame["gap"] = null, worst = 0;
-  for (const [name, key] of GAP_POINTS) {
+  // In a squat the hands only hold the bar on the back, so they don't count as a gap.
+  for (const [name, key] of GAP_POINTS.filter(([, k]) => a.family !== "squat" || (k !== "wrist" && k !== "elbow"))) {
     const c = cur[S[key]], g = points[S[key]];
     if (!ok(c) || !g) continue;
     const d = len(c, g);
