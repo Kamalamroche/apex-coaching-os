@@ -28,6 +28,7 @@ import { NotesProvider, liveNotes } from "../data/clientNotes";
 import { TwinProvider, liveTwin } from "../data/twin";
 import { GymProvider, liveGym } from "../data/gym";
 import { ExtrasProvider, liveExtras } from "../data/extras";
+import { CoachingProvider, liveCoaching } from "../data/coaching";
 import { createSupabaseStore } from "../data/supabaseStore";
 import { CoachApp } from "./CoachApp";
 
@@ -80,6 +81,7 @@ export function CoachLive({ db, profile, signOut }: Live) {
   const twin = useMemo(() => liveTwin(db, profile.id, () => clientsRef.current), [db, profile.id]);
   const gym = useMemo(() => liveGym(db, profile.id), [db, profile.id]);
   const extras = useMemo(() => liveExtras(db, { side: "coach", coachId: profile.id, me: profile.id }), [db, profile.id]);
+  const coaching = useMemo(() => liveCoaching(db, { side: "coach", coachId: profile.id, me: profile.id }), [db, profile.id]);
   const grow = useMemo(() => liveGrow(db, { side: "coach", coachId: profile.id, me: profile.id }), [db, profile.id]);
   const marketing = useMemo(() => liveMarketing(db, { side: "coach", coachId: profile.id, me: profile.id }), [db, profile.id]);
   const bookings = useMemo(() => liveBookings(db, { side: "coach", coachId: profile.id, me: profile.id }), [db, profile.id]);
@@ -98,9 +100,9 @@ export function CoachLive({ db, profile, signOut }: Live) {
                     <ResourceProvider value={resources}><CoachRecipeProvider value={coachRecipes}>
                       <NotesProvider value={notes}>
                         <TwinProvider value={clients ? twin : null}>
-                        <GymProvider value={gym}><ExtrasProvider value={extras}>
+                        <GymProvider value={gym}><ExtrasProvider value={extras}><CoachingProvider value={coaching}>
                         <CoachApp live={{ db, coachId: profile.id, clients, activeClientId: activeId, setActiveClientId: setActiveId, refreshClients }} />
-                        </ExtrasProvider></GymProvider>
+                        </CoachingProvider></ExtrasProvider></GymProvider>
                         </TwinProvider>
                       </NotesProvider>
                     </CoachRecipeProvider></ResourceProvider>

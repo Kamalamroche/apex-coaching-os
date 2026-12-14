@@ -34,6 +34,7 @@ import { PrivacyGate } from "./Privacy";
 import { TwinProvider, demoTwin, type TwinApi } from "../data/twin";
 import { GymProvider, demoGym, type GymApi } from "../data/gym";
 import { ExtrasProvider, demoExtras, type ExtrasApi } from "../data/extras";
+import { CoachingProvider, demoCoaching, type CoachingApi } from "../data/coaching";
 
 const demoStore: { current: ApexStore | null } = { current: null };
 const demoActivities: { current: ActivityStore | null } = { current: null };
@@ -55,6 +56,7 @@ const demoTwinApi: { current: TwinApi | null } = { current: null };
 const demoGymApi: { current: GymApi | null } = { current: null };
 const demoPrivacyApis: Partial<Record<"coach" | "client", PrivacyApi>> = {};
 const demoExtrasApis: Partial<Record<"coach" | "client", ExtrasApi>> = {};
+const demoCoachingApis: Partial<Record<"coach" | "client", CoachingApi>> = {};
 
 export interface Live {
   db: SupabaseClient;
@@ -88,11 +90,12 @@ export function Gate({ side, demo, live }: { side: "coach" | "client"; demo: () 
     demoTwinApi.current ??= demoTwin(() => demoStore.current as ApexStore);
     demoGymApi.current ??= demoGym();
     demoExtrasApis[side] ??= demoExtras(side);
+    demoCoachingApis[side] ??= demoCoaching(side);
     demoPrivacyApis[side] ??= demoPrivacy(side, side === "coach" ? "Kamal" : "Priya Sharma");
     return (
       <AppInfoProvider info={{ mode: "demo", coachName: "Kamal", clientName: "Priya Sharma" }}>
         <StoreProvider store={demoStore.current}>
-          <ActivityProvider store={demoActivities.current} strava={demoStravaLink(demoActivities.current)} wearables={demoWearableLink(demoActivities.current)} editable={side === "client"}><LifestyleProvider store={demoLifestyle.current}><FormCheckProvider store={demoFormChecks.current}><AssessmentProvider store={demoAssessments.current}><GoalProvider store={demoGoals.current}><BookingProvider value={demoBookingApis[side] ?? null}><ChallengeProvider value={demoChallengeApis[side] ?? null}><TeamProvider value={demoTeamApis[side] ?? null}><GrowthProvider value={demoGrowthApis[side] ?? null}><GrowProvider value={demoGrowApis[side] ?? null}><MarketingProvider value={demoMarketingApis[side] ?? null}><ResourceProvider value={demoResourceApi}><CoachRecipeProvider value={demoCoachRecipeApi}><NotesProvider value={side === "coach" ? demoNotesApi : null}><PrivacyProvider value={demoPrivacyApis[side] ?? null}><PrivacyGate><TwinProvider value={side === "coach" ? demoTwinApi.current : null}><GymProvider value={side === "coach" ? demoGymApi.current : null}><ExtrasProvider value={demoExtrasApis[side] ?? null}><LiveProvider value={demoLiveLinks[side] ?? null}>{demo()}</LiveProvider></ExtrasProvider></GymProvider></TwinProvider></PrivacyGate></PrivacyProvider></NotesProvider></CoachRecipeProvider></ResourceProvider></MarketingProvider></GrowProvider></GrowthProvider></TeamProvider></ChallengeProvider></BookingProvider></GoalProvider></AssessmentProvider></FormCheckProvider></LifestyleProvider></ActivityProvider>
+          <ActivityProvider store={demoActivities.current} strava={demoStravaLink(demoActivities.current)} wearables={demoWearableLink(demoActivities.current)} editable={side === "client"}><LifestyleProvider store={demoLifestyle.current}><FormCheckProvider store={demoFormChecks.current}><AssessmentProvider store={demoAssessments.current}><GoalProvider store={demoGoals.current}><BookingProvider value={demoBookingApis[side] ?? null}><ChallengeProvider value={demoChallengeApis[side] ?? null}><TeamProvider value={demoTeamApis[side] ?? null}><GrowthProvider value={demoGrowthApis[side] ?? null}><GrowProvider value={demoGrowApis[side] ?? null}><MarketingProvider value={demoMarketingApis[side] ?? null}><ResourceProvider value={demoResourceApi}><CoachRecipeProvider value={demoCoachRecipeApi}><NotesProvider value={side === "coach" ? demoNotesApi : null}><PrivacyProvider value={demoPrivacyApis[side] ?? null}><PrivacyGate><TwinProvider value={side === "coach" ? demoTwinApi.current : null}><GymProvider value={side === "coach" ? demoGymApi.current : null}><ExtrasProvider value={demoExtrasApis[side] ?? null}><CoachingProvider value={demoCoachingApis[side] ?? null}><LiveProvider value={demoLiveLinks[side] ?? null}>{demo()}</LiveProvider></CoachingProvider></ExtrasProvider></GymProvider></TwinProvider></PrivacyGate></PrivacyProvider></NotesProvider></CoachRecipeProvider></ResourceProvider></MarketingProvider></GrowProvider></GrowthProvider></TeamProvider></ChallengeProvider></BookingProvider></GoalProvider></AssessmentProvider></FormCheckProvider></LifestyleProvider></ActivityProvider>
         </StoreProvider>
       </AppInfoProvider>
     );
