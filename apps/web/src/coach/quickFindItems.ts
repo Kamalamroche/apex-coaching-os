@@ -21,6 +21,7 @@ export function coachPlaces(opts: { gym: boolean; share?: boolean }): Place[] {
     action("brief:review", "Weekly review", "Brief · every client who needs you, one at a time", { tab: "brief", sub: "review" }, ["review", "check-ins", "checkins", "sunday", "round", "inbox"]),
     screen("brief:twin", "APEX Twin drafts", "Brief · weekly drafts to review", { tab: "brief", sub: "twin" }, ["twin", "drafts", "weekly", "review", "ai"]),
     screen("chat:auto", "Automatic messages", "Messages · welcome, missed workouts, reminders", { tab: "chat", sub: "auto" }, ["automations", "automatic", "reminders", "welcome", "missed"]),
+    screen("chat:journeys", "Client journeys", "Messages · day-by-day steps for new clients", { tab: "chat", sub: "journeys" }, ["journey", "onboarding", "sequence", "autoflow", "drip", "welcome", "new client", "tasks"]),
     screen("chat:answers", "Quick answers", "Messages · saved replies", { tab: "chat", sub: "answers" }, ["faq", "answers", "saved", "replies", "templates"]),
     screen("chat:live", "Live session", "Messages · train together", { tab: "chat", sub: "live" }, ["live", "together", "realtime", "class"]),
     screen("chat:challenges", "Challenges", "Messages · team challenges", { tab: "chat", sub: "challenges" }, ["challenge", "competition", "leaderboard"]),
