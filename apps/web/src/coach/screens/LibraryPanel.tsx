@@ -1,4 +1,4 @@
-import { allExercises, filterExercises, sourceOf, type Exercise, type ExerciseFilter } from "@apex/core";
+import { allExercises, filterExercises, inFolder, sourceOf, type Exercise, type ExerciseFilter } from "@apex/core";
 import { ExerciseThumb, Icons, SourceTag } from "@apex/ui";
 import { useMemo, useState } from "react";
 import { useExerciseLibrary, useExercisesVersion } from "../exerciseLibraryContext";
@@ -17,8 +17,14 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
   const v = useExercisesVersion();
   const [filter, setFilter] = useState<ExerciseFilter>({ area: "All" });
   const [more, setMore] = useState(false);
+  /* One of the trainer's folders, or none. */
+  const [folder, setFolder] = useState<string | null>(null);
   const list = useMemo(() => allExercises(), [v]);
-  const all = useMemo(() => filterExercises(list, { ...filter, saved: lib.saved }), [list, filter, lib.saved]);
+  const inUse = folder && lib.folders?.some((f) => f.id === folder) ? folder : null;
+  const all = useMemo(() => {
+    const rows = filterExercises(list, { ...filter, saved: lib.saved });
+    return inUse ? inFolder(rows, lib.filed, inUse) : rows;
+  }, [list, filter, lib.saved, lib.filed, inUse]);
   const rows = more ? all : all.slice(0, SHOWN);
   const set = (f: ExerciseFilter) => { setFilter(f); setMore(false); };
   const race = filter.query === RACE;
@@ -34,7 +40,14 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
           </span>
         </div>
         <ExerciseFilters filter={race ? { ...filter, area: "All" } : filter} set={set} chipsAfter={
-          <button className={`chip ${race ? "on" : ""}`} onClick={() => set({ ...filter, query: race ? "" : RACE, area: "All" })}>Race stations</button>
+          <>
+            <button className={`chip ${race ? "on" : ""}`} onClick={() => set({ ...filter, query: race ? "" : RACE, area: "All" })}>Race stations</button>
+            {lib.folders?.map((f) => (
+              <button key={f.id} className={`chip ${inUse === f.id ? "on" : ""}`} aria-pressed={inUse === f.id} onClick={() => { setFolder(inUse === f.id ? null : f.id); setMore(false); }}>
+                <Icons.folder width={12} height={12} /> {f.name}
+              </button>
+            ))}
+          </>
         } />
       </div>
       <div className="bld-lib-list" role="list">

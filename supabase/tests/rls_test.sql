@@ -2644,3 +2644,35 @@ do $$ begin
   assert (select count(*) from storage.objects where bucket_id = 'exercise-videos') = 0, 'rival cannot see another coach videos';
 end $$;
 reset role;
+
+-- exercise folders: private to the trainer; only APEX or own exercises; deleting a folder keeps the exercises
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+insert into coach_exercise_folders (id, coach_id, name, position) values ('00000000-0000-0000-0000-0000000f0001', '00000000-0000-0000-0000-00000000e001', 'Warm-ups', 1);
+insert into coach_exercise_filed (coach_id, exercise_id, folder_id) values ('00000000-0000-0000-0000-00000000e001', 1, '00000000-0000-0000-0000-0000000f0001');
+insert into coach_exercise_filed (coach_id, exercise_id, folder_id)
+  select '00000000-0000-0000-0000-00000000e001', id, '00000000-0000-0000-0000-0000000f0001' from exercises where name = 'Kamal Landmine Twist';
+do $$ begin
+  assert (select count(*) from coach_exercise_filed) = 2, 'coach files APEX and own exercises';
+  begin insert into coach_exercise_folders (coach_id, name) values ('00000000-0000-0000-0000-00000000e001', ' warm-UPS'); assert false, 'folder names are unique per trainer'; exception when unique_violation then null; end;
+  begin insert into coach_exercise_folders (coach_id, name) values ('00000000-0000-0000-0000-00000000e003', 'Not mine'); assert false, 'cannot make a folder for another coach'; exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e003');
+insert into coach_exercise_folders (id, coach_id, name) values ('00000000-0000-0000-0000-0000000f0003', '00000000-0000-0000-0000-00000000e003', 'Warm-ups');
+do $$ begin
+  assert (select count(*) from coach_exercise_folders) = 1, 'rival sees only own folders';
+  assert (select count(*) from coach_exercise_filed) = 0, 'rival sees no filing';
+  begin insert into coach_exercise_filed (coach_id, exercise_id, folder_id) values ('00000000-0000-0000-0000-00000000e003', 1, '00000000-0000-0000-0000-0000000f0001'); assert false, 'cannot file into another coach folder'; exception when foreign_key_violation or insufficient_privilege then null; end;
+  begin insert into coach_exercise_filed (coach_id, exercise_id, folder_id) select '00000000-0000-0000-0000-00000000e003', id, '00000000-0000-0000-0000-0000000f0003' from exercises where owner_coach_id = '00000000-0000-0000-0000-00000000e001' limit 1; assert (select count(*) from coach_exercise_filed) = 0, 'cannot file another coach exercise'; exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e002');
+do $$ begin
+  assert (select count(*) from coach_exercise_folders) = 0, 'client does not see coach folders';
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000e001');
+delete from coach_exercise_folders where name = 'Warm-ups';
+do $$ begin
+  assert (select count(*) from coach_exercise_filed) = 0, 'deleting a folder unfiles its exercises';
+  assert (select count(*) from exercises where name = 'Kamal Landmine Twist') = 1, 'the exercise stays';
+end $$;
+reset role;

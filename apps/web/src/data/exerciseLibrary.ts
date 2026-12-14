@@ -1,6 +1,6 @@
 import {
   EXERCISES, EXERCISE_COLUMNS, EXERCISE_COLUMNS_V1, VIDEO_COLUMNS, clipPaths, videoTypeOf, type UploadedVideo, copyName, draftFrom, exerciseDraftProblem, draftToExercise, exerciseById, fromExerciseRow, isKnownExercise, ownExercises, registerExercises, toExerciseRow,
-  unregisterExercise, youtubeId, youtubeOembedUrl, parseOembed, type Exercise, type ExerciseDraft, type ExerciseRow, type YoutubeInfo,
+  unregisterExercise, nextFolderPosition, type ExerciseFolder, youtubeId, youtubeOembedUrl, parseOembed, type Exercise, type ExerciseDraft, type ExerciseRow, type YoutubeInfo,
 } from "@apex/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface ExerciseLibraryApi {
   /** Loads the trainer's own exercises (archived too, so old workouts still show them) and saved ids.
       `videos` is false until the video storage step has been run. */
-  load(): Promise<{ saved: Set<number>; videos: boolean }>;
+  load(): Promise<{ saved: Set<number>; videos: boolean; folders: ExerciseFolder[] | null; filed: Map<number, string> }>;
   create(d: ExerciseDraft): Promise<Exercise>;
   update(id: number, d: ExerciseDraft): Promise<Exercise>;
   duplicate(e: Exercise): Promise<Exercise>;
@@ -21,6 +21,13 @@ export interface ExerciseLibraryApi {
   uploadVideo(file: File, poster: Blob | null, seconds: number): Promise<UploadedVideo & { src: string; posterSrc: string | null }>;
   /** Removes a clip that was uploaded but not kept (the trainer cancelled or chose another). */
   discardVideo(v: UploadedVideo): Promise<void>;
+  /** Folders (stage 3). `folders` from load() is null until the folders SQL step has been run. */
+  createFolder(name: string, after: readonly ExerciseFolder[]): Promise<ExerciseFolder>;
+  renameFolder(id: string, name: string): Promise<void>;
+  /** Deletes the folder; its exercises stay in the library. */
+  deleteFolder(id: string): Promise<void>;
+  /** Moves exercises into a folder, or out of any folder (null). */
+  file(ids: readonly number[], folderId: string | null): Promise<void>;
 }
 
 export const LIBRARY_NEEDS_UPDATE = "needs-update";
@@ -96,7 +103,14 @@ export function liveExerciseLibrary(db: SupabaseClient, coachId: string): Exerci
       registerExercises(await withVideoLinks(db, (res.data ?? []).map(fromExerciseRow)));
       const { data: saved, error: sErr } = await db.from("coach_saved_exercises").select("exercise_id").eq("coach_id", coachId).returns<{ exercise_id: number }[]>();
       if (sErr) throw fail(sErr);
-      return { saved: new Set((saved ?? []).map((r) => Number(r.exercise_id))), videos };
+      const [fo, fi] = await Promise.all([
+        db.from("coach_exercise_folders").select("id, name, position").eq("coach_id", coachId).returns<ExerciseFolder[]>(),
+        db.from("coach_exercise_filed").select("exercise_id, folder_id").eq("coach_id", coachId).returns<{ exercise_id: number; folder_id: string }[]>(),
+      ]);
+      // Until the folders step is run, the folder buttons stay hidden.
+      const folders = fo.error || fi.error ? null : fo.data ?? [];
+      const filed = new Map((fi.data ?? []).map((r) => [Number(r.exercise_id), r.folder_id]));
+      return { saved: new Set((saved ?? []).map((r) => Number(r.exercise_id))), videos, folders, filed };
     },
     create: (d) => write(checked(d)),
     async update(id, d) {
@@ -142,6 +156,27 @@ export function liveExerciseLibrary(db: SupabaseClient, coachId: string): Exerci
     async discardVideo(v) {
       await dropFiles(v);
     },
+    async createFolder(name, after) {
+      const { data, error } = await db.from("coach_exercise_folders").insert({ coach_id: coachId, name: name.trim(), position: nextFolderPosition(after) })
+        .select("id, name, position").single<ExerciseFolder>();
+      if (error) throw new Error(error.code === "23505" ? "You already have a folder with that name." : fail(error).message);
+      return data;
+    },
+    async renameFolder(id, name) {
+      const { error } = await db.from("coach_exercise_folders").update({ name: name.trim() }).eq("id", id).eq("coach_id", coachId);
+      if (error) throw new Error(error.code === "23505" ? "You already have a folder with that name." : fail(error).message);
+    },
+    async deleteFolder(id) {
+      const { error } = await db.from("coach_exercise_folders").delete().eq("id", id).eq("coach_id", coachId);
+      if (error) throw fail(error);
+    },
+    async file(ids, folderId) {
+      if (!ids.length) return;
+      const { error } = folderId
+        ? await db.from("coach_exercise_filed").upsert(ids.map((exercise_id) => ({ coach_id: coachId, exercise_id, folder_id: folderId })))
+        : await db.from("coach_exercise_filed").delete().eq("coach_id", coachId).in("exercise_id", [...ids]);
+      if (error) throw fail(error);
+    },
   };
 }
 
@@ -149,6 +184,11 @@ export function liveExerciseLibrary(db: SupabaseClient, coachId: string): Exerci
 
 const OWN = "apex-own-exercises-v1";
 const SAVED = "apex-saved-exercises-v1";
+const FOLDERS = "apex-exercise-folders-v1";
+const FILED = "apex-exercise-filed-v1";
+/* Demo folders so the page shows how filing works. */
+const SAMPLE_FOLDERS: ExerciseFolder[] = [{ id: "demo-warm", name: "Warm-ups", position: 1 }, { id: "demo-core", name: "Core", position: 2 }];
+const SAMPLE_FILED: [number, string][] = [[100002, "demo-warm"], [100001, "demo-core"]];
 const read = <T,>(key: string, fallback: T): T => {
   try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
 };
@@ -192,7 +232,7 @@ export function demoExerciseLibrary(): ExerciseLibraryApi {
   return {
     async load() {
       registerExercises(withDemoLinks(all()));
-      return { saved: new Set(read<number[]>(SAVED, [1, 4, 9])), videos: true };
+      return { saved: new Set(read<number[]>(SAVED, [1, 4, 9])), videos: true, folders: read(FOLDERS, SAMPLE_FOLDERS), filed: new Map(read(FILED, SAMPLE_FILED)) };
     },
     async create(d) {
       const p = exerciseDraftProblem(d);
@@ -231,6 +271,23 @@ export function demoExerciseLibrary(): ExerciseLibraryApi {
     },
     async discardVideo(v) {
       for (const p of [v.path, v.posterPath]) if (p && demoClips.has(p)) { URL.revokeObjectURL(demoClips.get(p)!); demoClips.delete(p); }
+    },
+    async createFolder(name, after) {
+      const f = { id: `demo-${crypto.randomUUID()}`, name: name.trim(), position: nextFolderPosition(after) };
+      keep(FOLDERS, [...read(FOLDERS, SAMPLE_FOLDERS), f]);
+      return f;
+    },
+    async renameFolder(id, name) {
+      keep(FOLDERS, read(FOLDERS, SAMPLE_FOLDERS).map((f) => (f.id === id ? { ...f, name: name.trim() } : f)));
+    },
+    async deleteFolder(id) {
+      keep(FOLDERS, read(FOLDERS, SAMPLE_FOLDERS).filter((f) => f.id !== id));
+      keep(FILED, read(FILED, SAMPLE_FILED).filter(([, f]) => f !== id));
+    },
+    async file(ids, folderId) {
+      const m = new Map(read(FILED, SAMPLE_FILED));
+      for (const id of ids) { if (folderId) m.set(id, folderId); else m.delete(id); }
+      keep(FILED, [...m]);
     },
   };
 }

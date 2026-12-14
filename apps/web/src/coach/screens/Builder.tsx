@@ -205,6 +205,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
         say={say}
         onBack={() => setLibPage(null)}
         onUse={status === "ready" ? (ex) => { add(ex); setLibPage(null); } : undefined}
+        onUseMany={status === "ready" ? (list) => { list.forEach((ex) => add(ex)); setLibPage(null); say(`${list.length} exercise${list.length === 1 ? "" : "s"} added`); } : undefined}
       />
     );
   }
