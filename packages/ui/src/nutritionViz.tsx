@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { BarChart } from "./BarChart";
 
 /* Week views for nutrition, shared by the client's food log and the coach's panel. Plain SVG and tokens. */
 
@@ -14,34 +14,19 @@ export function WeekFuel({ days, goal, selected, onSelect }: {
   selected?: string;
   onSelect?: (day: string) => void;
 }) {
-  const W = 320, H = 150, top = 22, bottom = 22;
-  const max = Math.max(goal ?? 0, ...days.map((d) => d.kcal), 1) * 1.12;
-  const y = (v: number) => top + (1 - v / max) * (H - top - bottom);
-  const col = W / days.length;
+  const logged = days.filter((d) => d.logged);
+  const at = Math.max(0, selected ? days.findIndex((d) => d.day === selected) : days.length - 1);
+  const avg = logged.length > 1 ? logged.reduce((x, d) => x + d.kcal, 0) / logged.length : null;
+  const chosen = days[at];
+  const kcal = (v: number) => Math.round(v).toLocaleString("en-GB");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg wf" role="img" aria-label={`Calories each day this week${goal ? ` against a ${goal} kcal goal` : ""}`}>
-      {days.map((d, i) => {
-        const on = d.day === selected;
-        const h = d.logged ? Math.max(4, H - bottom - y(d.kcal)) : 3;
-        const x = i * col + col * 0.24;
-        return (
-          <g key={d.day} onClick={() => onSelect?.(d.day)} style={{ cursor: onSelect ? "pointer" : undefined }}>
-            <rect x={i * col} y="0" width={col} height={H} fill="transparent" />
-            <rect className="wf-bar" style={{ animationDelay: `${i * 50}ms` } as CSSProperties} x={x} width={col * 0.52} y={H - bottom - h} height={h} rx={Math.min(6, h / 2)}
-              fill={d.logged ? "var(--act)" : "var(--line2)"} opacity={on || !selected ? 1 : 0.45} />
-            {on && d.logged && <text x={x + col * 0.26} y={H - bottom - h - 6} textAnchor="middle" fontSize="10.5" fontWeight="700" fontFamily="var(--num)" fill="var(--text)">{Math.round(d.kcal).toLocaleString("en-GB")}</text>}
-            <text x={i * col + col / 2} y={H - 6} textAnchor="middle" fontSize="11" fontWeight={on ? 700 : 500} fill={on ? "var(--text)" : "var(--text3)"}>{dayLetter(d.day)}</text>
-          </g>
-        );
-      })}
-      {goal !== null && (
-        <g>
-          <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} stroke="var(--text2)" strokeDasharray="4 4" strokeWidth="1" />
-          <text x={W} y={y(goal) - 5} textAnchor="end" fontSize="10" fill="var(--text2)" fontFamily="var(--num)">{goal.toLocaleString("en-GB")} kcal goal</text>
-        </g>
-      )}
-      <line x1="0" x2={W} y1={H - bottom} y2={H - bottom} stroke="var(--line)" />
-    </svg>
+    <BarChart label={`Calories each day this week${goal ? ` against a ${goal} kcal goal` : ""}`} height={164}
+      selected={at} onSelect={(i) => onSelect?.(days[i]!.day)}
+      format={(v) => (v >= 1000 ? `${(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : `${Math.round(v)}`)}
+      target={goal ? { value: goal, text: `GOAL ${kcal(goal)}` } : null}
+      avg={goal ? null : avg}
+      callout={chosen?.logged ? `${kcal(chosen.kcal)} kcal` : "Nothing logged"}
+      bars={days.map((d) => ({ key: d.day, label: dayLetter(d.day), segments: [{ value: d.logged ? d.kcal : 0, colour: "var(--act)" }] }))} />
   );
 }
 

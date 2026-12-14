@@ -58,38 +58,57 @@ export function Hypnogram({ day }: { day: RecoveryDay & { hypnogram: string; bed
   const runs = hypnoRuns(day.hypnogram);
   const total = day.hypnogram.length * 5;
   if (!runs.length || !total) return null;
-  const W = 340, laneH = 20, gap = 6, top = 2, axis = 18;
+  const W = 340, label = 44, laneH = 22, gap = 6, top = 4, axis = 20;
   const H = top + 4 * laneH + 3 * gap + axis;
-  const x = (m: number) => (m / total) * W;
+  const plotW = W - label - 4;
+  const x = (m: number) => label + (m / total) * plotW;
   const y = (s: HypnoStage) => top + LANE[s] * (laneH + gap);
   const start = new Date(day.bedtime);
   const clock = (m: number) => new Date(start.getTime() + m * 60_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   // Hour ticks on the hour.
   const first = 60 - start.getMinutes();
-  const ticks = [...Array(Math.ceil(total / 60))].map((_, i) => first + i * 60).filter((m) => m > 20 && m < total - 20);
+  const every = total > 6 * 60 ? 2 : 1;
+  const ticks = [...Array(Math.ceil(total / 60))].map((_, i) => first + i * 60).filter((m) => m > 20 && m < total - 20).filter((_, i) => i % every === 0);
   const shown = at === null ? null : runs.find((r) => at >= r.start && at < r.start + r.minutes) ?? null;
   const stages = day.stages ?? runs.reduce<SleepStages>((s, r) => ({ ...s, [r.stage]: s[r.stage] + r.minutes }), { deep: 0, rem: 0, light: 0, awake: 0 });
+  const asleep = total - stages.awake;
+  const efficiency = Math.round((asleep / total) * 100);
+  const pick = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const fx = ((e.clientX - r.left) / r.width) * W;
+    setAt(Math.round(Math.min(1, Math.max(0, (fx - label) / plotW)) * total));
+  };
+  const pct = at === null ? 0 : (x(at) / W) * 100;
   return (
-    <div className="rc-stages">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <span className="tiny">{shown ? `${clock(shown.start)} – ${clock(shown.start + shown.minutes)}` : `In bed ${clock(0)} – ${clock(total)}`}</span>
-        <span className="num small" style={{ fontWeight: 700 }}>{shown ? `${STAGE_LABEL[shown.stage]} · ${shown.minutes} min` : `${formatSleep(total - stages.awake)} asleep`}</span>
+    <div className="rc-stages tc">
+      <ChartReading value={formatSleep(asleep)} sub={<>
+        <span>In bed {clock(0)} – {clock(total)}</span>
+        <ChartDelta good={efficiency >= 85}>{efficiency}% asleep</ChartDelta>
+      </>} />
+      <div className="tc-plot" style={{ padding: "10px 10px 4px" }}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg tc-svg" role="img" aria-label={`Sleep stages through the night, ${runs.length} changes`}
+          onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)}>
+          {(["awake", "rem", "light", "deep"] as HypnoStage[]).map((s) => (
+            <g key={s}>
+              <rect x={label} y={y(s)} width={plotW} height={laneH} rx="5" fill="var(--bg2)" />
+              <text x="0" y={y(s) + laneH / 2 + 3.5} fontSize="10.5" fontWeight="700" fill="var(--text2)">{STAGE_LABEL[s]}</text>
+            </g>
+          ))}
+          {ticks.map((m) => <line key={`g${m}`} x1={x(m)} x2={x(m)} y1={top} y2={H - axis} stroke="var(--line)" strokeDasharray="2 4" />)}
+          {runs.slice(1).map((r, i) => {
+            const prev = runs[i]!;
+            const [a, b] = [y(prev.stage), y(r.stage)].sort((p, q) => p - q);
+            return <line key={`v${i}`} x1={x(r.start)} x2={x(r.start)} y1={a! + laneH / 2} y2={b! + laneH / 2} stroke="var(--line2)" strokeWidth="1.5" />;
+          })}
+          {runs.map((r, i) => (
+            <rect key={i} x={x(r.start) + 0.5} y={y(r.stage) + 3} width={Math.max(1.5, x(r.minutes) - label - 1)} height={laneH - 6} rx="4"
+              fill={STAGE_COLOURS[r.stage]} opacity={shown && shown !== r ? 0.35 : 1} />
+          ))}
+          {at !== null && <line x1={x(at)} x2={x(at)} y1={0} y2={H - axis + 2} stroke="var(--text)" strokeWidth="1" opacity=".6" />}
+          {ticks.map((m) => <text key={m} x={x(m)} y={H - 5} fontSize="10.5" fill="var(--text3)" textAnchor="middle" fontFamily="var(--num)">{clock(m).slice(0, 2)}:00</text>)}
+        </svg>
+        {shown && at !== null && <ChartPill left={`clamp(70px, ${pct}%, calc(100% - 70px))`} value={`${STAGE_LABEL[shown.stage]} · ${shown.minutes} min`} sub={`${clock(shown.start)} – ${clock(shown.start + shown.minutes)}`} />}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg" role="img" aria-label={`Sleep stages through the night, ${runs.length} changes`}
-        onPointerMove={(e) => setAt(scrubIndex(e, total + 1))} onPointerDown={(e) => setAt(scrubIndex(e, total + 1))} onPointerLeave={() => setAt(null)}>
-        {(["awake", "rem", "light", "deep"] as HypnoStage[]).map((s) => <rect key={s} x="0" y={y(s)} width={W} height={laneH} rx="4" fill="var(--bg2)" />)}
-        {runs.slice(1).map((r, i) => {
-          const prev = runs[i]!;
-          const [a, b] = [y(prev.stage), y(r.stage)].sort((p, q) => p - q);
-          return <line key={`v${i}`} x1={x(r.start)} x2={x(r.start)} y1={a! + laneH / 2} y2={b! + laneH / 2} stroke="var(--line2)" strokeWidth="1.5" />;
-        })}
-        {runs.map((r, i) => (
-          <rect key={i} x={x(r.start) + 0.5} y={y(r.stage) + 3} width={Math.max(1.5, x(r.minutes) - 1)} height={laneH - 6} rx="3"
-            fill={STAGE_COLOURS[r.stage]} opacity={shown && shown !== r ? 0.35 : 1} />
-        ))}
-        {at !== null && <line x1={x(at)} x2={x(at)} y1={0} y2={H - axis + 2} stroke="var(--text2)" strokeWidth="1" />}
-        {ticks.map((m) => <text key={m} x={x(m)} y={H - 6} fontSize="11" fill="var(--text3)" textAnchor="middle" fontFamily="var(--num)">{clock(m).slice(0, 2)}:00</text>)}
-      </svg>
       <StageKey stages={stages} />
     </div>
   );
@@ -432,8 +451,9 @@ export function ReadinessBars({ days, scoreName = "Readiness", n = 10 }: { days:
   const [sel, setSel] = useState(cols.length - 1);
   if (cols.length < 2) return null;
   const i = Math.min(sel, cols.length - 1);
-  const W = 340, hrLane = 44, gap = 10, barH = 112, H = hrLane + gap + barH;
-  const col = W / cols.length;
+  const W = 340, hrLane = 44, gap = 10, barH = 112, base = hrLane + gap + barH, H = base + 24;
+  const plotW = W - 24;
+  const col = plotW / cols.length;
   const cx = (k: number) => k * col + col / 2;
   const score = (d: RecoveryDay) => (d.recoveryScore ?? d.sleepScore)!;
   const band = (v: number) => (v >= 67 ? "var(--good)" : v >= 34 ? "var(--warn)" : "var(--crit)");
@@ -443,27 +463,35 @@ export function ReadinessBars({ days, scoreName = "Readiness", n = 10 }: { days:
   const hrPts = cols.map((d, k) => (d.restingHr === undefined ? null : ([cx(k), hy(d.restingHr)] as const)));
   const d = cols[i]!;
   const step = (k: number) => setSel(Math.max(0, Math.min(cols.length - 1, k)));
+  const scores = cols.map(score);
+  const avgScore = Math.round(scores.reduce((x, v) => x + v, 0) / scores.length);
+  const vsAvg = score(d) - avgScore;
+  const bandName = (v: number) => (v >= 67 ? "Ready" : v >= 34 ? "Take care" : "Rest");
   return (
-    <div className="rb">
+    <div className="rb tc">
+      <ChartReading value={score(d)} unit={`/ 100 ${scoreName.toLowerCase()}`} sub={<>
+        <span>{i === cols.length - 1 ? `Latest · ${dayLabel(d.date, { day: "numeric", month: "short" })}` : dayLabel(d.date)}</span>
+        <ChartDelta good={score(d) >= 67 ? true : score(d) < 34 ? false : null}>{bandName(score(d))}</ChartDelta>
+        {vsAvg !== 0 && <span className="num">{vsAvg > 0 ? "+" : "−"}{Math.abs(vsAvg)} vs average</span>}
+      </>} />
       <div className="rb-days">
         <button type="button" className="rb-side" onClick={() => step(i - 1)} disabled={i === 0} aria-label="Previous day">{i > 0 ? dayLabel(cols[i - 1]!.date) : ""}</button>
         <div className="rb-now"><span>{dayLabel(d.date)}</span></div>
         <button type="button" className="rb-side r" onClick={() => step(i + 1)} disabled={i === cols.length - 1} aria-label="Next day">{i < cols.length - 1 ? dayLabel(cols[i + 1]!.date) : ""}</button>
       </div>
-      <div className="rb-read">
-        <span><i style={{ background: band(score(d)) }} />{scoreName} <b>{score(d)}</b></span>
-        {d.restingHr !== undefined && <span><i className="dot" />Resting HR <b>{d.restingHr}</b> bpm</span>}
-      </div>
+      <div className="tc-plot" style={{ padding: "12px 10px 6px" }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg rb-svg" role="img" aria-label={`${scoreName} and resting heart rate, last ${cols.length} mornings`}
         onPointerDown={(e) => setSel(scrubIndex(e, cols.length))}>
+        {[34, 67].map((g) => <g key={g}><line x1="0" x2={plotW} y1={base - (g / 100) * (barH - 6)} y2={base - (g / 100) * (barH - 6)} stroke="var(--line2)" strokeDasharray="3 4" /><text x={plotW + 4} y={base - (g / 100) * (barH - 6) + 3.5} fontSize="10" fill="var(--text3)" fontFamily="var(--num)">{g}</text></g>)}
         {cols.map((c, k) => {
           const h = Math.max(6, (score(c) / 100) * (barH - 6));
           return (
-            <rect key={c.date} className="rb-bar" style={{ animationDelay: `${k * 45}ms` } as CSSProperties} x={cx(k) - col * 0.34} width={col * 0.68} y={H - h} height={h} rx="7"
-              fill={band(score(c))} opacity={k === i ? 1 : 0.62} />
+            <rect key={c.date} className="rb-bar" style={{ animationDelay: `${k * 45}ms` } as CSSProperties} x={cx(k) - col * 0.34} width={col * 0.68} y={base - h} height={h} rx="6"
+              fill={band(score(c))} opacity={k === i ? 1 : 0.5} stroke={k === i ? "var(--text)" : "none"} strokeWidth="1.5" />
           );
         })}
-        <line x1="0" x2={W} y1={H - 0.5} y2={H - 0.5} stroke="var(--line)" />
+        <line x1="0" x2={plotW} y1={base - 0.5} y2={base - 0.5} stroke="var(--line2)" />
+        {cols.map((c, k) => <text key={`x${c.date}`} x={cx(k)} y={H - 6} textAnchor="middle" fontSize="10" fontWeight={k === i ? 700 : 500} fill={k === i ? "var(--text)" : "var(--text3)"} fontFamily="var(--num)">{new Date(`${c.date}T12:00:00`).getDate()}</text>)}
         {hrPts.map((p, k) => k > 0 && p && hrPts[k - 1] && (
           <line key={`h${k}`} x1={hrPts[k - 1]![0]} y1={hrPts[k - 1]![1]} x2={p[0]} y2={p[1]} stroke="var(--text3)" strokeWidth="1.5" strokeDasharray="3 3" />
         ))}
@@ -474,7 +502,14 @@ export function ReadinessBars({ days, scoreName = "Readiness", n = 10 }: { days:
           </g>
         ))}
       </svg>
-      <div className="rc-legend tiny"><span><i style={{ background: "var(--good)" }} />67+</span><span><i style={{ background: "var(--warn)" }} />34–66</span><span><i style={{ background: "var(--crit)" }} />Under 34</span><span><i style={{ background: "var(--card)", boxShadow: "inset 0 0 0 1px var(--line2)", borderRadius: 99 }} />Resting HR</span></div>
+      </div>
+      <div className="tc-key"><span><i style={{ background: "var(--good)" }} />67+ ready</span><span><i style={{ background: "var(--warn)" }} />34–66</span><span><i style={{ background: "var(--crit)" }} />Under 34</span><span><i style={{ background: "var(--card)", boxShadow: "inset 0 0 0 1.5px var(--text3)" }} />Resting HR</span></div>
+      <ChartStats items={[
+        { label: "Average", value: avgScore },
+        { label: "Best", value: Math.max(...scores) },
+        { label: "Ready days", value: `${scores.filter((v) => v >= 67).length}/${scores.length}` },
+        { label: "Resting HR", value: d.restingHr ?? "–" },
+      ]} />
     </div>
   );
 }
