@@ -20,6 +20,7 @@ import { useMemo } from "react";
 import { demoRosterHealth } from "../../data/health";
 import { ClientHealthPanel } from "./ClientHealth";
 import { CoachCardio, CoachRecovery } from "./CoachCardio";
+import { InviteShare } from "./InviteShare";
 
 const DEMO_FEATURES = demoFeatures();
 
@@ -54,6 +55,7 @@ export function Clients({ id, setId, say, goBuild, startTab }: Props) {
   const [q, setQ] = useState("");
   const [seg, setSeg] = useState<Segment>("All");
   const [transfer, setTransfer] = useState(false);
+  const [demoInvite, setDemoInvite] = useState(false);
   const [bulk, setBulk] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
   const { tags, reload: reloadTags } = useClientTags();
@@ -104,9 +106,10 @@ export function Clients({ id, setId, say, goBuild, startTab }: Props) {
         ))}
       </div>
       <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
-        <button className="btn ghost" style={{ flex: 1 }} onClick={() => say("Invite link copied")}>+ Invite a client</button>
+        <button className="btn ghost" style={{ flex: 1 }} onClick={() => setDemoInvite(true)}>+ Invite a client</button>
         <button className="btn ghost" style={{ flex: 1 }} onClick={() => setTransfer(true)}>Import or export</button>
       </div>
+      {demoInvite && <InviteShare link={`${location.origin}/client/?invite=demo-invite`} say={say} />}
     </div>
   );
 }
