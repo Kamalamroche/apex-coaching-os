@@ -112,6 +112,72 @@ const WALL_COLS = Array.from({ length: 5 }, (_, c) => Array.from({ length: 8 }, 
     ? { ...WALL_PHOTOS[(c * 5 + k * 3) % WALL_PHOTOS.length]!, app: false }
     : { src: FEATURE_SCREENS[(c * 4 + k * 5) % FEATURE_SCREENS.length]!.src, app: true, k: "", v: "" };
 }));
+/* Showcase (Kamal, 15 Dec 2026): the movement analysis film and the new progress charts, the two features
+   to put in evidence. Both are real: the film is the app analysing a real clip, the charts are screenshots of the demo app. */
+const FORM_POINTS = [
+  ["Every rep measured", "Depth, joint angles and bar speed from the client's own video, read on their phone."],
+  ["Best rep becomes the ghost", "Each rep is laid over their best one, so the gap is plain to see."],
+  ["One-page report", "Score, faults and your notes on one page, ready to send."],
+  ["You send it", "Nothing reaches the client until you have checked it."],
+] as const;
+const CHART_ROWS: { src: string; alt: string }[][] = [
+  [
+    { src: "/site/charts/strength.webp", alt: "Squat estimated best with a PB flag on every new best" },
+    { src: "/site/charts/rhr.webp", alt: "Resting heart rate chart with recent entries" },
+    { src: "/site/charts/readiness.webp", alt: "Readiness bars with resting heart rate above" },
+    { src: "/site/charts/calendar.webp", alt: "Training calendar heatmap" },
+    { src: "/site/charts/income.webp", alt: "Coach income by month with sources" },
+  ],
+  [
+    { src: "/site/charts/weight.webp", alt: "Weight trend read at any point" },
+    { src: "/site/charts/measures.webp", alt: "Body measurements as small charts" },
+    { src: "/site/charts/distance.webp", alt: "Weekly distance with the average" },
+    { src: "/site/charts/sleep.webp", alt: "Sleep stages through the night" },
+  ],
+];
+
+function FormFilm() {
+  const ref = useRef<HTMLVideoElement>(null);
+  // Starts at once (website rule: sections never look stuck); plays only while on screen.
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) void v.play().catch(() => {}); else v.pause(); }, { threshold: 0.15 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div className="lp-film">
+      <figure className="lp-film-frame">
+        <video ref={ref} autoPlay muted loop playsInline preload="metadata" poster="/site/form-film-poster.webp" aria-label="APEX movement analysis: a squat measured rep by rep, with the best rep as a ghost">
+          <source src="/site/form-film-480.mp4" type="video/mp4" media="(max-width: 700px)" />
+          <source src="/site/form-film.mp4" type="video/mp4" />
+        </video>
+      </figure>
+      <ol className="lp-film-points">
+        {FORM_POINTS.map(([t, b], i) => (
+          <li key={t} style={{ "--i": i } as CSSProperties}><b>{t}</b><span>{b}</span></li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function ChartWall() {
+  return (
+    <div className="lp-cwall">
+      <ul className="lp-sr">{CHART_ROWS.flat().map((c) => <li key={c.src}>{c.alt}</li>)}</ul>
+      {CHART_ROWS.map((row, r) => (
+        <div className={`lp-cwall-row${r % 2 ? " rev" : ""}`} key={r} aria-hidden="true">
+          <div className="lp-cwall-run">
+            {[...row, ...row].map((c, j) => <figure className="lp-cwall-card" key={j}><img src={c.src} alt="" loading="lazy" /></figure>)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ScreenWall() {
   return (
     <div className="lp-wall" data-reveal>
@@ -372,6 +438,7 @@ function useScrolled() {
 
 const NAV = [
   { href: "#product", label: "Product" },
+  { href: "#analysis", label: "Analysis" },
   { href: "#clients", label: "Client app" },
   { href: "#pricing", label: "Pricing" },
   { href: "#faq", label: "FAQ" },
@@ -523,6 +590,26 @@ export function Landing() {
             <FeatureStage points={COACH_POINTS} scenes={COACH_SCENES} label="Coach app" />
           </div>
           <ChapterDeck />
+        </section>
+
+        {/* ---------- showcase: movement analysis + progress charts ---------- */}
+        <section className="lp-sec lp-show" id="analysis">
+          <div className="lp-wrap">
+            <header className="lp-head">
+              <span className="lp-chip">New</span>
+              <h2 className="lp-h2">See what the eye misses</h2>
+              <p>Movement analysis from your clients' own videos, and progress charts you can read to the day. Real screens from APEX.</p>
+            </header>
+            <FormFilm />
+          </div>
+          <div className="lp-wrap">
+            <header className="lp-head lp-show-sub">
+              <h3 className="lp-h3">Progress they can read to the day</h3>
+              <p>Drag along any chart to read an entry. New bests are flagged on their own. You and your client see the same charts.</p>
+            </header>
+          </div>
+          <ChartWall />
+          <div className="lp-wrap lp-sec-go"><a className="lp-link" href="/coach/?demo">Try the demo</a><Cta href="/coach/">Start free</Cta></div>
         </section>
 
         {/* ---------- client app ---------- */}
