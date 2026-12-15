@@ -1,3 +1,4 @@
+import { windowFromJson, type EatingWindow } from "./nutritionRound2";
 import type { Micros } from "./micros";
 import { sampleMealPlan, type MealPlan } from "./mealPlans";
 import { cleanPortions, type Portions, type TrackingStyle } from "./nutritionStyle";
@@ -202,6 +203,8 @@ export interface NutritionTargets {
    * Missing (not null) also means "don't touch the column", so targets still save before the rest-day SQL runs.
    */
   restDay?: DayTargets | null;
+  /** Hours the coach wants the client to eat in. Missing means "don't touch the column", like restDay. */
+  eatingWindow?: EatingWindow | null;
 }
 
 /** Calories and macros for one kind of day. */
@@ -419,7 +422,7 @@ export interface LifestyleStore {
 
 export interface HabitRow { id: string; client_id: string; kind: HabitKind; title: string; days: number[]; created_at: string }
 export interface HabitTickRow { client_id: string; habit_id: string; day: string }
-export interface NutritionTargetsRow { client_id: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number; note: string | null; rest_day?: { kcal: number; protein_g: number; carbs_g: number; fat_g: number } | null }
+export interface NutritionTargetsRow { client_id: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number; note: string | null; rest_day?: { kcal: number; protein_g: number; carbs_g: number; fat_g: number } | null; eating_window?: EatingWindow | null }
 export interface FoodEntryRow { id: string; client_id: string; day: string; meal: Meal; name: string; kcal: number; protein_g: number; carbs_g: number; fat_g: number; fibre_g?: number | null; sugar_g?: number | null; salt_g?: number | null; portions?: Portions | null; photo_path?: string | null }
 export interface SavedMealRow { id: string; client_id: string; name: string; meal: Meal; items: SavedItem[]; created_at: string }
 export const toSavedMealRow = (m: SavedMeal, clientId: string): SavedMealRow => ({ id: m.id, client_id: clientId, name: m.name.slice(0, 60), meal: m.meal, items: m.items.slice(0, 30), created_at: m.createdAt });
@@ -435,11 +438,13 @@ const num = (v: number | string) => Number(v) || 0;
 export const toTargetsRow = (t: NutritionTargets, clientId: string): NutritionTargetsRow => {
   const row: NutritionTargetsRow = { client_id: clientId, kcal: Math.round(t.kcal), protein_g: Math.round(t.proteinG), carbs_g: Math.round(t.carbsG), fat_g: Math.round(t.fatG), note: t.note.trim() || null };
   if (t.restDay !== undefined) row.rest_day = t.restDay ? { kcal: Math.round(t.restDay.kcal), protein_g: Math.round(t.restDay.proteinG), carbs_g: Math.round(t.restDay.carbsG), fat_g: Math.round(t.restDay.fatG) } : null;
+  if (t.eatingWindow !== undefined) row.eating_window = t.eatingWindow ? { start: t.eatingWindow.start, end: t.eatingWindow.end } : null;
   return row;
 };
 export const fromTargetsRow = (r: NutritionTargetsRow): NutritionTargets => {
   const t: NutritionTargets = { kcal: num(r.kcal), proteinG: num(r.protein_g), carbsG: num(r.carbs_g), fatG: num(r.fat_g), note: r.note ?? "" };
   if ("rest_day" in r) t.restDay = r.rest_day ? { kcal: num(r.rest_day.kcal), proteinG: num(r.rest_day.protein_g), carbsG: num(r.rest_day.carbs_g), fatG: num(r.rest_day.fat_g) } : null;
+  if ("eating_window" in r) t.eatingWindow = windowFromJson(r.eating_window);
   return t;
 };
 
