@@ -921,7 +921,7 @@
 .lp-stage-tabs .on .lp-stage-bar i{width:100%}
 @keyframes lp-st-bar{from{width:0}to{width:100%}}
 @media (min-width:640px){.lp-stage-tabs{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:1000px){.lp-stage-tabs{grid-template-columns:repeat(4,1fr);gap:36px}}
+@media (min-width:1000px){.lp-stage-tabs{grid-template-columns:repeat(3,1fr);gap:28px 36px}}
 @media (max-width:760px){.lp-stage-view{height:540px}.lp-stage-scene{inset:4% 3%}.lp-stage-set{left:50%;top:9%;height:76%}
   .lp-stage-card{left:calc(50% + var(--x) * .62);width:calc(var(--w) * .78)}
   .lp-stage-tabs{grid-template-columns:repeat(4,1fr);gap:10px}.lp-stage-tabs .lp-stage-body{display:none}
