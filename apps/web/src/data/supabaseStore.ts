@@ -222,7 +222,7 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
       }
       // Finished sessions for the weekly story. Optional: a failure here never stops the workout loading.
       const { data: sessionRows } = await db.from("sessions")
-        .select(`started_at, finished_at, sets_completed, volume_kg, workouts(name)${hasSummaryColumn ? ", bests:summary->bests" : ""}`)
+        .select(`started_at, finished_at, session_rpe, sets_completed, volume_kg, workouts(name)${hasSummaryColumn ? ", bests:summary->bests" : ""}`)
         .eq("client_id", ids.clientId).not("finished_at", "is", null).order("finished_at", { ascending: false }).limit(MAX_RECENT);
       const sessions = ((sessionRows ?? []) as unknown as (PreviousSessionRow & { bests?: PersonalBest[] | null })[]).map(toRecentSession);
       if (stale()) return;

@@ -178,10 +178,11 @@ export const toPreviousSession = (row: PreviousSessionRow): PreviousSession => (
 });
 
 /** A finished session as the weekly story needs it. `bests` comes from the summary column when it exists. */
-export const toRecentSession = (row: PreviousSessionRow & { bests?: PersonalBest[] | null }): RecentSession => ({
+export const toRecentSession = (row: PreviousSessionRow & { bests?: PersonalBest[] | null; session_rpe?: number | null }): RecentSession => ({
   ...toPreviousSession(row),
   at: row.finished_at,
   bests: Array.isArray(row.bests) ? row.bests : [],
+  ...(row.session_rpe ? { rpe: Number(row.session_rpe) } : {}),
 });
 
 /** Heaviest logged load per exercise. */

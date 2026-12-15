@@ -194,6 +194,8 @@ export interface RecentSession {
   volumeKg: number;
   minutes: number;
   bests: PersonalBest[];
+  /** How hard it felt, 1–10, for the weekly load. Missing on older saved state. */
+  rpe?: number;
 }
 
 export interface ReadinessPoint {
