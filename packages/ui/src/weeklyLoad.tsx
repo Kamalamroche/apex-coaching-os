@@ -65,7 +65,7 @@ export function LoadHero({ week, title, note, current, hasPrev, hasNext, onPrev,
 /** The x of week `i` of `n` on the trend, in % of its width, for the card's pointer. */
 export const trendAt = (i: number, n: number) => ((8 + (i * 296) / Math.max(1, n - 1)) / 340) * 100;
 
-export function LoadTrend({ weeks, sel, onSelect }: { weeks: LoadWeek[]; sel: number; onSelect: (i: number) => void }) {
+export function LoadTrend({ weeks, sel, onSelect, rangeLabel = "Your range" }: { weeks: LoadWeek[]; sel: number; onSelect: (i: number) => void; rangeLabel?: string }) {
   const W = 340, H = 168, L = 8, R = 36, T = 12, B = 24;
   const top = Math.max(100, ...weeks.map((w) => Math.max(w.total, w.range?.high ?? 0)));
   const max = Math.max(top * 1.08, niceTicks(0, top, 3).at(-1)!);
@@ -84,7 +84,7 @@ export function LoadTrend({ weeks, sel, onSelect }: { weeks: LoadWeek[]; sel: nu
     <div className="wl-trend card flat">
       <div className="wl-trend-head">
         <h3 className="h3">{weeks.length}-week trend</h3>
-        <span className="wl-key"><i className="wl-key-band" />Your range<i className="wl-key-dot" />Load</span>
+        <span className="wl-key"><i className="wl-key-band" />{rangeLabel}<i className="wl-key-dot" />Load</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="wl-svg" role="img" aria-label={`Weekly load for the last ${weeks.length} weeks`}>
         {ticks.map((t) => (

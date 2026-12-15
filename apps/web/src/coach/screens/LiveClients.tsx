@@ -32,6 +32,8 @@ import type { Health } from "@apex/core";
 import { useRosterHealth } from "../../data/health";
 import { ClientHealthPanel } from "./ClientHealth";
 import { RecoveryTab } from "./Clients";
+import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
+import { loadSpike } from "@apex/core";
 
 /* Loaded when first opened, so the app starts faster. */
 const Transfer = lazy(() => import("./Transfer").then((m) => ({ default: m.Transfer })));
@@ -130,7 +132,7 @@ export function LiveClients({ live, say, goBuild, initialOpen = null, startTab }
   );
 }
 
-const LIVE_TABS = ["Programme", "In person", "Sessions", "Health", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"] as const;
+const LIVE_TABS = ["Programme", "In person", "Sessions", "Load", "Health", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"] as const;
 type LiveTab = (typeof LIVE_TABS)[number];
 
 function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession, onBack, goBuild, say }: { live: CoachLiveProps; startTab?: string; health: { health: Health; trend: number | null } | null; clientId: string; name: string; mode: string; lastSession: string | null; onBack: () => void; goBuild: () => void; say: (m: string) => void }) {
@@ -144,6 +146,7 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
   const newVideos = awaitingReview(useFormChecks().checks).length;
   const newAssess = useAssessments().list.filter((a) => a.status === "submitted").length;
   const features = useMemo(() => liveFeatures(live.db, live.coachId), [live.db, live.coachId]);
+  const spike = loadSpike(useLoadWeeks());
   const flags = life.intake ? Object.values(life.intake.answers.health).filter(Boolean).length : 0;
   return (
     <>
@@ -152,7 +155,7 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
         <Avatar initials={initials(name)} size={56} tone="var(--act)" />
         <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{name}</h1><div className="small">{mode} · {ago(lastSession).toLowerCase()}</div></div>
       </div>
-      <ProfileTabs tabs={LIVE_TABS} tab={tab} setTab={setTab} badge={(t) => (t === "Check-ins" && unreviewed ? `${unreviewed} new` : t === "About" && flags ? `${flags} health` : t === "Form checks" && newVideos ? `${newVideos} new` : t === "Assessment" && newAssess ? `${newAssess} new` : null)} />
+      <ProfileTabs tabs={LIVE_TABS} tab={tab} setTab={setTab} badge={(t) => (t === "Load" && spike ? "Spike" : t === "Check-ins" && unreviewed ? `${unreviewed} new` : t === "About" && flags ? `${flags} health` : t === "Form checks" && newVideos ? `${newVideos} new` : t === "Assessment" && newAssess ? `${newAssess} new` : null)} />
       {tab === "Health" && (health ? <ClientHealthPanel health={health.health} trend={health.trend} /> : <div className="card small">Working out {name.split(" ")[0]}'s health score…</div>)}
       {tab === "Report" && <ClientReport clientName={name} say={say} />}
       {tab === "Check-ins" && <ClientCheckIns clientName={name} say={say} />}
@@ -162,6 +165,7 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
       {tab === "Habits" && <CoachHabits clientName={name} say={say} />}
       {tab === "Nutrition" && <CoachNutritionPanel clientName={name} say={say} />}
       {tab === "Recovery" && <RecoveryTab name={name} />}
+      {tab === "Load" && <WeeklyLoadView client={name} />}
       {tab === "Tasks" && <CoachTasksTab clientId={clientId} clientName={name} say={say} />}
       {tab === "Measures" && <CoachMeasuresTab clientId={clientId} clientName={name} say={say} />}
       {tab === "About" && <><IntakeView clientName={name} /><FeatureSwitches api={features} clientId={clientId} clientName={name} say={say} /></>}

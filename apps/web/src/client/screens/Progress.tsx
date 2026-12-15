@@ -10,7 +10,7 @@ import { useStore } from "../../data/StoreContext";
 import { CoachNotes } from "./CoachNotes";
 import { ConnectedApps } from "./ConnectedApps";
 import { Recovery } from "./Recovery";
-import { WeeklyLoad } from "./WeeklyLoad";
+import { WeeklyLoadView } from "../../app/WeeklyLoadView";
 import { ShareProgress } from "./ShareProgress";
 import { LiftLadderRow } from "../../app/RewardParts";
 import { WeekStoryViewer } from "./WeekStory";
@@ -44,7 +44,7 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
     </div>
   );
   if (mode === "apps") return <>{modes}<BackLink onClick={() => setMode("recovery")}>Recovery</BackLink><ConnectedApps say={say} /></>;
-  if (mode === "load") return <>{modes}<WeeklyLoad /></>;
+  if (mode === "load") return <>{modes}<WeeklyLoadView /></>;
   if (mode === "recovery") return <>{modes}<Recovery say={say} openApps={() => setMode("apps")} /></>;
   return (
     <>
