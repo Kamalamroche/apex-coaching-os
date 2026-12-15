@@ -1,6 +1,7 @@
 import { FeatureSwitches } from "./FeatureSwitches";
 import { liveFeatures } from "../../data/features";
 import { ProfileTabs } from "./ProfileTabs";
+import { AskAi } from "./AskAi";
 import { BulkActions } from "./BulkActions";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { exerciseFor, formatRest } from "@apex/core";
@@ -33,7 +34,7 @@ import { useRosterHealth } from "../../data/health";
 import { ClientHealthPanel } from "./ClientHealth";
 import { RecoveryTab } from "./Clients";
 import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
-import { loadSpike } from "@apex/core";
+import { clientAsks, loadSpike } from "@apex/core";
 
 /* Loaded when first opened, so the app starts faster. */
 const Transfer = lazy(() => import("./Transfer").then((m) => ({ default: m.Transfer })));
@@ -154,6 +155,7 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
       <div className="row">
         <Avatar initials={initials(name)} size={56} tone="var(--act)" />
         <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{name}</h1><div className="small">{mode} · {ago(lastSession).toLowerCase()}</div></div>
+        <AskAi live={live} asks={(d) => clientAsks(name, d)} about={name} say={say} compact />
       </div>
       <ProfileTabs tabs={LIVE_TABS} tab={tab} setTab={setTab} badge={(t) => (t === "Load" && spike ? "Spike" : t === "Check-ins" && unreviewed ? `${unreviewed} new` : t === "About" && flags ? `${flags} health` : t === "Form checks" && newVideos ? `${newVideos} new` : t === "Assessment" && newAssess ? `${newAssess} new` : null)} />
       {tab === "Health" && (health ? <ClientHealthPanel health={health.health} trend={health.trend} /> : <div className="card small">Working out {name.split(" ")[0]}'s health score…</div>)}

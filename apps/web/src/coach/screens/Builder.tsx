@@ -14,7 +14,9 @@ import { PlanUpdateSheet } from "./PlanUpdate";
 import { Copilot } from "./Copilot";
 import { CopyToClients } from "./CopyToClients";
 import { ImportPdf } from "./ImportPdf";
-import { AiDraftsCard, useAiConnectApi } from "./AiDrafts";
+import { AiDraftsCard, aiChange, useAiConnectApi } from "./AiDrafts";
+import { AskAi } from "./AskAi";
+import { clientAsks } from "@apex/core";
 import type { AiDraft } from "@apex/core";
 import { ProgramBar } from "./ProgramBar";
 import { ShelfSheet } from "../../app/CoachingParts";
@@ -168,7 +170,11 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
     if (hasPlan && !confirm(`Replace ${first}'s current programme with “${p.name}”? Their past sessions and records are kept.`)) return;
     store.startProgram(p);
     setImporting(null);
-    if (aiDraft) { void aiApi.markUsed(aiDraft.id).then(() => setDraftsNonce((n) => n + 1)); setAiDraft(null); }
+    if (aiDraft) {
+      if (aiDraft.id === "sample-ai-change") { try { localStorage.setItem("apex-ai-demo-change-done", "1"); } catch { /* this visit only */ } setDraftsNonce((n) => n + 1); }
+      else void aiApi.markUsed(aiDraft.id).then(() => setDraftsNonce((n) => n + 1));
+      setAiDraft(null);
+    }
     const perWeek = Math.max(...Array.from({ length: p.weeks }, (_, w) => p.days.filter((d) => d.week === w + 1).length), 1);
     setImported({ name: p.name, sessions: p.days.length, weeks: p.weeks, perWeek, sent: false, saved: false });
     say(msg);
@@ -199,6 +205,8 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       onProgram={bringInProgram}
       initialText={aiDraft?.body}
       sourceLabel={aiDraft ? `${aiDraft.source} draft` : undefined}
+      before={aiDraft && aiChange(aiDraft) && status === "ready" ? program : undefined}
+      changeNote={aiDraft ? aiChange(aiDraft) ?? undefined : undefined}
     />
   );
   if (libPage) {
@@ -248,10 +256,10 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       <aside className="bld-side card flat"><LibraryPanel onAdd={(ex) => add(ex)} onOpenLibrary={() => setLibPage({ tab: "apex" })} /></aside>
       <section className="bld-main">
       {who}
-      <ProgramBar startBlock={start === "block"} say={say} onTemplates={() => setTemplatesOpen(true)} onCopilot={() => setCopilotOpen(true)} onPlan={() => setPlanOpen(true)} onCopyTo={live && (live.clients?.length ?? 0) > 1 ? () => setCopyOpen(true) : undefined} onShelf={coaching ? () => setShelfOpen(true) : undefined} />
+      <ProgramBar startBlock={start === "block"} say={say} onTemplates={() => setTemplatesOpen(true)} onCopilot={() => setCopilotOpen(true)} onPlan={() => setPlanOpen(true)} onCopyTo={live && (live.clients?.length ?? 0) > 1 ? () => setCopyOpen(true) : undefined} onShelf={coaching ? () => setShelfOpen(true) : undefined} askAi={clientName ? <AskAi live={live} asks={(d) => clientAsks(clientName, d)} about={clientName} say={say} compact /> : undefined} />
       {shelfOpen && <ShelfSheet onClose={() => setShelfOpen(false)} say={say} />}
       {copyOpen && live && <CopyToClients live={live} say={say} onClose={() => setCopyOpen(false)} />}
-      <AiDraftsCard live={live} onOpen={openDraft} refresh={draftsNonce} say={say} />
+      <AiDraftsCard live={live} onOpen={openDraft} refresh={draftsNonce} say={say} program={status === "ready" ? program : undefined} />
       {"hasPlanColumns" in store && !(store as { hasPlanColumns: () => boolean }).hasPlanColumns() && workout.items.some((x) => x.setPlan || x.blockStyle) && (
         <div className="card" style={{ background: "var(--warn-soft)", borderColor: "var(--warn)", padding: "10px 12px" }}>
           <span className="small" style={{ color: "var(--text)" }}>Per-set targets and circuits are only kept on this screen until the programme builder SQL is run in Supabase.</span>

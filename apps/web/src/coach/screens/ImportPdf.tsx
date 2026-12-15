@@ -1,4 +1,4 @@
-import { EXERCISES, appendItems, parseProgramText, programFromImport, spokenToProgramText, type ParsedDay, type ParsedItem, type ParsedProgram, type Program, type Workout } from "@apex/core";
+import { EXERCISES, appendItems, parseProgramText, programChanges, programFromImport, spokenToProgramText, type ParsedDay, type ParsedItem, type ParsedProgram, type Program, type Workout } from "@apex/core";
 import { Label, Sheet } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readProgramFromPdf } from "../importPlan";
@@ -17,6 +17,10 @@ interface Props {
   initialText?: string;
   /** Where the text came from, shown above it ("Claude draft"). */
   sourceLabel?: string;
+  /** The client's current programme: when given, the sheet lists exactly what the import changes in it. */
+  before?: Program;
+  /** Why it changes, from the assistant ("Back squat to box squat for her knee"). */
+  changeNote?: string;
 }
 
 type Row = ParsedItem & { on: boolean; pick: number | null };
@@ -42,7 +46,7 @@ const toRows = (day: ParsedDay | undefined): Row[] =>
   (day?.items ?? []).map((it) => ({ ...it, on: it.match !== null, pick: it.match?.exercise.id ?? null }));
 
 /** A dropped PDF read into a draft. Each line shows what was read and the library match; nothing is added until the coach accepts. */
-export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnly, initialText, sourceLabel }: Props) {
+export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnly, initialText, sourceLabel, before, changeNote }: Props) {
   const [plan, setPlan] = useState<ParsedProgram | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [dayIx, setDayIx] = useState(0);
@@ -112,13 +116,27 @@ export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnl
   const toCheck = (rs: Row[]) => rs.filter((r) => r.on && r.match && r.pick === r.match.exercise.id && !r.confident).length;
   const options = useMemo(() => [...EXERCISES].sort((a, b) => a.name.localeCompare(b.name)), []);
 
-  const acceptWhole = () => {
-    if (!onProgram || !days) return;
+  const build = (): Program | null => {
+    if (!days) return null;
     const name = progName.trim() || plan?.name || "Imported programme";
-    const program = programFromImport(name, days.map((d, i) => ({
+    return programFromImport(name, days.map((d, i) => ({
       title: d.title, week: d.week, dayIndex: d.dayIndex,
       drafts: keep(all[i] ?? []).map((r) => ({ exerciseId: r.pick as number, group: r.group, sets: r.sets, reps: r.reps, kg: r.kg, rpe: r.rpe, restSeconds: r.restSeconds, ...(r.note ? { note: r.note } : {}) })),
     })));
+  };
+  // Compared with the current programme, so a change from the assistant reads as a short list, not a whole plan.
+  const changes = useMemo(() => {
+    if (!before || !before.days.some((d) => d.items.length) || !days) return null;
+    const next = build();
+    // The text format puts the weekday in front of a day's name ("Monday – Lower A"): not a real rename.
+    const weekdayOnly = /: “(.+)” → “(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day – \1”$/;
+    return next ? programChanges(before, next).filter((c) => c.kind !== "renamed" || !(c.text.startsWith("Name:") || weekdayOnly.test(c.text))) : null;
+  }, [before, days, all, progName]); // eslint-disable-line react-hooks/exhaustive-deps
+  const acceptWhole = () => {
+    if (!onProgram || !days) return;
+    const program = build();
+    if (!program) return;
+    const name = program.name;
     onProgram(program, `${name}: ${program.days.length} session${program.days.length === 1 ? "" : "s"} over ${program.weeks} week${program.weeks === 1 ? "" : "s"} imported from ${source} · logged as your decision`);
   };
   const accept = () => {
@@ -165,6 +183,16 @@ export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnl
           <button className={`chip ${scope === "day" ? "on" : ""}`} role="radio" aria-checked={scope === "day"} onClick={() => setScope("day")}>Only into “{workout.name}”</button>
         </div>
       )}
+      {changes && whole && (
+        <section className="stack" style={{ gap: 8 }} aria-label="What changes">
+          <div className="sect" style={{ margin: 0 }}><h3 className="h3">What changes</h3><span className="tiny">{changes.length ? `${changes.length} change${changes.length === 1 ? "" : "s"}` : "Nothing"}</span></div>
+          {changeNote && <div className="tiny">“{changeNote}”</div>}
+          {changes.length > 0
+            ? <div className="ai-changes">{changes.slice(0, 40).map((c, i) => <div key={i} className="ai-change"><span className={`tag ${c.kind}`}>{c.kind.replace("day-", "day ")}</span><span>{c.text}</span></div>)}</div>
+            : <div className="tiny">This draft matches the current programme exactly.</div>}
+          <div className="tiny">Everything else stays as it is. Check the lines below, then accept.</div>
+        </section>
+      )}
       {days && whole && (
         <div className="card flat" style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, flexShrink: 0 }}>
           <input className="field" aria-label="Programme name" placeholder="Programme name" value={progName} onChange={(e) => setProgName(e.target.value)} />
@@ -209,7 +237,7 @@ export function ImportPdf({ file, workout, onClose, onApply, onProgram, wholeOnl
       <div className="row">
         <button className="btn ghost" style={{ flex: 1 }} onClick={!file && plan ? () => setPlan(null) : onClose}>{!file && plan ? "Edit text" : "Cancel"}</button>
         {(file || plan) && (whole
-          ? <button className="btn act" style={{ flex: 2 }} disabled={wholeCount === 0} onClick={acceptWhole}>Build the programme</button>
+          ? <button className="btn act" style={{ flex: 2 }} disabled={wholeCount === 0} onClick={acceptWhole}>{changes ? `Accept ${changes.length} change${changes.length === 1 ? "" : "s"}` : "Build the programme"}</button>
           : <button className="btn act" style={{ flex: 2 }} disabled={chosen.length === 0} onClick={accept}>Add {chosen.length} to workout</button>)}
       </div>
     </Sheet>
