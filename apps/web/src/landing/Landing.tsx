@@ -34,37 +34,53 @@ function FeatureStack({ on, still }: { on: boolean; still: boolean }) {
     plays a scene on a panel that grows out of the wall (after Kamal's reference video) where a Higgsfield colour photo settles, a real app screen rises in a phone and cards cut from the app slide in.
     Tabs advance on their own while the stage is on screen; a click jumps to a scene. Still for reduced motion. */
 const STAGE_MS = 6500;
+/** how far into the scene animation a "settled" scene starts: the panel is fully in at 13% of 6.5 s */
+const SETTLED_MS = 850;
 type StagePoint = { icon: keyof typeof Icons; title: string; body: string };
 type StageScene = { bg: string; at?: number; win?: string; phones?: string[]; cards: { src: string; x: number; y: number; w: number }[]; chip: [string, string] };
 /** Tabbed stage after Kamal's reference IMG_8009: one scene per point, each grows out of the dark stage, holds, then
     sinks back. Client version: phones over the screen wall. Coach version: a real coach-app window, no wall. */
 function FeatureStage({ points, scenes, wall, label }: { points: StagePoint[]; scenes: StageScene[]; wall?: boolean; label: string }) {
-  const [on, setOn] = useState(-1);
+  /* the coach stage has no intro: its first scene is already on the panel when you scroll to it, then swaps at once */
+  const [on, setOn] = useState(wall ? -1 : 0);
   const [live, setLive] = useState(false);
+  /* a scene that is "settled" is shown fully in (no grow-in), used when the stage arrives on screen */
+  const [settled, setSettled] = useState(!wall);
+  const [round, setRound] = useState(0);
+  const [prev, setPrev] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    /* the coach stage starts a little before it scrolls into view, so its first scene is already up when it arrives */
-    const io = new IntersectionObserver(([e]) => setLive(!!e?.isIntersecting), wall ? { threshold: 0.35 } : { rootMargin: "0px 0px 25% 0px" });
+    const io = new IntersectionObserver(([e]) => setLive(!!e?.isIntersecting), { threshold: wall ? 0.35 : 0.15 });
     io.observe(el);
     return () => io.disconnect();
   }, [wall]);
+  /* load every scene picture up front so no swap ever shows an empty panel */
+  useEffect(() => {
+    if (wall) return;
+    for (const sc of scenes) for (const src of [sc.bg, sc.win, ...(sc.phones ?? []), ...sc.cards.map((c) => c.src)]) if (src) new Image().src = src;
+  }, [wall, scenes]);
+  /* each time the coach stage comes back on screen, the current scene restarts already in place */
+  useEffect(() => {
+    if (!live || wall) return;
+    setSettled(true);
+    setRound((r) => r + 1);
+  }, [live, wall]);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { if (on < 0) setOn(0); return; }
     if (!live) return;
-    if (on < 0 && !wall) { setOn(0); return; }
-    const t = setTimeout(() => setOn((i) => (i + 1) % scenes.length), on < 0 ? 2400 : STAGE_MS);
+    const t = setTimeout(() => { setSettled(false); setPrev(on); setOn((i) => (i + 1) % scenes.length); },
+      on < 0 ? 2400 : settled ? STAGE_MS - SETTLED_MS : STAGE_MS);
     return () => clearTimeout(t);
-  }, [on, live, wall, scenes.length]);
-  const s = on >= 0 ? scenes[on] : undefined;
-  const phones = s?.phones ?? [];
-  return (
-    <div className={`lp-stage${wall ? "" : " is-coach"}`} ref={ref}>
-      <div className={live ? "is-live" : undefined}>
-      <div className="lp-stage-view">
-        {wall && <ScreenWall />}
-        {s && <div className="lp-stage-scene" key={on} aria-hidden="true" style={{ "--at": `${s.at ?? 50}%` } as CSSProperties}>
+  }, [on, live, settled, round, scenes.length]);
+  const pick = (i: number) => { if (i === on) return; setSettled(false); setPrev(on); setOn(i); };
+  /* coach stage: the scene that is leaving stays under the new one while it grows, so the panel is never empty */
+  const scene = (i: number, cls: string, key: string) => {
+    const s = scenes[i]!;
+    const phones = s.phones ?? [];
+    return (
+      <div className={`lp-stage-scene${cls}`} key={key} aria-hidden="true" style={{ "--at": `${s.at ?? 50}%` } as CSSProperties}>
           <img className="lp-stage-bg" src={s.bg} alt="" />
           {s.win ? <div className="lp-stage-set is-win">
             <div className="lp-stage-win"><i /><img src={s.win} alt="" /></div>
@@ -83,13 +99,22 @@ function FeatureStage({ points, scenes, wall, label }: { points: StagePoint[]; s
             ))}
             <p className="lp-stage-chip"><span>{s.chip[0]}</span>{s.chip[1]}</p>
           </div>}
-        </div>}
+      </div>
+    );
+  };
+  return (
+    <div className={`lp-stage${wall ? "" : " is-coach"}`} ref={ref}>
+      <div className={[live && "is-live", settled && "is-settled"].filter(Boolean).join(" ") || undefined}>
+      <div className="lp-stage-view">
+        {wall && <ScreenWall />}
+        {!wall && prev >= 0 && prev !== on && scene(prev, " is-prev", `p${prev}.${on}`)}
+        {on >= 0 && scene(on, settled ? " is-settled" : "", `${on}.${round}`)}
       </div>
       <ul className="lp-stage-tabs" role="tablist" aria-label={label}>
         {points.map((p, i) => (
           <li key={p.title}>
-            <button type="button" role="tab" aria-selected={i === on} className={i === on ? "on" : ""} onClick={() => setOn(i)}>
-              <span className="lp-stage-bar"><i key={on} /></span>
+            <button type="button" role="tab" aria-selected={i === on} className={i === on ? "on" : ""} onClick={() => pick(i)}>
+              <span className="lp-stage-bar"><i key={`${on}.${round}`} /></span>
               <IconTile icon={p.icon} />
               <strong>{p.title}</strong>
               <span className="lp-stage-body">{p.body}</span>

@@ -918,6 +918,7 @@
 .lp-stage-bar{display:block;height:2px;border-radius:2px;background:var(--site-line);overflow:hidden;margin-bottom:14px}
 .lp-stage-bar i{display:block;height:100%;width:0;background:var(--site-ink)}
 .lp-stage .is-live .lp-stage-tabs .on .lp-stage-bar i{animation:lp-st-bar 6.5s linear both}
+.lp-stage .is-live.is-settled .lp-stage-tabs .on .lp-stage-bar i{animation-delay:-.85s}
 .lp-stage-tabs .on .lp-stage-bar i{width:100%}
 @keyframes lp-st-bar{from{width:0}to{width:100%}}
 @media (min-width:640px){.lp-stage-tabs{grid-template-columns:repeat(2,1fr)}}
@@ -951,6 +952,17 @@
 /* coach stage: no wall; a real coach-app window on a colour photo of a trainer */
 .lp-stage.is-coach{margin-top:40px}
 .lp-stage.is-coach .lp-stage-view{background:var(--site-panel)}
+/* a settled scene is already in place when the stage arrives (Kamal: no empty box while it loads), then plays on */
+/* coach: a scene holds to the end and the next grows over it; the old one fades only once the new one is in */
+.lp-stage.is-coach .lp-stage-scene{animation-name:lp-st-panel-in}
+@keyframes lp-st-panel-in{0%{opacity:0;scale:.42;filter:blur(6px)}13%{opacity:1;scale:1;filter:none}100%{opacity:1;scale:1;filter:none}}
+.lp-stage.is-coach .lp-stage-scene.is-prev{z-index:1;animation:lp-st-prev 1.2s ease both}
+.lp-stage-scene.is-prev *{animation:none!important}
+@keyframes lp-st-prev{0%,60%{opacity:1;scale:1}100%{opacity:0;scale:.96}}
+.lp-stage-scene.is-settled{animation-delay:-.85s}
+.lp-stage-scene.is-settled .lp-stage-bg{animation-delay:-2.5s}
+.lp-stage-scene.is-settled :is(.lp-stage-win,.lp-stage-phone,.lp-stage-card,.lp-stage-chip){animation-delay:-3s}
+.lp-stage > div:not(.is-live) .lp-stage-scene.is-settled,.lp-stage > div:not(.is-live) .lp-stage-scene.is-settled *{animation-play-state:paused}
 .lp-stage-set.is-win{left:4.5%;top:12%;height:74%;aspect-ratio:1100/820;translate:none}
 .lp-stage-win{position:absolute;inset:0;border-radius:clamp(10px,1.1vw,14px);overflow:hidden;background:var(--site-card);padding-top:clamp(16px,1.7vw,24px);
   box-shadow:0 0 0 1px rgba(0,0,0,.06),0 40px 70px -26px rgba(0,0,0,.5),0 14px 28px -12px rgba(0,0,0,.25);
