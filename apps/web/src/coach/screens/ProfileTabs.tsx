@@ -9,17 +9,19 @@ export function ProfileTabs<T extends string>({ tabs, tab, setTab, badge }: { ta
   const groups = useMemo(() => groupProfileTabs(tabs), [tabs]);
   const open = groupOfTab(groups, tab) ?? groups[0];
   const sub = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   /* the tab strip scrolls sideways on a phone when a group has many tabs: keep the open tab in sight */
   useEffect(() => {
-    const strip = sub.current;
-    const on = strip?.querySelector<HTMLElement>("button.on");
-    if (!strip || !on) return;
-    const l = on.offsetLeft - strip.offsetLeft, r = l + on.offsetWidth;
-    if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: Math.max(0, r - strip.clientWidth + 8) });
+    for (const strip of [top.current, sub.current]) {
+      const on = strip?.querySelector<HTMLElement>("button.on");
+      if (!strip || !on) continue;
+      const l = on.offsetLeft - strip.offsetLeft, r = l + on.offsetWidth;
+      if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: Math.max(0, r - strip.clientWidth + 8) });
+    }
   }, [tab]);
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="chips" role="tablist" aria-label="Client sections">
+      <div className="chips" ref={top} role="tablist" aria-label="Client sections">
         {groups.map((g) => {
           const dot = g.tabs.some((t) => badge?.(t));
           return (

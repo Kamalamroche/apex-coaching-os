@@ -62,7 +62,7 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
       <section className="card stack" style={{ gap: 10 }}>
         <div className="sect" style={{ margin: 0 }}><h2 className="h3">Ask things like</h2><Label kind="ai">AI suggestion</Label></div>
         <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-          {AI_EXAMPLE_QUESTIONS.map((q) => <span key={q} className="chip">{q}</span>)}
+          {AI_EXAMPLE_QUESTIONS.map((q) => <span key={q} className="chip" style={{ whiteSpace: "normal", maxWidth: "100%", borderRadius: 14, lineHeight: 1.35 }}>{q}</span>)}
         </div>
         <div className="tiny">Answers come from ChatGPT or Claude, worded by them from your APEX data. Check anything important in APEX before acting on it.</div>
       </section>
