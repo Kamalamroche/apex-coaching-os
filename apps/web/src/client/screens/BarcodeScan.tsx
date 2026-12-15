@@ -2,6 +2,7 @@ import { isBarcode, type Food } from "@apex/core";
 import { Icons, Sheet } from "@apex/ui";
 import { useEffect, useRef, useState } from "react";
 import { lookupBarcode } from "../../data/barcode";
+import { BarcodeGuide, Brackets } from "../../app/ScanGuides";
 
 type Phase = { k: "camera" } | { k: "nocamera"; why: string } | { k: "looking"; code: string } | { k: "missing"; code: string } | { k: "error"; code: string; message: string };
 
@@ -77,9 +78,11 @@ export function BarcodeScan({ onFound, onQuickAdd, onClose, bare = false }: { on
           <div className="scan-view">
             <video ref={video} playsInline muted />
             <div className="scan-frame" aria-hidden="true"><i /></div>
+            {bare && <Brackets />}
             <span className="scan-hint tiny">Hold the barcode inside the box</span>
           </div>
         )}
+        {phase.k === "nocamera" && bare && <div className="fsx-finder fsx-finder-label" aria-hidden="true"><BarcodeGuide /><i className="fsx-sweep" /><Brackets /></div>}
         {phase.k === "nocamera" && <div className="card small">{phase.why}</div>}
         {phase.k === "looking" && <div className="card small scan-status"><span className="scan-dot" />Looking up <b className="num">{phase.code}</b>…</div>}
         {phase.k === "missing" && (

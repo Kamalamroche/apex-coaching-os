@@ -1,13 +1,12 @@
-import { savedMealFrom, FOODS, RECIPES, HERO_IMAGES, dashBody, dashFood, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal } from "@apex/core";
+import { savedMealFrom, FOODS, RECIPES, HERO_IMAGES, dashBody, dashFood, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal, applyFinder, dedupeRows, rowFromEntry, rowFromFood, trayLine, type FinderFilter, type FinderRow, type FinderSort } from "@apex/core";
 import { FuelHero, Icons, Sheet, dashPop, MacroTable, MicroStrip, WeekFuel, useUnits } from "@apex/ui";
 import { useRef, useState } from "react";
 import { useApexState } from "@apex/core/react";
 import { ClientPlan, RecipeSheet, RecipeShelf, WorkoutFuelCard } from "../../app/MealPlanParts";
 import { useStore } from "../../data/StoreContext";
-import { BarcodeScan } from "./BarcodeScan";
 import { useAppInfo } from "../../app/AppContext";
 import { LifestyleStatus } from "../../app/LifestyleParts";
-import { LabelScan, ProteinSpread, MealPhoto, MealPhotoButton, PortionBoard, PortionLogger, SaveMealLink, SavedMeals, portionEntry, useOnlineFoods } from "../../app/NutritionStyleParts";
+import { ProteinSpread, MealPhoto, MealPhotoButton, PortionBoard, PortionLogger, SaveMealLink, SavedMeals, portionEntry, useOnlineFoods } from "../../app/NutritionStyleParts";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { useFeatures } from "../../data/features";
 import { ClientSupplements } from "../../app/SupplementParts";
@@ -19,6 +18,7 @@ import { FitsWhatsLeft } from "../../app/MealPlanParts";
 import { useShopping } from "../../data/shopping";
 import { useCoachFoods } from "../../data/coachRecipes";
 import { FinishDay, WindowTimer } from "../../app/NutritionRound2Parts";
+import { FinderBar, FinderRowView, FinderTiles, FinderTray, type FinderSource } from "../../app/FoodFinderParts";
 
 type NutView = "today" | "plan" | "recipes" | "list" | "week";
 const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["recipes", "Recipes"], ["list", "List"], ["week", "Week"]];
@@ -45,11 +45,14 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const [view, setView] = useState<NutView>("today");
   // Adding food happens in a sheet for one meal, opened from that meal, so Today stays short.
   const [adding, setAdding] = useState(false);
-  const openAdd = (m: Meal) => { setMeal(m); setTab("search"); setAdding(true); };
+  const openAdd = (m: Meal) => { setMeal(m); setTab("search"); setTray([]); setAdding(true); };
+  // The food finder: where to look, quick filters, sort, and what has gone in this sitting.
+  const [source, setSource] = useState<FinderSource>("all");
+  const [filters, setFilters] = useState<FinderFilter[]>([]);
+  const [sort, setSort] = useState<FinderSort>("match");
+  const [tray, setTray] = useState<{ kcal: number; proteinG: number }[]>([]);
   const [said, setSaid] = useState("");
   const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [scan, setScan] = useState(false);
-  const [label, setLabel] = useState(false);
   // The one food scanner (plate, barcode, label), opened from the Scan button or the add sheet.
   const [scanner, setScanner] = useState<ScanMode | null>(null);
   const shop = useShopping();
@@ -78,7 +81,17 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const look = styleShows(s.style);
   const portionTarget = s.portionTargets ?? (t ? portionsForTargets(t) : { protein: 5, veg: 6, carbs: 5, fats: 4 });
   // Anything not in the built-in list: Open Food Facts, once the list runs short.
-  const online = useOnlineFoods(q, look.numbers && tab === "search" && hits.length < 4);
+  const online = useOnlineFoods(q, look.numbers && adding && source === "all" && tab === "search" && hits.length < 4);
+  const recentRows = recent.map((r, i) => rowFromEntry(r, "recent", i));
+  const qWords = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const named = (r: FinderRow) => qWords.every((w) => r.name.toLowerCase().includes(w));
+  const finderSources: [FinderSource, string][] = [["all", "All"], ...(recent.length ? [["recent", "Recent"] as [FinderSource, string]] : []), ["mine", "My foods"], ...(coachFoods.length ? [["coach", `${coachName}'s`] as [FinderSource, string]] : [])];
+  const rows = applyFinder(
+    source === "recent" ? recentRows.filter(named)
+      : source === "coach" ? (q.trim() ? searchFoods(coachFoods, q) : coachFoods).map((f) => rowFromFood(f, "coach"))
+      : !q.trim() ? [...recentRows.slice(0, 8), ...(recent.length ? [] : coachFoods.map((f) => rowFromFood(f, "coach")))]
+      : dedupeRows([...hits.map((f) => rowFromFood(f, f.group === "Your coach" ? "coach" : "apex")), ...online.foods.map((f) => rowFromFood(f, "shop"))]),
+    filters, sort);
   const dashOn = useFeatures()("dash");
   // Dash pops up for the meal, or for the bigger win it just made: protein goal hit, or the day landing on target.
   const fed = (added: { kcal: number; proteinG: number } = { kcal: 0, proteinG: 0 }) => {
@@ -94,7 +107,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   };
   const justAdded = useRef(new Set<string>());
   const addEntry = (f: FoodEntry) => { justAdded.current.add(f.id); store.addFood(f); };
-  const logSaved = (m: SavedMeal) => { const items = m.items.map((i) => ({ ...i, id: crypto.randomUUID(), day, meal })); items.forEach(addEntry); say?.(`${m.name} logged`); fed(items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, proteinG: a.proteinG + i.proteinG }), { kcal: 0, proteinG: 0 })); };
+  const logSaved = (m: SavedMeal) => { const items = m.items.map((i) => ({ ...i, id: crypto.randomUUID(), day, meal })); items.forEach(addEntry); setTray((t) => [...t, ...items.map((i) => ({ kcal: i.kcal, proteinG: i.proteinG }))]); say?.(`${m.name} logged`); fed(items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, proteinG: a.proteinG + i.proteinG }), { kcal: 0, proteinG: 0 })); };
   const streak = loggingStreak(s.food, today);
   const yesterdayFood = todays.length ? [] : s.food.filter((f) => f.day === addDays(day, -1));
   const split = macroSplit(eaten);
@@ -102,7 +115,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const dashMeal = dashFood(eaten, look.numbers ? t : null, todays.length, dashBody(streak));
   const planSplit = t ? macroSplit(t) : null;
 
-  const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { addEntry({ ...e, id: crypto.randomUUID(), day, meal }); fed(e); };
+  const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { addEntry({ ...e, id: crypto.randomUUID(), day, meal }); fed(e); setTray((t) => [...t, { kcal: e.kcal, proteinG: e.proteinG }]); };
   const logPlate = async (items: { name: string; kcal: number; proteinG: number; carbsG: number; fatG: number }[], blob: Blob | null) => {
     // The photo rides on the first food, so the coach sees the plate with what was logged.
     const photo = blob ? await store.uploadMealPhoto(blob) : null;
@@ -190,7 +203,13 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         const prev = list.length ? null : lastMeal(s.food, day, m.key);
         return (
           <section key={m.key}>
-            <div className="sect"><h2 className="h2">{m.label}</h2><span className="row" style={{ gap: 8 }}>{look.numbers && <span className="tiny num">{kcal ? `${Math.round(kcal)} kcal` : ""}</span>}{!look.photoFirst && <MealPhotoButton meal={m.key} onAdded={(photo) => store.addFood({ id: crypto.randomUUID(), day, meal: m.key, name: `${m.label} photo`, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, photo })} />}</span></div>
+            <div className="sect meal-sect">
+              <img className="meal-thumb" src={`/meals/${m.key}.webp`} alt="" aria-hidden="true" loading="lazy" />
+              <div className="grow meal-head"><h2 className="h2">{m.label}</h2>
+                {look.numbers && <span className="meal-kcal tiny num">{kcal ? <>{Math.round(kcal).toLocaleString("en-GB")} kcal{t ? <> · {Math.round((kcal / t.kcal) * 100)}% of today</> : null}</> : list.length ? "" : "Nothing yet"}</span>}
+                {look.numbers && t && kcal > 0 && <span className="meal-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (kcal / t.kcal) * 100)}%` }} /></span>}
+              </div>
+              <span className="row" style={{ gap: 8 }}>{!look.photoFirst && <MealPhotoButton meal={m.key} onAdded={(photo) => store.addFood({ id: crypto.randomUUID(), day, meal: m.key, name: `${m.label} photo`, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, photo })} />}</span></div>
             <div className="card flat list">
               {list.map((f) => (
                 <div key={f.id} className={`li${f.photo ? " has-photo" : ""}`}>
@@ -242,55 +261,43 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         <div className="chips" role="group" aria-label="Meal">
           {MEALS.map((m) => <button key={m.key} className={`chip ${meal === m.key ? "on" : ""}`} aria-pressed={meal === m.key} onClick={() => setMeal(m.key)}>{m.label}</button>)}
         </div>
-        <SavedMeals meal={meal} onLog={logSaved} />
-        <div className="seg" role="tablist" aria-label="Find food">
-          <button type="button" role="tab" aria-selected={tab === "search"} className={tab === "search" ? "on" : ""} onClick={() => setTab("search")}>Search</button>
-          {recent.length > 0 && <button type="button" role="tab" aria-selected={tab === "recent"} className={tab === "recent" ? "on" : ""} onClick={() => setTab("recent")}>Recent</button>}
-          <button type="button" role="tab" aria-selected={tab === "describe"} className={tab === "describe" ? "on" : ""} onClick={() => { setTab("describe"); setTimeout(() => document.getElementById("mealtext")?.focus(), 0); }}>Describe</button>
+        <div className="ff-search">
+          <Icons.search width={18} height={18} />
+          <input id="foodsearch" autoFocus={tab !== "describe"} placeholder={source === "coach" ? `Search ${coachName}'s foods` : "Search for a food"} value={q} onChange={(e) => { setQ(e.target.value); if (tab === "describe") setTab("search"); }} aria-label="Search for a food" />
+          {q && <button type="button" className="ff-clear" aria-label="Clear the search" onClick={() => setQ("")}><Icons.close width={14} height={14} /></button>}
+          <button type="button" className="ff-inscan" aria-label="Scan a barcode" onClick={() => setScanner("barcode")}><Icons.scan width={19} height={19} /></button>
         </div>
+        <FinderTiles tiles={[
+          { key: "plate", label: "Snap plate", icon: <Icons.camera width={18} height={18} />, onClick: () => setScanner("plate") },
+          { key: "barcode", label: "Barcode", icon: <Icons.scan width={18} height={18} />, onClick: () => setScanner("barcode") },
+          { key: "label", label: "Label", icon: <Icons.file width={18} height={18} />, onClick: () => setScanner("label") },
+          { key: "describe", label: "Describe", icon: <Icons.mic width={18} height={18} />, on: tab === "describe", onClick: () => { setTab(tab === "describe" ? "search" : "describe"); setTimeout(() => document.getElementById("mealtext")?.focus(), 0); } },
+          { key: "quick", label: "Quick add", icon: <Icons.energy width={18} height={18} />, on: quick, onClick: () => { setQuick(!quick); setTimeout(() => document.getElementById("qa-name")?.focus(), 0); } },
+        ]} />
         {tab === "describe" && <DescribeMeal text={said} setText={setSaid} mealLabel={MEALS.find((m) => m.key === meal)?.label.toLowerCase() ?? ""}
           onAdd={(items) => { items.forEach((i) => add({ name: i.name, kcal: i.kcal, proteinG: i.proteinG, carbsG: i.carbsG, fatG: i.fatG })); setSaid(""); }} />}
-        {tab === "recent" && recent.length > 0 && (
-          <div className="card flat list">
-            {recent.map((f) => (
-              <div key={f.name} className="li">
-                <div className="grow"><div className="h3">{f.name}</div><div className="tiny num">{Math.round(f.kcal)} kcal · P {f.proteinG} · C {f.carbsG} · F {f.fatG}</div></div>
-                <button className="iconbtn" aria-label={`Add ${f.name}`} onClick={() => add(f)}><Icons.plus width={18} height={18} /></button>
-              </div>
-            ))}
-          </div>
-        )}
-        {(tab === "search" || (tab === "recent" && recent.length === 0)) && (
-          <div className="row" style={{ gap: 8 }}>
-            <input id="foodsearch" autoFocus className="field" style={{ flex: 1 }} placeholder="Search common foods" value={q} onChange={(e) => setQ(e.target.value)} />
-            <button type="button" className="iconbtn nut-scan" aria-label="Scan a barcode" onClick={() => setScan(true)}><Icons.scan width={20} height={20} /></button>
-            <button type="button" className="iconbtn nut-scan" aria-label="Read a nutrition label" onClick={() => setLabel(true)}><Icons.file width={20} height={20} /></button>
-            <button type="button" className="iconbtn nut-scan" aria-label="Snap your plate" onClick={() => setScanner("plate")}><Icons.camera width={20} height={20} /></button>
-          </div>
-        )}
-        {label && <LabelScan onClose={() => setLabel(false)} onFound={(f) => { setLabel(false); setTab("search"); setPick({ food: f, portions: 1 }); }} />}
-        {scan && <BarcodeScan onClose={() => setScan(false)}
-          onFound={(f) => { setScan(false); setTab("search"); setPick({ food: f, portions: 1 }); }}
-          onQuickAdd={() => { setScan(false); setQuick(true); }} />}
-        {(tab === "search" || (tab === "recent" && recent.length === 0)) && q && (
-          <div className="card flat list">
-            {hits.map((f) => (
-              <div key={f.id} className="li">
-                <div className="grow"><div className="h3">{f.name}</div><div className="tiny num">{f.group === "Your coach" && <span className="cf-tag">From {coachName}</span>}{f.kcal} kcal · P {f.protein} · C {f.carbs} · F {f.fat}</div></div>
-                <button className="btn sm act" onClick={() => setPick({ food: f, portions: 1 })}>Add</button>
-              </div>
-            ))}
-            {online.foods.filter((o) => !hits.some((h) => h.name === o.name)).map((f) => (
-              <div key={f.id} className="li">
-                <div className="grow"><div className="h3">{f.name}</div><div className="tiny num">{f.kcal} kcal · P {f.protein} · C {f.carbs} · F {f.fat}</div></div>
-                <button className="btn sm act" onClick={() => setPick({ food: f, portions: 1 })}>Add</button>
-              </div>
-            ))}
-            {online.state === "loading" && <div className="li tiny" role="status">Searching shop products…</div>}
-            {(online.state === "done" || online.state === "error" || q.trim().length < 3) && hits.length === 0 && online.foods.length === 0 && <div className="li small">{online.state === "error" ? "Couldn't reach the product database. " : "Nothing found. "}Scan the barcode or the label, or use quick add below.</div>}
-            {online.foods.length > 0 && <div className="li tiny">Shop products from Open Food Facts, a free open database. Check them against the pack.</div>}
-          </div>
-        )}
+        {tab !== "describe" && <>
+          <FinderBar source={source} setSource={setSource} sources={finderSources} filters={filters} setFilters={setFilters} sort={sort} setSort={setSort} />
+          {source === "mine" && <SavedMeals meal={meal} onLog={logSaved} />}
+          {source === "mine" && !s.savedMeals.length && <div className="ff-empty small">Foods and meals you save show here, ready to log in one tap. Use "Save as a meal" under any meal, or quick add.</div>}
+          {source !== "mine" && (
+            <div className="ff-list" role="list" aria-label="Foods">
+              {!q.trim() && source === "all" && rows.length > 0 && <div className="ff-head tiny">{recent.length ? "Recent" : `From ${coachName}`}</div>}
+              {rows.map((r) => (
+                <div key={r.key} role="listitem">
+                  <FinderRowView r={r} coachName={coachName} showCarbsFat={look.carbsFat}
+                    onOpen={r.food ? () => setPick({ food: r.food!, portions: 1 }) : undefined}
+                    onQuick={() => add(r.food ? { name: r.food.name, kcal: r.food.kcal, proteinG: r.food.protein, carbsG: r.food.carbs, fatG: r.food.fat, ...scaleMicros({ fibreG: r.food.fibre, sugarG: r.food.sugar, saltG: r.food.salt }, 1) } : { name: r.serving ? `${r.name}, ${r.serving}` : r.name, kcal: r.kcal, proteinG: r.proteinG, carbsG: r.carbsG, fatG: r.fatG })} />
+                </div>
+              ))}
+              {source === "all" && online.state === "loading" && <div className="ff-empty tiny" role="status"><span className="scan-dot" />Searching shop products…</div>}
+              {rows.length === 0 && (source !== "all" || !q.trim() || online.state === "done" || online.state === "error" || q.trim().length < 3) && (
+                <div className="ff-empty small">{filters.length ? "Nothing matches those filters. Turn one off to see more." : !q.trim() ? (source === "coach" ? `${coachName} hasn't added any foods yet.` : "Search for a food, or scan it.") : online.state === "error" ? "Couldn't reach the product database. Scan the barcode or the label, or use quick add." : "Nothing found. Scan the barcode or the label, or use quick add."}</div>
+              )}
+              {source === "all" && rows.some((r) => r.source === "shop") && <div className="ff-empty tiny">Shop products from Open Food Facts, a free open database. Check them against the pack.</div>}
+            </div>
+          )}
+        </>}
         {pick && <AmountPicker key={pick.food.id} food={pick.food} mealLabel={MEALS.find((m) => m.key === meal)?.label.toLowerCase() ?? ""}
           onCancel={() => setPick(null)}
           onAdd={(portions) => {
@@ -322,7 +329,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         )}
       </section>}
 
-            {todays.filter((f) => f.meal === meal).length > 0 && <button className="btn sec block" onClick={() => setAdding(false)}>Done · {todays.filter((f) => f.meal === meal).length} in {MEALS.find((m) => m.key === meal)?.label.toLowerCase()}</button>}
+            {tray.length > 0 ? <FinderTray line={trayLine(tray, MEALS.find((m) => m.key === meal)?.label ?? "")} onDone={() => setAdding(false)} />
+              : todays.filter((f) => f.meal === meal).length > 0 && <button className="btn sec block" onClick={() => setAdding(false)}>Done · {todays.filter((f) => f.meal === meal).length} in {MEALS.find((m) => m.key === meal)?.label.toLowerCase()}</button>}
           </div>
         </Sheet>
       )}

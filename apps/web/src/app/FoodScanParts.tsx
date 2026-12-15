@@ -1,10 +1,12 @@
 import { MEALS, PLATE_DISHES, PLATE_PARTS, PLATE_SIZES, gradeLine, picksFromGuess, plateChipName, plateItems, plateTotals, NOVA_LABEL, type Food, type Meal, type PlateItem, type PlatePick, type PlateSize } from "@apex/core";
-import { Icons, Label, Sheet } from "@apex/ui";
+import { Icons, Label } from "@apex/ui";
 import { useEffect, useRef, useState } from "react";
 import { BarcodeScan } from "../client/screens/BarcodeScan";
 import { shrinkPhoto } from "../data/photos";
 import { useAppInfo } from "./AppContext";
 import { LabelScan } from "./NutritionStyleParts";
+import { Brackets } from "./ScanGuides";
+export { Brackets };
 
 const mealLabel = (m: Meal) => MEALS.find((x) => x.key === m)?.label ?? m;
 
@@ -29,20 +31,56 @@ export function FoodScanner({ start = "plate", meal, onMeal, onFood, onPlate, on
   readPlate?: PlateReader;
 }) {
   const [mode, setMode] = useState<ScanMode>(start);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    // The page underneath stays still while the camera is open.
+    const html = document.documentElement, was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); html.style.overflow = was; };
+  }, [onClose]);
+  const next = MEALS[(MEALS.findIndex((m) => m.key === meal) + 1) % MEALS.length]!.key;
   return (
-    <Sheet label="Scan food" onClose={onClose}>
-      <div className="stack fs-sheet" style={{ gap: 12 }}>
-        <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Scan food</h2><button className="iconbtn" aria-label="Close" onClick={onClose}><Icons.close width={16} height={16} /></button></div>
-        <div className="seg fs-modes" role="tablist" aria-label="What to scan">
-          {MODES.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>
-            {k === "plate" ? <Icons.camera width={15} height={15} /> : k === "barcode" ? <Icons.scan width={15} height={15} /> : <Icons.file width={15} height={15} />}{l}
-          </button>)}
-        </div>
+    <div className="fsx dark-scope" role="dialog" aria-modal="true" aria-label="Scan food">
+      <header className="fsx-top">
+        <button type="button" className="fsx-round" aria-label="Close the scanner" onClick={onClose}><Icons.close width={18} height={18} /></button>
+        <b className="fsx-title">Scan food</b>
+        <button type="button" className="fsx-meal" aria-label={`Logging to ${mealLabel(meal)}. Tap to change.`} onClick={() => onMeal(next)}>{mealLabel(meal)}<Icons.forward width={14} height={14} /></button>
+      </header>
+      <div className="fsx-body" key={mode}>
         {mode === "plate" && <PlateScan meal={meal} onMeal={onMeal} onLog={onPlate} readPlate={readPlate} />}
-        {mode === "barcode" && <BarcodeScan bare onFound={onFood} onQuickAdd={onQuickAdd} onClose={onClose} />}
-        {mode === "label" && <LabelScan bare onFound={onFood} onClose={onClose} />}
+        {mode === "barcode" && <div className="fsx-pad"><BarcodeScan bare onFound={onFood} onQuickAdd={onQuickAdd} onClose={onClose} /></div>}
+        {mode === "label" && (
+          <div className="fsx-pad stack" style={{ gap: 14 }}>
+            <div className="fsx-finder fsx-finder-label" aria-hidden="true"><LabelGuide /><i className="fsx-sweep" /><Brackets /></div>
+            <LabelScan bare onFound={onFood} onClose={onClose} />
+          </div>
+        )}
       </div>
-    </Sheet>
+      <nav className="fsx-modes" role="tablist" aria-label="What to scan">
+        {MODES.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>
+          {k === "plate" ? <Icons.camera width={16} height={16} /> : k === "barcode" ? <Icons.scan width={16} height={16} /> : <Icons.file width={16} height={16} />}{l}
+        </button>)}
+      </nav>
+    </div>
+  );
+}
+
+/** A drawn nutrition table, as a guide for where the label goes. No real words: just its shape. */
+function LabelGuide() {
+  return (
+    <svg className="fsx-label" viewBox="0 0 160 200" aria-hidden="true">
+      <rect x="6" y="6" width="148" height="188" rx="8" fill="none" stroke="currentColor" strokeOpacity=".7" strokeWidth="2" />
+      <rect x="18" y="20" width="80" height="10" rx="3" fill="currentColor" fillOpacity=".75" />
+      <line x1="18" y1="42" x2="142" y2="42" stroke="currentColor" strokeOpacity=".6" strokeWidth="3" />
+      {[58, 78, 98, 118, 138, 158, 176].map((y, i) => (
+        <g key={y}>
+          <rect x={i % 3 === 2 ? 28 : 18} y={y - 4} width={i % 2 ? 54 : 70} height="7" rx="3" fill="currentColor" fillOpacity=".45" />
+          <rect x="112" y={y - 4} width="30" height="7" rx="3" fill="currentColor" fillOpacity=".6" />
+          <line x1="18" y1={y + 9} x2="142" y2={y + 9} stroke="currentColor" strokeOpacity=".18" />
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -52,6 +90,7 @@ const PARTS = [...PLATE_PARTS, { key: "dishes", label: "Whole dish", hand: "one 
 export function PlateScan({ meal, onMeal, onLog, readPlate }: { meal: Meal; onMeal: (m: Meal) => void; onLog: (items: PlateItem[], photo: Blob | null) => Promise<void> | void; readPlate?: PlateReader }) {
   const { mode } = useAppInfo();
   const input = useRef<HTMLInputElement>(null);
+  const gallery = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
@@ -85,6 +124,7 @@ export function PlateScan({ meal, onMeal, onLog, readPlate }: { meal: Meal; onMe
       setErr(e instanceof Error ? e.message : "Couldn't use that photo.");
     } finally {
       if (input.current) input.current.value = "";
+      if (gallery.current) gallery.current.value = "";
     }
   };
   const toggle = (foodId: number) => setPicks((p) => (p.some((x) => x.foodId === foodId) ? p.filter((x) => x.foodId !== foodId) : [...p, { foodId, size: "medium" }]));
@@ -100,17 +140,24 @@ export function PlateScan({ meal, onMeal, onLog, readPlate }: { meal: Meal; onMe
   return (
     <div className="stack plate" style={{ gap: 12 }}>
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void take(e.target.files?.[0])} />
+      <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => void take(e.target.files?.[0])} />
       {!photo && !skipped ? (
-        <div className="plate-start">
-          <button type="button" className="plate-snap" onClick={() => input.current?.click()}>
-            <span className="plate-ring" aria-hidden="true"><Icons.camera width={28} height={28} /></span>
-            <b>Snap your plate</b>
-            <span className="tiny">{readPlate ? "We'll suggest what's on it. You check it before it's logged." : "Then tap what's on it. Your coach sees the photo with the meal."}</span>
-          </button>
-          <button type="button" className="link" onClick={() => setSkipped(true)}>No photo, just build the plate</button>
+        <div className="fsx-shoot">
+          <div className="fsx-finder" aria-hidden="true">
+            <img className="fsx-guide" src="/scan/plate-guide.webp" alt="" />
+            <i className="fsx-sweep" />
+            <Brackets />
+          </div>
+          <p className="fsx-hint">{readPlate ? "Fit the whole plate in the frame. We'll suggest what's on it and you check it." : "Fit the whole plate in the frame, then tap what's on it. Your coach sees the photo."}</p>
+          <div className="fsx-shutterrow">
+            <button type="button" className="fsx-round lg" aria-label="Choose a photo you already took" onClick={() => gallery.current?.click()}><Icons.gallery width={20} height={20} /></button>
+            <button type="button" className="fsx-shutter" aria-label="Snap your plate" onClick={() => input.current?.click()}><i /></button>
+            <button type="button" className="fsx-round lg" aria-label="No photo, just build the plate" onClick={() => setSkipped(true)}><Icons.edit width={19} height={19} /></button>
+          </div>
+          <button type="button" className="fsx-skip" onClick={() => setSkipped(true)}>No photo, just build the plate</button>
         </div>
       ) : (
-        <>
+        <div className="fsx-panel stack" style={{ gap: 12 }}>
           {url && (
             <div className="plate-photo">
               <img src={url} alt="Your plate" />
@@ -150,14 +197,7 @@ export function PlateScan({ meal, onMeal, onLog, readPlate }: { meal: Meal; onMe
             </div>
           )}
 
-          {picks.length > 0 && (
-            <div className="plate-total">
-              <div><b className="num">{total.kcal}</b><span className="tiny">kcal</span></div>
-              <div><b className="num">{total.proteinG}</b><span className="tiny">Protein g</span></div>
-              <div><b className="num">{total.carbsG}</b><span className="tiny">Carbs g</span></div>
-              <div><b className="num">{total.fatG}</b><span className="tiny">Fat g</span></div>
-            </div>
-          )}
+          {picks.length > 0 && <PlateTotal total={total} />}
           <div className="chips" role="group" aria-label="Meal">
             {MEALS.map((m) => <button key={m.key} type="button" className={`chip ${meal === m.key ? "on" : ""}`} aria-pressed={meal === m.key} onClick={() => onMeal(m.key)}>{m.label}</button>)}
           </div>
@@ -166,8 +206,32 @@ export function PlateScan({ meal, onMeal, onLog, readPlate }: { meal: Meal; onMe
             {busy ? "Logging…" : picks.length ? `Log ${picks.length} food${picks.length === 1 ? "" : "s"} to ${mealLabel(meal).toLowerCase()}` : "Tap what's on your plate"}
           </button>
           <div className="tiny">Portions by eye are estimates. Close enough is good enough: what matters is logging it.</div>
-        </>
+        </div>
       )}
+    </div>
+  );
+}
+
+/** The plate's total the way the photo apps show it: calories large, then a ring for each macro by its share of calories. */
+export function PlateTotal({ total }: { total: { kcal: number; proteinG: number; carbsG: number; fatG: number } }) {
+  const kcalOf = { proteinG: total.proteinG * 4, carbsG: total.carbsG * 4, fatG: total.fatG * 9 };
+  const sum = kcalOf.proteinG + kcalOf.carbsG + kcalOf.fatG || 1;
+  const rings: [keyof typeof kcalOf, string, string][] = [["proteinG", "Protein", "var(--viz-1)"], ["carbsG", "Carbs", "var(--act)"], ["fatG", "Fat", "var(--viz-3)"]];
+  return (
+    <div className="plate-total2" aria-label={`${total.kcal} kcal: protein ${total.proteinG} g, carbs ${total.carbsG} g, fat ${total.fatG} g`}>
+      <div className="pt-kcal"><Icons.flame width={18} height={18} /><b className="num">{total.kcal.toLocaleString("en-GB")}</b><span className="tiny">kcal</span></div>
+      <div className="pt-rings">
+        {rings.map(([k, l, c]) => {
+          const share = kcalOf[k] / sum;
+          return (
+            <div key={k} className="pt-ring">
+              <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--line)" strokeWidth="5" /><circle cx="22" cy="22" r="18" fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(2, share * 100)} 100`} transform="rotate(-90 22 22)" /></svg>
+              <b className="num">{total[k]}<small>g</small></b>
+              <span className="tiny">{l}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
