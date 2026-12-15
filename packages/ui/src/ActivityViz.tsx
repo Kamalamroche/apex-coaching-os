@@ -1,7 +1,7 @@
 import { distanceFrom, fitView, formatDuration, formatPace, HR_ZONES, metresPer, speedUnit, splitsIn, type DistanceUnit, TILE, tilesFor, viewPx, type Activity, type CalendarDay, type ProfilePoint, type Sport, type Split, type TileRef } from "@apex/core";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { niceTicks } from "./chartKit";
-import { ChartDelta, ChartReading, ChartStats } from "./chartFrame";
+import { ChartDelta, ChartPill, ChartReading, ChartStats } from "./chartFrame";
 import { BarChart } from "./BarChart";
 import { Icons } from "./icons";
 import { usePrefs } from "./prefs";
@@ -392,16 +392,19 @@ export function RunAnalysis({ activity, onAt }: { activity: Activity; onAt?: (f:
     while (i < profile.length - 1 && profile[i + 1]!.m <= m) i++;
     setAt(i);
   };
-  const readout = (pn: Panel) => (p && Number.isFinite(pn.series[at!]!) ? pn.fmt(pn.series[at!]!) : "–");
+  const readout = (pn: Panel) => (p ? (Number.isFinite(pn.series[at!]!) ? pn.fmt(pn.series[at!]!) : "–") : pn.avg !== undefined ? pn.fmt(pn.avg) : "–");
+  const distText = (m: number) => (activity.sport === "swim" ? `${Math.round(m)} m` : `${distanceFrom(m, du).toFixed(2)} ${du}`);
+  const pct = p ? (x(p.m) / W) * 100 : 0;
   return (
     <div className="card cx-analysis">
       <div className="cx-readout">
         <div><span>Dist</span><b className="num">{p ? (activity.sport === "swim" ? `${Math.round(p.m)} m` : `${distanceFrom(p.m, du).toFixed(2)} ${du}`) : "–"}</b></div>
         <div><span>Time</span><b className="num">{p ? formatDuration(p.s) : "–"}</b></div>
-        {panels.map((pn) => <div key={pn.key}><span>{pn.key === "pace" ? (ride ? "Speed" : "Pace") : pn.key === "hr" ? "HR" : "Elev"}</span><b className="num" style={{ color: p ? undefined : "var(--text3)" }}>{readout(pn)}</b></div>)}
+        {panels.map((pn) => <div key={pn.key}><span>{!p && pn.avg !== undefined ? "Avg " : ""}{pn.key === "pace" ? (ride ? "speed" : "pace") : pn.key === "hr" ? "HR" : "Elev"}</span><b className="num">{readout(pn)}</b></div>)}
       </div>
       {!p && <div className="tiny" style={{ marginTop: -2 }}>Drag across the charts to read any point. The dot on the map follows.</div>}
-      <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setAt(null)} role="img"
+      <div className="tc-plot" style={{ padding: "12px 10px 4px" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="cx-chart-svg tc-svg" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setAt(null)} role="img"
         aria-label={`${panels.map((pn) => pn.label.split(" ")[0]).join(", ")} over the distance`}>
         {panels.map((pn, k) => {
           const top = tops[k]!;
@@ -412,8 +415,7 @@ export function RunAnalysis({ activity, onAt }: { activity: Activity; onAt?: (f:
           const ticks = pn.ticks;
           return (
             <g key={pn.key}>
-              <text x={left} y={top - 5} fontSize="11" fontWeight="600" fill="var(--text2)">{pn.label}</text>
-              {pn.avgLabel && <text x={W - right} y={top - 5} fontSize="10.5" fill="var(--text3)" textAnchor="end" fontFamily="var(--num)">{pn.avgLabel}</text>}
+              <text x={left} y={top - 5} fontSize="10.5" fill="var(--text3)"><tspan fontWeight="800" letterSpacing=".08em" fill="var(--text)">{pn.label.split(" ")[0]!.toUpperCase()}</tspan> {pn.label.split(" ").slice(1).join(" ")}</text>
               {pn.key === "hr" && maxHr && [0.6, 0.7, 0.8, 0.9].map((f, z) => {
                 const yHi = yOf(pn, top, maxHr * (z === 3 ? 1.2 : f + 0.1)), yLo = yOf(pn, top, maxHr * f);
                 return yLo - yHi > 1 ? (
@@ -432,7 +434,15 @@ export function RunAnalysis({ activity, onAt }: { activity: Activity; onAt?: (f:
               {kms.map((m) => <line key={m} x1={x(m)} x2={x(m)} y1={top} y2={base} stroke="var(--line)" strokeDasharray="2 3" />)}
               <path d={area} fill={pn.colour} fillOpacity={pn.key === "ele" ? 0.22 : 0.08} />
               <path d={line} fill="none" stroke={pn.colour} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
-              {pn.avg !== undefined && <line x1={left} x2={W - right} y1={yOf(pn, top, pn.avg)} y2={yOf(pn, top, pn.avg)} stroke="var(--text2)" strokeDasharray="4 4" strokeWidth="1" />}
+              {pn.avg !== undefined && pn.avgLabel && (
+                <g className="tc-avg">
+                  <line x1={left} x2={W - right} y1={yOf(pn, top, pn.avg)} y2={yOf(pn, top, pn.avg)} />
+                  <g transform={`translate(${W - right - pn.avgLabel.length * 6 - 14} ${yOf(pn, top, pn.avg) - 9})`}>
+                    <rect className="tc-chip" width={pn.avgLabel.length * 6 + 12} height="18" rx="9" />
+                    <text x="6" y="12.5">{pn.avgLabel.toUpperCase()}</text>
+                  </g>
+                </g>
+              )}
               <line x1={left} x2={W - right} y1={base} y2={base} stroke="var(--line2)" />
               {p && Number.isFinite(pn.series[at!]!) && <circle cx={x(p.m)} cy={yOf(pn, top, pn.series[at!]!)} r="4.5" fill={pn.colour} stroke="var(--card)" strokeWidth="2" />}
             </g>
@@ -445,6 +455,8 @@ export function RunAnalysis({ activity, onAt }: { activity: Activity; onAt?: (f:
         ))}
         {p && <line x1={x(p.m)} x2={x(p.m)} y1={tops[0]! - 4} y2={H - axis} stroke="var(--text)" strokeWidth="1" opacity=".6" />}
       </svg>
+      {p && <ChartPill left={`clamp(90px, ${pct}%, calc(100% - 90px))`} value={distText(p.m)} sub={[formatDuration(p.s), ...panels.map((pn) => Number.isFinite(pn.series[at!]!) ? `${pn.fmt(pn.series[at!]!)}${pn.key === "hr" ? " bpm" : pn.key === "ele" ? " m" : ""}` : null).filter(Boolean)].join(" · ")} />}
+      </div>
     </div>
   );
 }

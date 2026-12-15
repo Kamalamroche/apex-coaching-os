@@ -4,7 +4,7 @@ import { Icons } from "./icons";
 import { EditorialTitle, HeroBackdrop } from "./primitives";
 import { COACH_BANNERS } from "./coachArt";
 import "./business.css";
-import { ChartReading, ChartStats } from "./chartFrame";
+import { ChartDelta, ChartReading, ChartStats } from "./chartFrame";
 import { BarChart } from "./BarChart";
 
 /* Business dashboard, client health and chat tools, in the same poster language as Gym and Sessions.
@@ -91,21 +91,35 @@ export function IncomeBars({ months }: { months: BizMonth[] }) {
   );
 }
 
-/** New and lost clients each month, as two small bars side by side. */
+/** New and lost clients each month, as two bars side by side. Tap a month to read it. */
 export function ClientFlow({ months }: { months: BizMonth[] }) {
-  const max = Math.max(1, ...months.map((m) => Math.max(m.newClients, m.lostClients)));
+  const [sel, setSel] = useState<number | null>(null);
+  const pick = sel ?? months.length - 1;
+  const m = months[pick];
+  if (!m) return null;
+  const top = Math.max(1, ...months.map((x) => Math.max(x.newClients, x.lostClients)));
+  const step = Math.max(1, Math.ceil(top / 3));
+  const joined = months.reduce((a, x) => a + x.newClients, 0);
+  const left = months.reduce((a, x) => a + x.lostClients, 0);
+  const net = m.newClients - m.lostClients;
+  const signedN = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n)}`;
   return (
-    <div className="bz-flow" role="img" aria-label={months.map((m) => `${m.label}: ${m.newClients} joined, ${m.lostClients} left`).join("; ")}>
-      {months.map((m, i) => (
-        <div key={m.key} className="bz-flow-col" style={{ ["--i" as string]: i }}>
-          <div className="bz-flow-pair">
-            <i className="in" style={{ height: `${(m.newClients / max) * 100}%` }} title={`${m.newClients} joined`} />
-            <i className="out" style={{ height: `${(m.lostClients / max) * 100}%` }} title={`${m.lostClients} left`} />
-          </div>
-          <span className="bz-month">{m.label}</span>
-        </div>
-      ))}
-      <div className="bz-key"><span><i className="in" />Joined</span><span><i className="out" />Left</span></div>
+    <div className="bz-flow-chart tc">
+      <ChartReading value={signedN(net)} unit={Math.abs(net) === 1 ? "client" : "clients"} sub={<>
+        <span>{pick === months.length - 1 ? `${m.label} so far` : m.label}</span>
+        <ChartDelta good={net === 0 ? null : net > 0}>{m.newClients} joined · {m.lostClients} left</ChartDelta>
+      </>} />
+      <BarChart grouped label={months.map((x) => `${x.label}: ${x.newClients} joined, ${x.lostClients} left`).join("; ")} selected={pick} onSelect={setSel}
+        format={(v) => `${Math.round(v)}`} ticks={[0, step, step * 2, step * 3]} height={150}
+        callout={`${m.newClients} in · ${m.lostClients} out`}
+        bars={months.map((x) => ({ key: x.key, label: x.label, segments: [{ value: x.newClients, colour: "var(--good)" }, { value: x.lostClients, colour: "var(--crit)" }] }))} />
+      <div className="tc-key"><span><i style={{ background: "var(--good)" }} />Joined</span><span><i style={{ background: "var(--crit)" }} />Left</span></div>
+      <ChartStats items={[
+        { label: "Joined", value: joined },
+        { label: "Left", value: left },
+        { label: "Net", value: signedN(joined - left), good: joined === left ? null : joined > left },
+        { label: "Kept", value: joined + left ? `${Math.round((1 - left / Math.max(1, joined + left)) * 100)}%` : "–" },
+      ]} />
     </div>
   );
 }

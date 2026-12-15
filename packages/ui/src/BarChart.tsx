@@ -13,7 +13,7 @@ const PAD = { top: 30, right: 40, bottom: 24, left: 4 };
  * gridlines, a dashed average or target line with its chip, stacked segments, and a callout over the bar being read.
  * Tap or drag across the bars to read one; arrow keys step through them.
  */
-export function BarChart({ bars, selected, onSelect, format, avg, target, ticks: fixedTicks, callout, height = 176, label }: {
+export function BarChart({ bars, selected, onSelect, format, avg, target, ticks: fixedTicks, callout, height = 176, label, grouped = false }: {
   bars: Bar[];
   selected: number;
   onSelect: (i: number) => void;
@@ -29,12 +29,14 @@ export function BarChart({ bars, selected, onSelect, format, avg, target, ticks:
   callout?: string;
   height?: number;
   label: string;
+  /** Segments side by side (e.g. joined vs left) instead of stacked. */
+  grouped?: boolean;
 }) {
   const [ref, width] = useBoxWidth<HTMLDivElement>();
   const gid = useId().replace(/:/g, "");
   const n = bars.length;
   if (!n) return null;
-  const totals = bars.map((b) => b.segments.reduce((a, s) => a + Math.max(0, s.value), 0));
+  const totals = bars.map((b) => (grouped ? Math.max(0, ...b.segments.map((s) => s.value)) : b.segments.reduce((a, s) => a + Math.max(0, s.value), 0)));
   const top = Math.max(1, ...totals, target?.value ?? 0, avg ?? 0);
   const ticks = fixedTicks?.length ? fixedTicks : niceTicks(0, top, 4);
   const hi = Math.max(ticks.at(-1)!, top);
@@ -85,9 +87,26 @@ export function BarChart({ bars, selected, onSelect, format, avg, target, ticks:
         ))}
         {bars.map((b, i) => {
           const on = i === selected;
+          const x0 = cx(i) - bw / 2;
+          if (grouped) {
+            const m = b.segments.length || 1;
+            const sw = (bw - 2 * (m - 1)) / m;
+            return (
+              <g key={b.key} className={`tc-bar${on ? " on" : ""}`}>
+                <g>
+                  {b.segments.map((s, k) => {
+                    const h = (Math.max(0, s.value) / hi) * plotH;
+                    return h > 0
+                      ? <rect key={k} x={x0 + k * (sw + 2)} y={base - h} width={sw} height={h} rx={Math.min(3, sw / 3)} style={{ fill: s.colour }} />
+                      : <rect key={k} x={x0 + k * (sw + 2)} y={base - 2} width={sw} height={2} rx={1} className="tc-bar-empty" />;
+                  })}
+                </g>
+                {on && <rect className="tc-bar-ring" x={x0 - 3} y={y(totals[i]!) - 3} width={bw + 6} height={Math.max(4, base - y(totals[i]!)) + 3} rx={4} />}
+              </g>
+            );
+          }
           let acc = 0;
           const h = Math.max(0, base - y(totals[i]!));
-          const x0 = cx(i) - bw / 2;
           return (
             <g key={b.key} className={`tc-bar${on ? " on" : ""}`}>
               <clipPath id={`bb${gid}${i}`}><rect x={x0} y={base - h} width={bw} height={h + 6} rx={Math.min(5, bw / 3)} /></clipPath>
