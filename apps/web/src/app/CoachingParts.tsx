@@ -159,8 +159,8 @@ function MeasureLine({ m, entries }: { m: CustomMeasure; entries: MeasureEntry[]
         <div className="grow"><div className="h3">{m.name}</div><div className="tiny">{m.better === "down" ? "Lower is better" : "Higher is better"}</div></div>
         {t && s.length < 2 && <b className="num">{formatMeasure(t.latest.value, m.unit)}</b>}
       </div>
-      {s.length > 1 && <Spark data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={2} />}
-      {s.length > 1 && <EntryList title="Recent entries" data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={2} limit={4} />}
+      {s.length > 1 && <Spark data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={1} />}
+      {s.length > 1 && <EntryList title="Recent entries" data={s.map((e) => e.value)} dates={s.map((e) => e.day)} unit={m.unit} better={m.better} decimals={1} limit={4} />}
     </>
   );
 }
