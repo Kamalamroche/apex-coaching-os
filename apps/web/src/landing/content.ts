@@ -170,11 +170,15 @@ export const WALL_PHOTOS: { src: string; k: string; v: string }[] = [
    client point. Background = Higgsfield colour photo; real app screens and cards cut from the demo app build on top. */
 export const STAGE_SCENES: { bg: string; at: number; phones: string[]; cards: { src: string; x: number; y: number; w: number }[]; chip: [string, string] }[] = [
   { bg: "/site/stage/bg-blue.webp", at: 62, phones: ["/site/app/today.webp"],
-    cards: [{ src: "/site/stage/card-week.webp", x: -78, y: 16, w: 46 }, { src: "/site/stage/card-ready.webp", x: 74, y: 44, w: 34 }], chip: ["Today", "Lower A · 48 min"] },
+    cards: [{ src: "/site/stage/card-week.webp", x: -78, y: 16, w: 46 }, { src: "/site/stage/card-day.webp", x: 76, y: 40, w: 34 }], chip: ["Today", "Lower A · 48 min"] },
   { bg: "/site/stage/bg-desert.webp", at: 40, phones: ["/site/app/workout.webp"],
     cards: [{ src: "/site/stage/card-rest.webp", x: -80, y: 58, w: 46 }, { src: "/site/stage/card-last.webp", x: 78, y: 14, w: 44 }], chip: ["Set 1 done", "Trap bar 70 kg × 5"] },
+  { bg: "/site/stage/bg-mustard.webp", at: 36, phones: ["/site/app/formfilm.webp"],
+    cards: [{ src: "/site/stage/card-score.webp", x: 78, y: 20, w: 40 }], chip: ["Form check", "Every rep measured"] },
   { bg: "/site/stage/bg-orange.webp", at: 34, phones: ["/site/app/measures.webp", "/site/app/progress.webp", "/site/app/calendar.webp"],
-    cards: [], chip: ["15 weeks", "Waist −3.5 cm"] },
+    cards: [{ src: "/site/stage/card-weight.webp", x: 84, y: 10, w: 34 }], chip: ["15 weeks", "Waist −3.5 cm"] },
+  { bg: "/site/stage/bg-lilac.webp", at: 64, phones: ["/site/app/recovery.webp"],
+    cards: [{ src: "/site/stage/card-ready.webp", x: -82, y: 22, w: 44 }, { src: "/site/stage/card-rhr.webp", x: 78, y: 50, w: 34 }], chip: ["Readiness 81", "Primed to train"] },
   { bg: "/site/stage/bg-emerald.webp", at: 66, phones: ["/site/app/messages.webp"],
     cards: [{ src: "/site/stage/card-habits.webp", x: -86, y: 20, w: 50 }, { src: "/site/stage/card-fuel.webp", x: 76, y: 46, w: 36 }], chip: ["Coach", "Replied in 2 min"] },
 ];
@@ -207,7 +211,9 @@ export const FEATURE_SCREENS = [
 export const CLIENT_POINTS: { icon: IconName; title: string; body: string }[] = [
   { icon: "today", title: "Opens on today", body: "No menus to dig through. The session you wrote is the first thing they see." },
   { icon: "train", title: "Guided sessions", body: "Cues, rest timer, plate maths and last time's numbers on every set." },
-  { icon: "progress", title: "Progress they can feel", body: "Personal bests, photos, measurements and check-ins in one timeline." },
+  { icon: "form", title: "Form checks, measured", body: "They film a set on their phone. You see every rep measured: depth, angles, bar speed." },
+  { icon: "progress", title: "Progress they can feel", body: "Charts they can read to the day, photos, measurements and new bests flagged." },
+  { icon: "sleep", title: "Recovery they can see", body: "Sleep, heart-rate variability and readiness, so you both know when to push." },
   { icon: "chat", title: "You, one tap away", body: "Messages, voice notes and form-check videos go straight to you." },
 ];
 
@@ -295,19 +301,25 @@ export const WHY: WhyPanel[] = [
    colour photo of a trainer (jobs 84154414 terracotta, 1a4314a7 cobalt, e76a4e30 sage, 2935d397 sand; natural rooms since 8 Dec 18:20: edits 61a648ab, fd29804f, 5a5454b0, 74bc2128; brief = lady on sofa cd1efe9b, clients = headphones man in the setup lounge 05d3f06d). */
 export const COACH_POINTS: { icon: IconName; title: string; body: string }[] = [
   { icon: "brief", title: "Morning Brief", body: "Every morning, who needs you today, ranked. Suggestions wait for your OK." },
-  { icon: "build", title: "Programme builder", body: "654 exercises, blocks, supersets and last time's numbers as you write." },
+  { icon: "form", title: "Movement analysis", body: "Every rep from a client's video measured: depth, joint angles, bar speed, best-rep ghost." },
+  { icon: "build", title: "Programme builder", body: "Your own exercise library, blocks, supersets, drafts from ChatGPT or Claude to check." },
   { icon: "clients", title: "Clients and food", body: "Training, check-ins, habits and food for every client in one table." },
-  { icon: "money", title: "Business and payments", body: "Income goal, money owed, packs, classes and contracts in one place." },
+  { icon: "chat", title: "Messages and journeys", body: "Plan a client's first weeks once. Welcome, tasks and nudges go out on the right day." },
+  { icon: "money", title: "Business and payments", body: "Income goal, money owed, packs, classes, contracts and your own brand." },
 ];
 export const COACH_SCENES: { bg: string; win: string; cards: { src: string; x: number; y: number; w: number }[]; chip: [string, string] }[] = [
   { bg: "/site/coach/bg-brief.webp", win: "/site/coach/win-brief.webp",
-    cards: [{ src: "/site/coach/card-needs.webp", x: 30, y: 34, w: 56 }, { src: "/site/coach/card-plateau.webp", x: 40, y: 58, w: 42 }], chip: ["07:30", "3 clients need you"] },
+    cards: [{ src: "/site/coach/card-needs.webp", x: 30, y: 30, w: 62 }, { src: "/site/coach/card-plateau.webp", x: 42, y: 56, w: 42 }], chip: ["07:30", "3 clients need you"] },
+  { bg: "/site/coach/bg-analysis.webp", win: "/site/coach/win-analysis.webp",
+    cards: [], chip: ["Back squat", "100 / 100"] },
   { bg: "/site/coach/bg-builder.webp", win: "/site/coach/win-builder.webp",
-    cards: [{ src: "/site/coach/card-trap.webp", x: 34, y: 52, w: 58 }], chip: ["Published", "Priya · Week 4"] },
+    cards: [{ src: "/site/coach/card-drafts.webp", x: 30, y: 30, w: 58 }, { src: "/site/coach/card-trap.webp", x: 36, y: 60, w: 58 }], chip: ["Published", "Priya · Week 4"] },
   { bg: "/site/coach/bg-clients.webp", win: "/site/coach/win-clients.webp",
     cards: [{ src: "/site/coach/card-kcal.webp", x: 24, y: 14, w: 38 }], chip: ["Insight", "Protein light at breakfast"] },
+  { bg: "/site/coach/bg-messages.webp", win: "/site/coach/win-messages.webp",
+    cards: [{ src: "/site/coach/card-tools.webp", x: 30, y: 54, w: 44 }], chip: ["Journey on", "First two weeks"] },
   { bg: "/site/coach/bg-business.webp", win: "/site/coach/win-business.webp",
-    cards: [{ src: "/site/coach/card-goal.webp", x: 34, y: 22, w: 50 }, { src: "/site/coach/card-money.webp", x: 40, y: 52, w: 48 }], chip: ["December", "£1,220 in fees"] },
+    cards: [{ src: "/site/coach/card-goal.webp", x: 34, y: 22, w: 56 }, { src: "/site/coach/card-money.webp", x: 40, y: 52, w: 54 }], chip: ["December", "£1,220 in fees"] },
 ];
 
 /* "What 20 clients costs" under the plans. Kamal, 8 Dec 2026: keep rivals unnamed. The range is the Coach-level price
