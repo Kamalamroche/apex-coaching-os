@@ -13,7 +13,7 @@
 declare const Deno: any;
 
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
-const SERVER = { name: "apex-coaching", title: "APEX Coaching", version: "1.0.0" };
+const SERVER = { name: "apex-coaching", title: "APEX Coaching", version: "1.1.0" };
 const DAY = 86_400_000;
 
 /* ---------- Data access (injected so it can be tested) ---------- */
@@ -195,6 +195,123 @@ export async function clientCheckIns(db: Db, coachId: string, args: Record<strin
   };
 }
 
+/* ---------- The coach's day and one-page overviews ---------- */
+
+interface ProgRow { client_id: string; name: string; weeks: number; created_at: string }
+
+/** Latest programme per client (programs ordered newest first). */
+async function latestProgrammes(db: Db, coachId: string, ids: string[]): Promise<Map<string, ProgRow>> {
+  if (!ids.length) return new Map();
+  const rows = await db.get<ProgRow>("programs", `coach_id=eq.${coachId}&client_id=${inList(ids)}&select=client_id,name,weeks,created_at&order=created_at.desc&limit=2000`);
+  const out = new Map<string, ProgRow>();
+  for (const r of rows) if (!out.has(r.client_id)) out.set(r.client_id, r);
+  return out;
+}
+
+/** Days until a programme's last week ends (negative once it has ended). */
+const daysLeft = (p: ProgRow, now: number) => Math.ceil((Date.parse(p.created_at) + p.weeks * 7 * DAY - now) / DAY);
+
+export async function coachToday(db: Db, coachId: string, args: Record<string, unknown>, now: number) {
+  const quiet = days(args.quiet_days, 5, 60);
+  const clients = (await clientsOf(db, coachId)).filter((c) => c.status === "active");
+  const ids = clients.map((c) => c.id);
+  const [sessions, checkIns, progs] = await Promise.all([
+    finishedSessions(db, ids, now - 120 * DAY),
+    ids.length ? db.get<{ client_id: string; submitted_at: string; weight_kg: number | null; energy: number | null; mood: number | null; sleep_hours: number | null; note: string | null }>(
+      "check_ins", `client_id=${inList(ids)}&submitted_at=gte.${iso(now - 3 * DAY)}&select=client_id,submitted_at,weight_kg,energy,mood,sleep_hours,note&order=submitted_at.desc&limit=500`) : Promise.resolve([]),
+    latestProgrammes(db, coachId, ids),
+  ]);
+  const name = new Map(clients.map((c) => [c.id, c.name]));
+  const notTrained = clients.map((c) => {
+    const last = sessions.find((s) => s.client_id === c.id)?.started_at ?? null;
+    return { name: c.name, last_workout: last?.slice(0, 10) ?? null, days_since: last ? Math.floor((now - Date.parse(last)) / DAY) : null };
+  }).filter((r) => r.days_since === null || r.days_since >= quiet).sort((a, b) => (b.days_since ?? 9999) - (a.days_since ?? 9999));
+  const flagsOf = (k: (typeof checkIns)[number]) => [
+    k.energy != null && k.energy <= 2 ? "low energy" : null,
+    k.mood != null && k.mood <= 2 ? "low mood" : null,
+    k.sleep_hours != null && Number(k.sleep_hours) < 6 ? "under 6 h sleep" : null,
+  ].filter((f): f is string => !!f);
+  const newCheckIns = checkIns.map((k) => ({
+    name: name.get(k.client_id) ?? "Client", date: k.submitted_at.slice(0, 10),
+    weight_kg: k.weight_kg != null ? Number(k.weight_kg) : null, energy: k.energy, mood: k.mood,
+    sleep_hours: k.sleep_hours != null ? Number(k.sleep_hours) : null, note: k.note, flags: flagsOf(k),
+  }));
+  const ending = clients.flatMap((c) => {
+    const p = progs.get(c.id);
+    if (!p) return [];
+    const left = daysLeft(p, now);
+    return left <= 7 && left >= -14 ? [{ name: c.name, programme: p.name, days_left: left, ...(left < 0 ? { ended: true } : {}) }] : [];
+  }).sort((a, b) => a.days_left - b.days_left);
+  const noProgramme = clients.filter((c) => !progs.has(c.id)).map((c) => c.name);
+  return {
+    date: dayOf(now), active_clients: clients.length,
+    summary: `${notTrained.length} not trained in ${quiet}+ days, ${newCheckIns.length} new check-in${newCheckIns.length === 1 ? "" : "s"}, ${ending.length} programme${ending.length === 1 ? "" : "s"} ending, ${noProgramme.length} without a programme`,
+    not_trained: notTrained, new_check_ins: newCheckIns, programmes_ending: ending, no_programme: noProgramme,
+    note: "Check-ins from the last 3 days. Energy and mood are 1 (low) to 5 (high). days_since null means no finished workout in 120 days.",
+  };
+}
+
+const e1rm = (kg: number, reps: number) => kg * (1 + reps / 30);
+
+export async function clientOverview(db: Db, coachId: string, args: Record<string, unknown>, now: number) {
+  const c = pickClient(await clientsOf(db, coachId, true), args.client);
+  if (typeof c === "string") return { error: c };
+  const sessions = (await finishedSessions(db, [c.id], now - 90 * DAY)).slice(0, 150);
+  const [sets, checkIns, food, targets, progs] = await Promise.all([
+    sessions.length ? db.get<{ session_id: string; exercise_id: number; load_kg: number | null; reps: number | null }>(
+      "logged_sets", `session_id=${inList(sessions.map((s) => s.id))}&select=session_id,exercise_id,load_kg,reps&limit=8000`) : Promise.resolve([]),
+    db.get<{ submitted_at: string; weight_kg: number | null; energy: number | null; mood: number | null; sleep_hours: number | null }>(
+      "check_ins", `client_id=eq.${c.id}&submitted_at=gte.${iso(now - 28 * DAY)}&select=submitted_at,weight_kg,energy,mood,sleep_hours&order=submitted_at.desc&limit=100`),
+    db.get<{ day: string; kcal: number; protein_g: number }>("food_entries", `client_id=eq.${c.id}&day=gte.${dayOf(now - 6 * DAY)}&select=day,kcal,protein_g&limit=2000`),
+    db.get<{ kcal: number; protein_g: number }>("nutrition_targets", `client_id=eq.${c.id}&select=kcal,protein_g`),
+    latestProgrammes(db, coachId, [c.id]),
+  ]);
+  const when = new Map(sessions.map((s) => [s.id, s.started_at.slice(0, 10)]));
+  const best = new Map<number, { kg: number; reps: number; e1rm: number; date: string }>();
+  for (const x of sets) {
+    const kg = Number(x.load_kg) || 0, reps = x.reps ?? 0;
+    if (kg <= 0 || reps < 1 || reps > 12) continue;
+    const v = e1rm(kg, reps);
+    if (v > (best.get(x.exercise_id)?.e1rm ?? 0)) best.set(x.exercise_id, { kg, reps, e1rm: v, date: when.get(x.session_id) ?? "" });
+  }
+  const top = [...best.entries()].sort((a, b) => b[1].e1rm - a[1].e1rm).slice(0, 6);
+  const exs = top.length ? await db.get<{ id: number; name: string }>("exercises", `id=${inList(top.map(([id]) => id))}&select=id,name`) : [];
+  const exName = new Map(exs.map((e) => [e.id, e.name]));
+  const weekly = [0, 1, 2, 3].map((w) => sessions.filter((s) => { const t = Date.parse(s.started_at); return t < now - w * 7 * DAY && t >= now - (w + 1) * 7 * DAY; }).length);
+  const recent = sessions.filter((s) => Date.parse(s.started_at) >= now - 28 * DAY);
+  const rpes = recent.map((s) => s.session_rpe).filter((r): r is number => r != null);
+  const avg = (xs: number[]) => (xs.length ? round1(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+  const weights = checkIns.map((k) => (k.weight_kg != null ? Number(k.weight_kg) : null)).filter((w): w is number => w != null);
+  const byDay = new Map<string, { kcal: number; protein: number }>();
+  for (const f of food) { const d = byDay.get(f.day) ?? { kcal: 0, protein: 0 }; d.kcal += Number(f.kcal) || 0; d.protein += Number(f.protein_g) || 0; byDay.set(f.day, d); }
+  const t = targets[0] ?? null;
+  const p = progs.get(c.id);
+  return {
+    client: c.name, status: c.status, goal: c.goal, coached_since: c.started_at.slice(0, 10),
+    programme: p ? { name: p.name, weeks: p.weeks, week_now: Math.min(p.weeks, Math.max(1, Math.floor((now - Date.parse(p.created_at)) / (7 * DAY)) + 1)), days_left: daysLeft(p, now) } : null,
+    training: {
+      last_workout: sessions[0]?.started_at.slice(0, 10) ?? null,
+      workouts_per_week_last_4: weekly, average_session_rpe_28_days: avg(rpes),
+      minutes_last_28_days: recent.reduce((m, s) => m + (s.finished_at ? Math.max(0, Math.round((Date.parse(s.finished_at) - Date.parse(s.started_at)) / 60000)) : 0), 0),
+    },
+    best_lifts_90_days: top.map(([id, b]) => ({ exercise: exName.get(id) ?? `Exercise ${id}`, best_set: `${b.kg} kg × ${b.reps}`, estimated_1rm_kg: Math.round(b.e1rm), date: b.date })),
+    check_ins_28_days: {
+      count: checkIns.length, last: checkIns[0]?.submitted_at.slice(0, 10) ?? null,
+      weight_latest_kg: weights[0] ?? null, weight_change_kg: weights.length > 1 ? round1(weights[0]! - weights[weights.length - 1]!) : null,
+      average_energy: avg(checkIns.map((k) => k.energy).filter((x): x is number => x != null)),
+      average_mood: avg(checkIns.map((k) => k.mood).filter((x): x is number => x != null)),
+      average_sleep_hours: avg(checkIns.map((k) => (k.sleep_hours != null ? Number(k.sleep_hours) : null)).filter((x): x is number => x != null)),
+    },
+    nutrition_7_days: {
+      days_logged: byDay.size,
+      average_kcal: byDay.size ? Math.round([...byDay.values()].reduce((a, d) => a + d.kcal, 0) / byDay.size) : null,
+      average_protein_g: byDay.size ? Math.round([...byDay.values()].reduce((a, d) => a + d.protein, 0) / byDay.size) : null,
+      targets: t ? { kcal: t.kcal, protein_g: t.protein_g } : null,
+    },
+    note: "Estimated 1RM uses the Epley formula on sets of 1 to 12 reps. Energy and mood are 1 (low) to 5 (high). Weight change is newest minus oldest check-in in 28 days.",
+  };
+}
+
 /* ---------- Programmes ---------- */
 
 export const PROGRAMME_FORMAT = [
@@ -272,6 +389,23 @@ export async function createProgrammeDraft(db: Db, who: Caller, args: Record<str
   };
 }
 
+/** The coach asked for a change ("swap squats this week"): the assistant sends the whole programme back with only that changed. */
+export async function proposeProgrammeChange(db: Db, who: Caller, args: Record<string, unknown>) {
+  if (!args.client) return { error: "Say which client." };
+  const changes = String(args.changes ?? "").trim().slice(0, 1500);
+  if (!changes) return { error: "List the changes in a sentence or two, e.g. \"Monday: back squat → box squat 4 x 6 @ 60kg (sore knee)\"." };
+  const c = pickClient(await clientsOf(db, who.coachId, true), args.client);
+  if (typeof c === "string") return { error: c };
+  const current = (await clientProgramme(db, who.coachId, { client: c.id })) as { programme?: string | null };
+  if (!current.programme) return { error: `${c.name} has no programme yet. Use create_programme_draft for a new one.` };
+  const saved = await createProgrammeDraft(db, who, { name: current.programme, programme: args.programme, client: c.id, note: `Changes: ${changes}` });
+  if ("error" in saved) return saved;
+  return {
+    saved: true, client: c.name, programme: current.programme, changes,
+    next: `Saved for ${c.name}. In APEX › Builder the coach sees each change next to what's there now and accepts it before ${c.name.split(" ")[0]}'s app changes.`,
+  };
+}
+
 const clientArg = { client: { type: "string", description: "The client's name (first name is enough when it's unique) or id." } };
 const daysArg = (def: number, max: number) => ({ days: { type: "integer", minimum: 1, maximum: max, description: `How many days back. Default ${def}.` } });
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -282,6 +416,8 @@ export const TOOLS = [
   { name: "client_workouts", title: "Completed workouts", description: "One client's finished workouts: date, workout name, minutes, session RPE, volume and every set (kg, reps, seconds, RPE).", inputSchema: { type: "object", properties: { ...clientArg, ...daysArg(14, 90) }, required: ["client"] }, annotations: readOnly },
   { name: "client_nutrition", title: "Nutrition logs", description: "One client's logged food per day (calories, protein, carbs, fat) against their targets.", inputSchema: { type: "object", properties: { ...clientArg, ...daysArg(7, 60), include_foods: { type: "boolean", description: "Also list each food logged." } }, required: ["client"] }, annotations: readOnly },
   { name: "client_check_ins", title: "Check-ins", description: "One client's check-ins: weight, energy, mood, sleep and their note.", inputSchema: { type: "object", properties: { ...clientArg, ...daysArg(28, 180) }, required: ["client"] }, annotations: readOnly },
+  { name: "coach_today", title: "The coach's day", description: "Start here each morning. Who needs the coach today: active clients who haven't trained in N days (default 5), check-ins from the last 3 days with low energy, mood or sleep flagged, programmes ending within 7 days, and clients with no programme.", inputSchema: { type: "object", properties: { quiet_days: { type: "integer", minimum: 1, maximum: 60, description: "Days without a workout before a client is listed. Default 5." } } }, annotations: readOnly },
+  { name: "client_overview", title: "Client overview", description: "One page on one client: goal, programme and which week they're in, workouts per week for the last 4 weeks, average session RPE, best lifts with estimated 1RM, weight trend, energy, mood, sleep and the last 7 days of food against targets.", inputSchema: { type: "object", properties: clientArg, required: ["client"] }, annotations: readOnly },
   { name: "client_programme", title: "Current programme", description: "One client's current programme from APEX, every day and exercise, also as text in the APEX programme format.", inputSchema: { type: "object", properties: clientArg, required: ["client"] }, annotations: readOnly },
   { name: "search_exercises", title: "Search the exercise library", description: "Finds exercises in the APEX library (and the coach's own) by name, muscle area, pattern or equipment, so programme drafts use names APEX recognises.", inputSchema: { type: "object", properties: { query: { type: "string", description: "e.g. \"squat\", \"kettlebell\", \"row machine\", \"hip mobility\"." }, limit: { type: "integer", minimum: 1, maximum: 50 } }, required: ["query"] }, annotations: readOnly },
   {
@@ -293,6 +429,16 @@ export const TOOLS = [
       client: { type: "string", description: "Optional: which client it is for (name)." },
       note: { type: "string", description: "Optional: a short note for the coach on the thinking behind it." },
     }, required: ["name", "programme"] },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "propose_programme_change", title: "Propose changes to a client's programme",
+    description: "For a change to a client's CURRENT programme (swap an exercise, change sets, reps or load, move or add a day, adapt for an injury or travel). First read client_programme, change only what the coach asked for, and send the WHOLE programme back in the same text format. It is saved as a draft: the coach sees every change next to the current programme in APEX and accepts it. Nothing reaches the client before that. " + PROGRAMME_FORMAT,
+    inputSchema: { type: "object", properties: {
+      client: { type: "string", description: "The client's name." },
+      changes: { type: "string", description: "What changes and why, in a sentence or two, for the coach." },
+      programme: { type: "string", description: "The whole updated programme as text, starting from client_programme's as_text." },
+    }, required: ["client", "changes", "programme"] },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
 ] as const;
@@ -307,7 +453,62 @@ const RUN: Record<string, ToolFn> = {
   client_programme: (db, w, a) => clientProgramme(db, w.coachId, a),
   search_exercises: (db, w, a) => searchExercises(db, w.coachId, a),
   create_programme_draft: (db, w, a) => createProgrammeDraft(db, w, a),
+  coach_today: (db, w, a, now) => coachToday(db, w.coachId, a, now),
+  client_overview: (db, w, a, now) => clientOverview(db, w.coachId, a, now),
+  propose_programme_change: (db, w, a) => proposeProgrammeChange(db, w, a),
 };
+
+/* ---------- Ready-made commands (MCP prompts) ---------- */
+// Same list as AI_COMMANDS in packages/core/src/aiConnect.ts (a test checks they match).
+
+interface PromptArg { name: string; title: string; required: boolean; example: string }
+interface Prompt { id: string; title: string; when: string; args: PromptArg[]; template: string }
+const CLIENT_P = (required: boolean): PromptArg => ({ name: "client", title: "Client", required, example: "Priya" });
+
+export const PROMPTS: Prompt[] = [
+  {
+    id: "morning_check", title: "Who needs me today", when: "Every morning, 1 minute", args: [],
+    template: "Use APEX coach_today. Give me a short list, most urgent first: who hasn't trained, new check-ins worth a reply (with a one-line reply I could send), programmes ending soon and clients with no programme. Finish with the three things I should do first today.",
+  },
+  {
+    id: "weekly_review", title: "Weekly review", when: "Sunday or Monday", args: [CLIENT_P(false)],
+    template: "Use APEX to review the last 7 days[ for {client}][ for every active client]: workouts done against the plan, session RPE, weekly load, check-ins, food logs and best lifts (client_overview). For each client give one line on how the week went and one thing I should change or say. Don't change anything in APEX.",
+  },
+  {
+    id: "new_programme", title: "Write a new programme", when: "New client or new block", args: [CLIENT_P(true), { name: "brief", title: "What you want", required: true, example: "4 weeks, 3 strength days and 1 run, 45 minutes, home gym with dumbbells" }],
+    template: "Read {client}'s overview, recent workouts and current programme in APEX. Then write a new programme: {brief}. Use search_exercises so every name is in the APEX library, set loads from their recent lifts, and save it with create_programme_draft for {client}, with a short note on your thinking. I'll check and accept it in APEX.",
+  },
+  {
+    id: "change_programme", title: "Change a workout", when: "Injury, travel, missed sessions, new kit", args: [CLIENT_P(true), { name: "change", title: "What to change", required: true, example: "sore knee this week: swap squats and lunges for knee-friendly moves" }],
+    template: "Read {client}'s current programme in APEX (client_programme). Change only this: {change}. Keep everything else exactly as it is. Save it with propose_programme_change, listing each change in a sentence. I'll see the changes side by side in APEX and accept them.",
+  },
+  {
+    id: "next_block", title: "Progress the next block", when: "Programme about to end", args: [CLIENT_P(true)],
+    template: "Read {client}'s current programme and the last 4 weeks of workouts and check-ins in APEX. Write the next 4-week block that progresses it sensibly (load, reps or volume), keeping the same days and style unless the data says otherwise. Save it with create_programme_draft for {client} and explain the progression in the note.",
+  },
+  {
+    id: "check_in_replies", title: "Reply to check-ins", when: "After check-ins come in", args: [],
+    template: "Use APEX coach_today and client_check_ins to find this week's check-ins. For each one, write a short, warm reply in my voice (UK English, 2 to 3 sentences) that mentions something specific from their week. List them by client so I can copy and send them from APEX.",
+  },
+  {
+    id: "nutrition_check", title: "Nutrition check", when: "Weekly", args: [CLIENT_P(false)],
+    template: "Use APEX client_nutrition for the last 7 days[ for {client}][ for every active client]. Show days logged, average calories and protein against target, and the one food habit to work on next. Keep it short.",
+  },
+];
+
+export function fillPrompt(template: string, values: Record<string, unknown>): string {
+  const v = (k: string) => String(values[k] ?? "").trim();
+  return template
+    .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]\[([^\]]*)\]/g, (_m, withArg: string, k: string, without: string) => (v(k) ? withArg : without))
+    .replace(/\[([^\]]*\{(\w+)\}[^\]]*)\]/g, (_m, withArg: string, k: string) => (v(k) ? withArg : ""))
+    .replace(/\{(\w+)\}/g, (_m, k: string) => v(k) || k)
+    .replace(/\s+([.,])/g, "$1");
+}
+
+const promptList = () => PROMPTS.map((p) => ({
+  name: p.id, title: `APEX: ${p.title}`, description: `${p.title} (${p.when}).`,
+  arguments: p.args.map((a) => ({ name: a.name, description: `${a.title}, e.g. ${a.example}`, required: a.required })),
+}));
 
 /* ---------- JSON-RPC ---------- */
 
@@ -323,15 +524,23 @@ export async function answer(msg: RpcMsg, db: Db, who: Caller, now = Date.now())
       const asked = String(msg.params?.protocolVersion ?? "");
       return ok(msg.id, {
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
-        capabilities: { tools: { listChanged: false } },
+        capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
         serverInfo: SERVER,
-        instructions: "One personal trainer's APEX clients: read their finished workouts, food logs, check-ins and current programme, and write programme DRAFTS for the trainer. Start with list_clients. Weights are in kg. The trainer designs and approves the training: a draft never reaches a client until the trainer checks and accepts it in APEX. Use search_exercises so exercise names match the APEX library.",
+        instructions: "One personal trainer's APEX clients: read their finished workouts, food logs, check-ins and current programme, and write programme DRAFTS for the trainer. Start the day with coach_today; use client_overview for one client at a glance. To change an existing programme use propose_programme_change; for a new one create_programme_draft. Weights are in kg. The trainer designs and approves the training: a draft never reaches a client until the trainer checks and accepts it in APEX. Use search_exercises so exercise names match the APEX library.",
       });
     }
     case "ping": return ok(msg.id, {});
     case "tools/list": return ok(msg.id, { tools: TOOLS });
     case "resources/list": return ok(msg.id, { resources: [] });
-    case "prompts/list": return ok(msg.id, { prompts: [] });
+    case "prompts/list": return ok(msg.id, { prompts: promptList() });
+    case "prompts/get": {
+      const p = PROMPTS.find((x) => x.id === String(msg.params?.name ?? ""));
+      if (!p) return fail(msg.id, -32602, `Unknown prompt: ${String(msg.params?.name ?? "")}`);
+      const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+      const missing = p.args.filter((a) => a.required && !String(args[a.name] ?? "").trim()).map((a) => a.name);
+      if (missing.length) return fail(msg.id, -32602, `Missing: ${missing.join(", ")}`);
+      return ok(msg.id, { description: p.title, messages: [{ role: "user", content: { type: "text", text: fillPrompt(p.template, args) } }] });
+    }
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       const fn = RUN[name];

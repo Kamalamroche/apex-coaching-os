@@ -145,3 +145,43 @@ details.card>summary::-webkit-details-marker{display:none}
 .inv-link{display:flex;gap:8px}
 .inv-link .field{flex:1;min-width:0}
 @media (width<=640px){.inv-to{grid-template-columns:1fr}.inv-ways{grid-template-columns:repeat(3,minmax(0,1fr))}.inv-qr{flex-direction:column;text-align:center}.inv-link{flex-direction:column}}
+/* ChatGPT / Claude badge (AiMark): name + glyph, logo slot once approved */
+.ai-mark{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:var(--pill);border:1px solid var(--line2);background:var(--card);font:700 12px/1 var(--ui);color:var(--text);white-space:nowrap;vertical-align:middle}
+.ai-mark-glyph{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;flex:none;color:var(--card);background:var(--text)}
+.ai-mark-glyph svg{width:12px;height:12px}
+.ai-mark.claude .ai-mark-glyph{background:var(--act);color:var(--act-ink)}
+.ai-mark.chatgpt .ai-mark-glyph{background:var(--text);color:var(--card)}
+.ai-mark.other .ai-mark-glyph{background:var(--ai-soft);color:var(--ai)}
+.ai-mark.sm{padding:2px 8px 2px 2px;font-size:11px;gap:5px}.ai-mark.sm .ai-mark-glyph{width:16px;height:16px}.ai-mark.sm .ai-mark-glyph svg{width:10px;height:10px}
+.ai-mark.lg{padding:6px 14px 6px 6px;font-size:14px;gap:8px}.ai-mark.lg .ai-mark-glyph{width:28px;height:28px}.ai-mark.lg .ai-mark-glyph svg{width:15px;height:15px}
+/* Ready-made commands */
+.ai-cmds{display:grid;gap:8px}
+.ai-cmd{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.ai-cmd>button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;cursor:pointer}
+.ai-cmd>button:focus-visible{outline:2px solid var(--act);outline-offset:-2px}
+.ai-cmd .mi{flex:none}
+.ai-cmd-body{padding:0 14px 14px;display:grid;gap:8px}
+.ai-cmd-text{font:13px/1.45 var(--ui);color:var(--text2);background:var(--bg2);border-radius:var(--r-sm);padding:10px 12px}
+.ai-cmd.open{border-color:color-mix(in srgb,var(--act) 35%,var(--line))}
+/* Setup: the two assistants side by side */
+.ai-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ai-pick button{all:unset;box-sizing:border-box;display:grid;justify-items:center;gap:6px;padding:14px 8px;border:1px solid var(--line2);border-radius:var(--r);background:var(--card);cursor:pointer;text-align:center;font:12px/1.3 var(--ui);color:var(--text2)}
+.ai-pick button[aria-checked="true"]{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}
+.ai-pick button:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.ai-wait{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r);background:var(--bg2);font:600 13px/1.35 var(--ui)}
+.ai-wait .ai-status-dot{background:var(--warn);animation:ai-pulse 1.6s ease-in-out infinite}
+.ai-wait.done{background:color-mix(in srgb,var(--good) 14%,var(--card))}
+.ai-wait.done .ai-status-dot{background:var(--good);animation:none}
+/* What a draft changes */
+.ai-changes{display:grid;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ai-change{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:4px 10px;padding:10px 12px;border-top:1px solid var(--line);font:13px/1.35 var(--ui)}
+.ai-change:first-child{border-top:0}
+.ai-change .tag{font:800 10px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;padding:4px 6px;border-radius:6px;align-self:start}
+.ai-change .tag.added,.ai-change .tag.day-added,.ai-change .tag.renamed{background:var(--good-soft);color:var(--good)}
+.ai-change .tag.removed,.ai-change .tag.day-removed{background:var(--crit-soft);color:var(--crit)}
+.ai-change .tag.changed{background:var(--blue-soft);color:var(--blue)}
+.ai-change s{color:var(--text3)}
+@media (prefers-reduced-motion:reduce){.ai-wait .ai-status-dot{animation:none}}
+.sheet>.chips,.sheet>section{flex-shrink:0}
+.btn.ask-ai{display:inline-flex;align-items:center;gap:8px}
+.btn.ask-ai .ai-mark{padding:0;border:0;background:none}

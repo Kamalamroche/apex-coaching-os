@@ -1,12 +1,12 @@
 import { DAY_NAMES, addDay, copyWeek, firstName, nextBlock, weeksLeft, daysInWeek, deleteWeek, freeDayIndex, removeDay, type Program } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { Label, Sheet } from "@apex/ui";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useStore } from "../../data/StoreContext";
 import { useAppInfo } from "../../app/AppContext";
 
 /** Weeks and days of the program. Pick a day to edit it; add days, copy a week forward (as is or progressed), remove. */
-export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onShelf, startBlock }: { say: (m: string) => void; onTemplates: () => void; onCopilot: () => void; onPlan?: () => void; /** Live coaches with other clients: copy the whole programme to them. */ onCopyTo?: () => void; /** Put this day on the client shelf as an extra session. */ onShelf?: () => void; /** Open the next-block sheet straight away (from the Brief). */ startBlock?: boolean }) {
+export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onShelf, startBlock, askAi }: { /** "Ask Claude" about this client, when an assistant is connected. */ askAi?: ReactNode; say: (m: string) => void; onTemplates: () => void; onCopilot: () => void; onPlan?: () => void; /** Live coaches with other clients: copy the whole programme to them. */ onCopyTo?: () => void; /** Put this day on the client shelf as an extra session. */ onShelf?: () => void; /** Open the next-block sheet straight away (from the Brief). */ startBlock?: boolean }) {
   const store = useStore();
   const { program, activeDay, workout } = useApexState(store);
   const [week, setWeek] = useState(workout.week);
@@ -85,6 +85,7 @@ export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onSh
         {onShelf && <button className="btn ghost sm" onClick={onShelf}>Shelf</button>}
         {onPlan && <button className="btn ghost sm pb-cop" onClick={onPlan}>Plan builder</button>}
         <button className="btn ghost sm pb-cop" onClick={onCopilot}>Copilot</button>
+        {askAi}
       </div>
       </div>
       <div className="pb-days">

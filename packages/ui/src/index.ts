@@ -40,6 +40,7 @@ export { loadDashSticker, stampDash } from "./dashSticker";
 export { WeeklyReportCard } from "./weeklyReport";
 export { CreditBalance, SessionMonthStats, SessionsHero } from "./sessions";
 export { PlanChangedCard } from "./planUpdate";
+export { AiMark, type AiApp } from "./aiMark";
 export { BusinessGlance, BusinessHero, ClientFlow, HealthBadge, HealthBandPill, HealthParts, HealthTrend, IncomeBars, SourceRows, VoiceNote } from "./business";
 export { MicroStrip } from "./micros";
 export { FuelHero, type FuelMacro } from "./fuelHero";

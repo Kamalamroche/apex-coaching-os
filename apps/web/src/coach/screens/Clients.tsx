@@ -1,6 +1,7 @@
 import { FeatureSwitches } from "./FeatureSwitches";
 import { DEMO_FEATURES_CLIENT, demoFeatures } from "../../data/features";
 import { ProfileTabs } from "./ProfileTabs";
+import { AskAi } from "./AskAi";
 import { CLIENTS, DEMO_CLIENT_ID, exerciseFor, firstName, formatRest, type TrainingMode } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Label, Spark, riskColor, useUnits } from "@apex/ui";
@@ -22,6 +23,8 @@ import { ClientHealthPanel } from "./ClientHealth";
 import { CoachCardio, CoachRecovery } from "./CoachCardio";
 import { InviteShare } from "./InviteShare";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
+import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
+import { clientAsks, loadSpike } from "@apex/core";
 
 const DEMO_FEATURES = demoFeatures();
 
@@ -32,10 +35,10 @@ const OneToOneTab = lazy(() => import("./OneToOne").then((m) => ({ default: m.On
 
 type Segment = "All" | "Needs attention" | TrainingMode;
 const SEGMENTS: Segment[] = ["All", "Needs attention", "Online", "Hybrid", "In person"];
-type ProfileTab = "Overview" | "Programme" | "Report" | "Check-ins" | "Assessment" | "Form checks" | "Goals" | "Habits" | "Nutrition" | "Recovery" | "About" | "Notes" | "In person" | "Sessions" | "Tasks" | "Measures";
+type ProfileTab = "Overview" | "Programme" | "Report" | "Check-ins" | "Assessment" | "Form checks" | "Goals" | "Habits" | "Nutrition" | "Recovery" | "About" | "Notes" | "In person" | "Sessions" | "Tasks" | "Measures" | "Load";
 
 /** The tabs on a sample client's profile: the demo client has every tab, the others the basics. */
-const profileTabs = (id: number) => (id === DEMO_CLIENT_ID ? (["Overview", "In person", "Sessions", "Programme", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"] as const) : (["Overview", "In person", "Sessions", "Programme", "Check-ins", "Tasks", "Notes"] as const));
+const profileTabs = (id: number) => (id === DEMO_CLIENT_ID ? (["Overview", "In person", "Sessions", "Load", "Programme", "Report", "Check-ins", "Assessment", "Form checks", "Measures", "Goals", "Habits", "Tasks", "Nutrition", "Recovery", "About", "Notes"] as const) : (["Overview", "In person", "Sessions", "Load", "Programme", "Check-ins", "Tasks", "Notes"] as const));
 
 const CHECK_INS = [
   { date: "Sat 18 Oct", weight: "62.6 kg", stats: "Energy 4/5 · sleep 7 h", note: "Hip a little tight after RDLs" },
@@ -129,6 +132,7 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
   const store = useStore();
   const { workout } = useApexState(store);
   const [tab, setTab] = useState<ProfileTab>(() => (profileTabs(clientId) as readonly string[]).includes(startTab ?? "") ? (startTab as ProfileTab) : "Overview");
+  const spike = loadSpike(useLoadWeeks());
   const c = CLIENTS.find((x) => x.id === clientId);
   const health = useMemo(() => demoRosterHealth().find((r) => r.client.id === String(clientId)) ?? null, [clientId]);
   if (!c) return null;
@@ -138,8 +142,9 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
       <div className="row">
         <Avatar initials={c.initials} size={56} tone={riskColor(c.risk)} />
         <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{c.name}</h1><div className="small">{c.plan} · {c.mode} · last seen {c.lastSeen.toLowerCase()}</div></div>
+        <AskAi asks={(d) => clientAsks(c.name, d)} about={c.name} say={say} compact />
       </div>
-      <ProfileTabs tabs={profileTabs(c.id)} tab={tab} setTab={setTab} />
+      <ProfileTabs tabs={profileTabs(c.id)} tab={tab} setTab={setTab} badge={(t) => (t === "Load" && c.id === DEMO_CLIENT_ID && spike ? "Spike" : null)} />
 
       {tab === "Overview" && (
         <>
@@ -180,6 +185,7 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
       {tab === "Habits" && <CoachHabits clientName={c.name} say={say} />}
       {tab === "Nutrition" && <CoachNutritionPanel clientName={c.name} say={say} />}
       {tab === "Recovery" && <RecoveryTab name={c.name} />}
+      {tab === "Load" && <WeeklyLoadView client={c.name} />}
       {tab === "Tasks" && <CoachTasksTab clientId={String(c.id)} clientName={c.name} say={say} />}
       {tab === "Measures" && <CoachMeasuresTab clientId={String(c.id)} clientName={c.name} say={say} />}
       {tab === "About" && <><IntakeView clientName={c.name} /><FeatureSwitches api={DEMO_FEATURES} clientId={c.id === DEMO_CLIENT_ID ? DEMO_FEATURES_CLIENT : String(c.id)} clientName={c.name} say={say} /></>}
