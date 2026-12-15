@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { handle, hashKey, keyFrom, pickClient, type Db } from "./index";
+import { AI_COMMANDS, fillAiCommand } from "../../../packages/core/src/aiConnect";
+import { PROMPTS, fillPrompt, handle, hashKey, keyFrom, pickClient, type Db } from "./index";
 
 const KEY = "apex_" + "A".repeat(36) + "b9Z1";
 const NOW = Date.parse("2026-12-13T12:00:00Z");
@@ -28,7 +29,7 @@ function fakeDb(hash: string): Db & { queries: string[]; inserted: { table: stri
       { id: 2, name: "Rowing Machine", aliases: ["row erg"], pattern: "conditioning", body_area: "full body", equipment: "rower", owner_coach_id: null },
       { id: 3, name: "Goblet Squat", aliases: [], pattern: "squat", body_area: "legs", equipment: "kettlebell", owner_coach_id: null },
     ],
-    programs: [{ id: "p1", coach_id: "coach1", client_id: "c1", name: "Strength block", weeks: 8, current_version: 2 }],
+    programs: [{ id: "p1", coach_id: "coach1", client_id: "c1", name: "Strength block", weeks: 8, current_version: 2, created_at: day(50) }],
     program_versions: [{ id: "v2", program_id: "p1", version: 2 }],
     workouts: [{ id: "w1", program_version_id: "v2", name: "Lower A", week: 1, day_index: 0 }],
     workout_items: [
@@ -89,9 +90,9 @@ describe("APEX MCP connector", () => {
     const note = await handle(rpc({ jsonrpc: "2.0", method: "notifications/initialized" }), db, NOW);
     expect(note.status).toBe(202);
     const list = await (await handle(rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }), db, NOW)).json() as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
-    expect(list.result.tools.map((t) => t.name)).toEqual(["list_clients", "clients_not_trained", "client_workouts", "client_nutrition", "client_check_ins", "client_programme", "search_exercises", "create_programme_draft"]);
-    // Only the draft tool writes, and it never touches a client's programme.
-    expect(list.result.tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(["create_programme_draft"]);
+    expect(list.result.tools.map((t) => t.name)).toEqual(["list_clients", "clients_not_trained", "client_workouts", "client_nutrition", "client_check_ins", "coach_today", "client_overview", "client_programme", "search_exercises", "create_programme_draft", "propose_programme_change"]);
+    // Only the two draft tools write, and neither touches a client's programme.
+    expect(list.result.tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(["create_programme_draft", "propose_programme_change"]);
   });
 
   it("only ever shows the key owner's own clients", async () => {
@@ -147,5 +148,44 @@ describe("APEX MCP connector", () => {
     expect((await call(db, "create_programme_draft", { name: "x", programme: "Just do some running" })).isError).toBe(true);
     expect((await call(db, "create_programme_draft", { name: "x", programme: text, client: "Other" })).isError).toBe(true);
     expect(db.inserted).toHaveLength(1);
+  });
+  it("plans the coach's day and gives a one-page client overview", async () => {
+    const db = fakeDb(await hashKey(KEY));
+    const t = (await call(db, "coach_today")).structuredContent as Record<string, unknown>;
+    expect(t.not_trained).toEqual([{ name: "Marcus Bell", last_workout: day(10).slice(0, 10), days_since: 10 }]);
+    expect(t.new_check_ins).toEqual([expect.objectContaining({ name: "Priya Sharma", energy: 4, flags: [] })]);
+    expect(t.programmes_ending).toEqual([{ name: "Priya Sharma", programme: "Strength block", days_left: 6 }]);
+    expect(t.no_programme).toEqual(["Marcus Bell"]);
+    const o = (await call(db, "client_overview", { client: "Priya" })).structuredContent as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(o.programme).toMatchObject({ name: "Strength block", week_now: 8, days_left: 6 });
+    expect(o.training.workouts_per_week_last_4).toEqual([1, 0, 0, 0]);
+    expect(o.best_lifts_90_days).toEqual([{ exercise: "Barbell Back Squat", best_set: "60 kg × 5", estimated_1rm_kg: 70, date: day(1).slice(0, 10) }]);
+    expect(o.nutrition_7_days).toMatchObject({ days_logged: 1, average_kcal: 1000, average_protein_g: 65 });
+    expect(db.queries.some((q) => q.includes("c9"))).toBe(false);
+  });
+
+  it("saves a change to the current programme as a draft the coach checks", async () => {
+    const db = fakeDb(await hashKey(KEY));
+    const text = "Strength block\nWeek 1\nMonday – Lower A\nA) Box squat 4 x 6 @ 50kg, rest 150s\nB) Rowing Machine 1 x 2000m";
+    const r = await call(db, "propose_programme_change", { client: "Priya", changes: "Back squat to box squat for her knee", programme: text });
+    expect(r.structuredContent).toMatchObject({ saved: true, client: "Priya Sharma", programme: "Strength block" });
+    expect(db.inserted[0]!.row).toMatchObject({ client_id: "c1", name: "Strength block", note: "Changes: Back squat to box squat for her knee" });
+    // Marcus has no programme to change.
+    expect((await call(db, "propose_programme_change", { client: "Marcus", changes: "x", programme: text })).isError).toBe(true);
+  });
+
+  it("offers ready-made commands, the same as the app shows", async () => {
+    expect(PROMPTS).toEqual(AI_COMMANDS);
+    const db = fakeDb(await hashKey(KEY));
+    const rpc = async (method: string, params: Record<string, unknown> = {}) =>
+      (await (await handle(new Request(`https://x.supabase.co/functions/v1/mcp/${KEY}`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), db, NOW)).json()) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const list = await rpc("prompts/list");
+    expect(list.result.prompts.map((p: { name: string }) => p.name)).toContain("change_programme");
+    const got = await rpc("prompts/get", { name: "weekly_review", arguments: {} });
+    expect(got.result.messages[0].content.text).toContain("last 7 days for every active client:");
+    expect((await rpc("prompts/get", { name: "change_programme", arguments: { client: "Priya" } })).error.message).toBe("Missing: change");
+    const filled = fillPrompt(PROMPTS[1]!.template, { client: "Priya" });
+    expect(filled).toContain("last 7 days for Priya:");
+    expect(fillAiCommand(AI_COMMANDS[1]!, { client: "Priya" })).toBe(filled);
   });
 });

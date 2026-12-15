@@ -87,7 +87,8 @@ export function demoAiConnect(): AiConnectApi {
   };
   const write = (v: AiKey[]) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* this visit only */ } };
   return {
-    async keys() { return read(); },
+    // The demo has no real assistant: a new address "gets" its first question a few seconds after it's made.
+    async keys() { return read().map((k) => (!k.lastUsedAt && !k.revokedAt && Date.now() - Date.parse(k.createdAt) > 7000 ? { ...k, lastUsedAt: new Date(Date.parse(k.createdAt) + 7000).toISOString() } : k)); },
     async make(label) {
       const problem = aiKeyLabelProblem(label);
       if (problem) throw new Error(problem);
