@@ -104,8 +104,10 @@ export function loadWeeks(items: LoadEntry[], count = 16, now = new Date()): Loa
   });
 }
 
-/** The headline and the one-line note for a week, in the client's words. `current` = the week is not over yet. */
-export function loadCopy(w: LoadWeek, current: boolean, coach = "your coach"): { title: string; note: string } {
+/** The headline and the one-line note for a week, in the client's words, or the coach's when `client` (a first name) is given.
+    `current` = the week is not over yet. */
+export function loadCopy(w: LoadWeek, current: boolean, coach = "your coach", client?: string): { title: string; note: string } {
+  if (client) return coachLoadCopy(w, current, client);
   const pct = w.vsAvg === null ? "" : `${w.vsAvg > 0 ? "+" : "−"}${Math.abs(w.vsAvg)}%`;
   switch (w.status) {
     case "none":
@@ -121,6 +123,29 @@ export function loadCopy(w: LoadWeek, current: boolean, coach = "your coach"): {
     case "well":
       return { title: "Well above your range", note: `${pct} on your last four weeks. Check in with ${coach} before adding more.` };
   }
+}
+
+function coachLoadCopy(w: LoadWeek, current: boolean, client: string): { title: string; note: string } {
+  const pct = w.vsAvg === null ? "" : `${w.vsAvg > 0 ? "+" : "−"}${Math.abs(w.vsAvg)}%`;
+  switch (w.status) {
+    case "none":
+      return { title: current ? "No training yet" : "Rest week", note: current ? `Nothing logged by ${client} this week so far.` : `${client} logged no sessions this week.` };
+    case "building":
+      return { title: "Building a range", note: `Two weeks of training set ${client}'s personal range.` };
+    case "below":
+      return current ? { title: "Below range so far", note: `${pct} on ${client}'s last four weeks, with days still to go.` } : { title: "Below range", note: `A lighter week for ${client}. Fine if planned; worth a word if not.` };
+    case "in":
+      return { title: "In range", note: `A steady week, close to what ${client} is used to.` };
+    case "above":
+      return { title: "Above range", note: `${pct} on ${client}'s last four weeks. Keep an eye on sleep and soreness.` };
+    case "well":
+      return { title: "Well above range", note: `${pct} on ${client}'s last four weeks. Consider a lighter week or a check-in.` };
+  }
+}
+
+/** The week to flag to the coach: this week or last week well above range, else null. */
+export function loadSpike(weeks: LoadWeek[]): LoadWeek | null {
+  return [...weeks.slice(-2)].reverse().find((w) => w.status === "well") ?? null;
 }
 
 /** Demo history: 20 weeks of four planned sessions plus some cardio, with an easy week and a recent spike, ending `now`. */

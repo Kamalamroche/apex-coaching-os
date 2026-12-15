@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadCopy, loadEntries, loadStatus, loadWeeks, loadMonday, sampleLoadEntries, type LoadEntry } from "./weeklyLoad";
+import { loadCopy, loadSpike, loadEntries, loadStatus, loadWeeks, loadMonday, sampleLoadEntries, type LoadEntry } from "./weeklyLoad";
 import type { Activity } from "./activity";
 
 const item = (at: string, load: number): LoadEntry => ({ id: at, at, name: "S", kind: "strength", minutes: load / 5, rpe: 5, load });
@@ -47,6 +47,9 @@ describe("weekly load", () => {
     const w = loadWeeks([], 1, NOW)[0]!;
     expect(loadCopy(w, true).title).toBe("No training yet");
     expect(loadCopy({ ...w, total: 700, status: "well", vsAvg: 75, range: r }, false, "Kamal").note).toContain("+75%");
+    expect(loadCopy({ ...w, total: 700, status: "well", vsAvg: 75, range: r }, false, "Kamal", "Priya").note).toContain("Priya's last four weeks");
+    expect(loadSpike([w, { ...w, status: "well" }])?.status).toBe("well");
+    expect(loadSpike([{ ...w, status: "well" }, w, w])).toBeNull();
   });
 
   it("makes a demo history with ranges, an easy week and a spike", () => {
