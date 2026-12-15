@@ -27,6 +27,7 @@ export * from "./liveSession";
 export * from "./budget";
 export { EATING_OUT, type EatingOutGuide } from "./data/eatingOut";
 export * from "./barcode";
+export * from "./foodScan";
 export * from "./automations";
 export * from "./formChecks";
 export * from "./assessments";

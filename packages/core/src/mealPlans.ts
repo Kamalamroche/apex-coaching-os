@@ -195,32 +195,76 @@ function amountText(f: Food, portions: number): string {
   return `${Math.ceil(half)}`;
 }
 
+/** Extra things on the list beyond the coach's plan: recipes the client added, and how many people they shop for. */
+export interface ShoppingExtras {
+  /** Shop for this many people (amounts multiply). Default 1. */
+  people?: number;
+  /** Recipes added from the Recipes tab, with how many times each will be cooked. */
+  recipes?: { id: string; servings: number }[];
+}
+
 /**
  * Everything the plan needs for `days` days (the plan's days repeat in order), recipes broken into ingredients,
  * added up per food and grouped like a supermarket. Lines the coach typed by hand are listed as they are.
+ * Recipes the client added go in the same sums, so two recipes with chicken make one chicken line.
  */
-export function shoppingList(plan: MealPlan, days = 7, coach: Recipe[] = []): ShoppingLine[] {
-  if (!plan.days.length) return [];
+export function shoppingList(plan: MealPlan, days = 7, coach: Recipe[] = [], extras: ShoppingExtras = {}): ShoppingLine[] {
+  const people = Math.max(1, Math.min(8, Math.round(extras.people ?? 1)));
   const portions = new Map<number, number>();
   const extra = new Map<string, number>();
-  for (let i = 0; i < days; i++) {
+  const addRecipe = (r: Recipe, times: number) => { for (const ing of r.ingredients) portions.set(ing.foodId, (portions.get(ing.foodId) ?? 0) + ing.factor * times); };
+  if (plan.days.length) for (let i = 0; i < days; i++) {
     const d = plan.days[i % plan.days.length]!;
     for (const m of MEALS) for (const item of d.meals[m.key]) {
       const r = item.recipeId ? recipeById(item.recipeId, coach) : undefined;
-      if (r) for (const ing of r.ingredients) portions.set(ing.foodId, (portions.get(ing.foodId) ?? 0) + ing.factor * item.factor);
+      if (r) addRecipe(r, item.factor);
       else if (item.foodId && foodById.has(item.foodId)) portions.set(item.foodId, (portions.get(item.foodId) ?? 0) + item.factor);
       else extra.set(item.name, (extra.get(item.name) ?? 0) + 1);
     }
   }
-  const order = ["Protein", "Dairy", "Vegetables", "Fruit", "Carbs", "Fats, nuts and seeds", "Meals and snacks", "Drinks"];
+  for (const x of extras.recipes ?? []) {
+    const r = recipeById(x.id, coach);
+    if (r && x.servings > 0) addRecipe(r, Math.min(20, x.servings));
+  }
+  const order = SHOP_AISLES;
   const lines: ShoppingLine[] = [...portions].map(([id, n]) => {
     const f = foodById.get(id)!;
-    return { key: `f${id}`, name: shortName(f.name), group: f.group ?? "Other", amount: amountText(f, n) };
+    return { key: `f${id}`, name: shortName(f.name), group: f.group ?? "Other", amount: amountText(f, n * people) };
   });
   const rank = (g: string) => (order.includes(g) ? order.indexOf(g) : order.length);
   lines.sort((a, b) => rank(a.group) - rank(b.group) || a.name.localeCompare(b.name));
-  for (const [name, n] of extra) lines.push({ key: `x${name}`, name, group: "Other", amount: `${n}` });
+  for (const [name, n] of extra) lines.push({ key: `x${name}`, name, group: "Other", amount: `${n * people}` });
   return lines;
+}
+
+/** Supermarket order for the list. */
+export const SHOP_AISLES = ["Protein", "Dairy", "Vegetables", "Fruit", "Carbs", "Fats, nuts and seeds", "Meals and snacks", "Drinks", "Cupboard", "Household", "Other"];
+
+const AISLE_WORDS: [RegExp, string][] = [
+  [/\b(peanut|almond|cashew|nut) butter\b/i, "Fats, nuts and seeds"],
+  [/\bgreen beans?\b|\bpeppers?\b(?! mill)/i, "Vegetables"],
+  [/\b(chicken|turkey|beef|steak|mince|pork|lamb|ham|bacon|sausage|salmon|tuna|cod|prawn|fish|mackerel|sardine|egg|tofu|tempeh|quorn|lentil|chickpea|bean|whey|protein)/i, "Protein"],
+  [/\b(milk|yog|skyr|cheese|cheddar|feta|mozzarella|parmesan|butter|cream|kefir|oat drink|soya drink)/i, "Dairy"],
+  [/\b(broccoli|spinach|salad|lettuce|carrot|peas?\b|tomato|cucumber|mushroom|onion|garlic|sweetcorn|courgette|cauliflower|veg|kale|leek|celery|cabbage|aubergine|ginger|herb|coriander|basil|parsley)/i, "Vegetables"],
+  [/\b(banana|apple|orange|pear|berr|grape|mango|pineapple|kiwi|date|raisin|avocado|lemon|lime|melon|plum|peach|fruit)/i, "Fruit"],
+  [/\b(oat|granola|cereal|bran|bread|sourdough|bagel|wrap|pitta|crumpet|rice|pasta|noodle|couscous|quinoa|potato|chips|tortilla|flour)/i, "Carbs"],
+  [/\b(oil|peanut|almond|walnut|cashew|nut|seed|hummus|chocolate)/i, "Fats, nuts and seeds"],
+  [/\b(water|juice|coffee|tea|cola|drink|beer|wine)/i, "Drinks"],
+  [/\b(salt|pepper mill|spice|stock|sauce|ketchup|mayo|vinegar|honey|jam|tin|can|soy|pesto|sugar)/i, "Cupboard"],
+  [/\b(soap|washing|kitchen roll|foil|bin bag|toilet|bags?)\b/i, "Household"],
+];
+
+/** Which aisle a typed item belongs in, e.g. "Bananas" → "Fruit", "Kitchen roll" → "Household". */
+export function aisleFor(name: string): string {
+  for (const [re, aisle] of AISLE_WORDS) if (re.test(name)) return aisle;
+  return "Other";
+}
+
+/** The list as plain text for sharing: aisles as headings, ticked items left out. */
+export function shoppingText(lines: ShoppingLine[], got: readonly string[] = []): string {
+  const left = lines.filter((l) => !got.includes(l.key));
+  const groups = [...new Set(left.map((l) => l.group))];
+  return ["Shopping list", ...groups.flatMap((g) => ["", g, ...left.filter((l) => l.group === g).map((l) => `- ${l.name}${l.amount ? `, ${l.amount}` : ""}`)])].join("\n");
 }
 
 /* ---------- The coach's own recipes ---------- */

@@ -296,7 +296,7 @@ export function useOnlineFoods(q: string, enabled: boolean): { foods: Food[]; st
 }
 
 /** Read a nutrition label with the camera (on the phone, nothing uploaded), check the numbers, then pick the amount. */
-export function LabelScan({ onFound, onClose }: { onFound: (f: Food) => void; onClose: () => void }) {
+export function LabelScan({ onFound, onClose, bare = false }: { onFound: (f: Food) => void; onClose: () => void; bare?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState<string | null>(null);
   const [vals, setVals] = useState<{ name: string; kcal: string; protein: string; carbs: string; fat: string; fibre?: number; sugar?: number; salt?: number } | null>(null);
@@ -319,8 +319,8 @@ export function LabelScan({ onFound, onClose }: { onFound: (f: Food) => void; on
   const n = (s: string) => Number(s.replace(",", "."));
   const ok = vals && vals.name.trim() && [vals.kcal, vals.protein, vals.carbs, vals.fat].every((x) => x.trim() !== "" && Number.isFinite(n(x)) && n(x) >= 0);
   return (
-    <div className="card stack ls-card">
-      <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Read a nutrition label</h3><button className="iconbtn" aria-label="Close" onClick={onClose}><Icons.close width={16} height={16} /></button></div>
+    <div className={bare ? "stack ls-card" : "card stack ls-card"}>
+      {!bare && <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Read a nutrition label</h3><button className="iconbtn" aria-label="Close" onClick={onClose}><Icons.close width={16} height={16} /></button></div>}
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void read(e.target.files?.[0])} />
       {!vals && <>
         <div className="small">Take a photo of the table on the pack. It's read on your phone, so nothing is uploaded.</div>
