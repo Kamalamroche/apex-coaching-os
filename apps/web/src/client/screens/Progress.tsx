@@ -10,6 +10,7 @@ import { useStore } from "../../data/StoreContext";
 import { CoachNotes } from "./CoachNotes";
 import { ConnectedApps } from "./ConnectedApps";
 import { Recovery } from "./Recovery";
+import { WeeklyLoad } from "./WeeklyLoad";
 import { ShareProgress } from "./ShareProgress";
 import { LiftLadderRow } from "../../app/RewardParts";
 import { WeekStoryViewer } from "./WeekStory";
@@ -25,7 +26,7 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
   const { progress, history } = useApexState(store);
   const lift = headlineLift(history.trend);
   const [sheet, setSheet] = useState<"measure" | "photos" | "share" | "week" | null>(null);
-  const [mode, setMode] = useState<"body" | "recovery" | "apps">("body");
+  const [mode, setMode] = useState<"body" | "load" | "recovery" | "apps">("body");
   const { recovery } = useActivities();
   const last = bestPerDay(recovery)[0];
   const { measurements } = progress;
@@ -38,10 +39,12 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
   const modes = (
     <div className="chips hm-seg" role="tablist" aria-label="Progress view">
       <button role="tab" aria-selected={mode === "body"} className={`chip ${mode === "body" ? "on" : ""}`} onClick={() => setMode("body")}>Body and strength</button>
-      <button role="tab" aria-selected={mode !== "body"} className={`chip ${mode !== "body" ? "on" : ""}`} onClick={() => setMode("recovery")}>Recovery</button>
+      <button role="tab" aria-selected={mode === "load"} className={`chip ${mode === "load" ? "on" : ""}`} onClick={() => setMode("load")}>Load</button>
+      <button role="tab" aria-selected={mode === "recovery" || mode === "apps"} className={`chip ${mode === "recovery" || mode === "apps" ? "on" : ""}`} onClick={() => setMode("recovery")}>Recovery</button>
     </div>
   );
   if (mode === "apps") return <>{modes}<BackLink onClick={() => setMode("recovery")}>Recovery</BackLink><ConnectedApps say={say} /></>;
+  if (mode === "load") return <>{modes}<WeeklyLoad /></>;
   if (mode === "recovery") return <>{modes}<Recovery say={say} openApps={() => setMode("apps")} /></>;
   return (
     <>

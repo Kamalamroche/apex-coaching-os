@@ -55,6 +55,7 @@ export * from "./switching";
 export * from "./exportData";
 export * from "./zip";
 export * from "./activity";
+export * from "./weeklyLoad";
 export * from "./activityFiles";
 export * from "./activityStore";
 export * from "./strava";

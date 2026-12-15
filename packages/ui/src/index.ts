@@ -70,3 +70,4 @@ export { FormStudio } from "./formStudio";
 export { FormReportCard, formReportPage, printFormReport } from "./formReport";
 export { ExerciseThumb, SourceTag, YoutubePlayer } from "./exerciseLibrary";
 export { AccentPicker, BrandPreview } from "./brandStudio";
+export { LoadHero, LoadSessions, LoadTrend, trendAt, weekLabel } from "./weeklyLoad";

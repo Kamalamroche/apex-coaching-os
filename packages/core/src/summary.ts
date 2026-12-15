@@ -141,7 +141,7 @@ export function nextHistory(history: TrainingHistory, log: SessionLog, workout: 
     previous: { workoutName: log.workoutName, sets: log.sets, volumeKg: log.volumeKg, minutes: log.minutes },
     // A lighter day isn't a fair test of strength, so it doesn't count towards a plateau.
     trend: log.summary?.readiness?.adjusted ? (history.trend ?? {}) : addSessionToTrend(history.trend ?? {}, e1rms),
-    sessions: [{ at: new Date().toISOString(), workoutName: log.workoutName, sets: log.sets, volumeKg: log.volumeKg, minutes: log.minutes, bests: log.summary?.bests ?? [] }, ...(history.sessions ?? [])].slice(0, MAX_RECENT),
+    sessions: [{ at: new Date().toISOString(), workoutName: log.workoutName, sets: log.sets, volumeKg: log.volumeKg, minutes: log.minutes, bests: log.summary?.bests ?? [], ...(log.rpe ? { rpe: log.rpe } : {}) }, ...(history.sessions ?? [])].slice(0, MAX_RECENT),
     ...(log.summary?.readiness ? { readiness: addReadinessPoint(history.readiness, { at: new Date().toISOString(), score: log.summary.readiness.score }) } : history.readiness ? { readiness: history.readiness } : {}),
   };
 }
