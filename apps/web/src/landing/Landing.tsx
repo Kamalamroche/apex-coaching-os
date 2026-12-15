@@ -148,6 +148,7 @@ const FORM_POINTS = [
 /* one compact row (Kamal 15 Dec: the two-row wall took too much room); each card shows the top of the chart, reading included */
 const CHARTS: { src: string; alt: string }[] = [
   { src: "/site/charts/strength.webp", alt: "Squat estimated best with a PB flag on every new best" },
+  { src: "/site/charts/load.webp", alt: "Weekly load against the client's own range, flagged well above" },
   { src: "/site/charts/weight.webp", alt: "Weight trend read at any point" },
   { src: "/site/charts/readiness.webp", alt: "Readiness bars with resting heart rate above" },
   { src: "/site/charts/calendar.webp", alt: "Training calendar heatmap" },

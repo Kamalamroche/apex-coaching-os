@@ -177,8 +177,8 @@ export const STAGE_SCENES: { bg: string; at: number; phones: string[]; cards: { 
     cards: [{ src: "/site/stage/card-score.webp", x: 78, y: 20, w: 40 }], chip: ["Form check", "Every rep measured"] },
   { bg: "/site/stage/bg-orange.webp", at: 34, phones: ["/site/app/measures.webp", "/site/app/progress.webp", "/site/app/calendar.webp"],
     cards: [{ src: "/site/stage/card-weight.webp", x: 84, y: 10, w: 34 }], chip: ["15 weeks", "Waist −3.5 cm"] },
-  { bg: "/site/stage/bg-lilac.webp", at: 64, phones: ["/site/app/recovery.webp"],
-    cards: [{ src: "/site/stage/card-ready.webp", x: -82, y: 22, w: 44 }, { src: "/site/stage/card-rhr.webp", x: 78, y: 50, w: 34 }], chip: ["Readiness 81", "Primed to train"] },
+  { bg: "/site/stage/bg-lilac.webp", at: 64, phones: ["/site/app/recovery.webp", "/site/app/load.webp"],
+    cards: [{ src: "/site/stage/card-load.webp", x: -84, y: 14, w: 40 }, { src: "/site/stage/card-ready.webp", x: 82, y: 54, w: 40 }], chip: ["Weekly load", "Spikes flagged early"] },
   { bg: "/site/stage/bg-emerald.webp", at: 66, phones: ["/site/app/messages.webp"],
     cards: [{ src: "/site/stage/card-habits.webp", x: -86, y: 20, w: 50 }, { src: "/site/stage/card-fuel.webp", x: 76, y: 46, w: 36 }], chip: ["Coach", "Replied in 2 min"] },
 ];
@@ -194,6 +194,7 @@ export const FEATURE_SCREENS = [
   { src: "/site/app/measures.webp", label: "Body measurements" },
   { src: "/site/app/library.webp", label: "Exercise library" },
   { src: "/site/app/recovery.webp", label: "Recovery" },
+  { src: "/site/app/load.webp", label: "Weekly load" },
   { src: "/site/app/readiness.webp", label: "Readiness check" },
   { src: "/site/app/calendar.webp", label: "Training calendar" },
   { src: "/site/app/food.webp", label: "Food today" },
@@ -213,7 +214,7 @@ export const CLIENT_POINTS: { icon: IconName; title: string; body: string }[] = 
   { icon: "train", title: "Guided sessions", body: "Cues, rest timer, plate maths and last time's numbers on every set." },
   { icon: "form", title: "Form checks, measured", body: "They film a set on their phone. You see every rep measured: depth, angles, bar speed." },
   { icon: "progress", title: "Progress they can feel", body: "Charts they can read to the day, photos, measurements and new bests flagged." },
-  { icon: "sleep", title: "Recovery they can see", body: "Sleep, heart-rate variability and readiness, so you both know when to push." },
+  { icon: "sleep", title: "Recovery and load they can see", body: "Sleep, heart-rate variability, readiness and a weekly load against their own range, so you both know when to push and when to back off." },
   { icon: "chat", title: "You, one tap away", body: "Messages, voice notes and form-check videos go straight to you." },
 ];
 
