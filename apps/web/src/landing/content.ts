@@ -279,7 +279,7 @@ export const FEATURE_CARDS: FeatureCard[] = [
 
 export type WhyPanel = { id: string; title: [string, string]; body: string; facts: [string, string][]; side: string; still: string; film: string; alt: string };
 export const WHY: WhyPanel[] = [
-  { id: "features", title: ["Every", "feature"], body: "From the plan to the payment: programmes, workouts, food and meal plans, check-ins, progress, messages and payments, all in one app and on every plan. Nothing is locked behind a tier.",
+  { id: "features", title: ["Every", "feature"], body: "From the plan to the payment: programmes, movement analysis from your clients' own videos, progress charts, client journeys, live sessions, your own exercise library and your logo on the client app, all in one app and on every plan. Nothing is locked behind a tier.",
     facts: [["Covers", "Plans to payments"], ["Start", "Free for 3 clients"], ["Clients", "App included"]], side: "Every feature",
     still: "/site/why-features.webp", film: "", alt: "A phone where APEX feature cards stack up one by one" },
   { id: "coach", title: ["Results", "you can prove"], body: "Every session, check-in, photo and measurement lands in one timeline, so you show clients the change you coached and give them a reason to keep training with you.",

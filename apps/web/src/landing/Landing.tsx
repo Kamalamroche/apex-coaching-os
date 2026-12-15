@@ -120,20 +120,17 @@ const FORM_POINTS = [
   ["One-page report", "Score, faults and your notes on one page, ready to send."],
   ["You send it", "Nothing reaches the client until you have checked it."],
 ] as const;
-const CHART_ROWS: { src: string; alt: string }[][] = [
-  [
-    { src: "/site/charts/strength.webp", alt: "Squat estimated best with a PB flag on every new best" },
-    { src: "/site/charts/rhr.webp", alt: "Resting heart rate chart with recent entries" },
-    { src: "/site/charts/readiness.webp", alt: "Readiness bars with resting heart rate above" },
-    { src: "/site/charts/calendar.webp", alt: "Training calendar heatmap" },
-    { src: "/site/charts/income.webp", alt: "Coach income by month with sources" },
-  ],
-  [
-    { src: "/site/charts/weight.webp", alt: "Weight trend read at any point" },
-    { src: "/site/charts/measures.webp", alt: "Body measurements as small charts" },
-    { src: "/site/charts/distance.webp", alt: "Weekly distance with the average" },
-    { src: "/site/charts/sleep.webp", alt: "Sleep stages through the night" },
-  ],
+/* one compact row (Kamal 15 Dec: the two-row wall took too much room); each card shows the top of the chart, reading included */
+const CHARTS: { src: string; alt: string }[] = [
+  { src: "/site/charts/strength.webp", alt: "Squat estimated best with a PB flag on every new best" },
+  { src: "/site/charts/weight.webp", alt: "Weight trend read at any point" },
+  { src: "/site/charts/readiness.webp", alt: "Readiness bars with resting heart rate above" },
+  { src: "/site/charts/calendar.webp", alt: "Training calendar heatmap" },
+  { src: "/site/charts/rhr.webp", alt: "Resting heart rate chart with recent entries" },
+  { src: "/site/charts/sleep.webp", alt: "Sleep stages through the night" },
+  { src: "/site/charts/distance.webp", alt: "Weekly distance with the average" },
+  { src: "/site/charts/measures.webp", alt: "Body measurements as small charts" },
+  { src: "/site/charts/income.webp", alt: "Coach income by month with sources" },
 ];
 
 function FormFilm() {
@@ -166,14 +163,12 @@ function FormFilm() {
 function ChartWall() {
   return (
     <div className="lp-cwall">
-      <ul className="lp-sr">{CHART_ROWS.flat().map((c) => <li key={c.src}>{c.alt}</li>)}</ul>
-      {CHART_ROWS.map((row, r) => (
-        <div className={`lp-cwall-row${r % 2 ? " rev" : ""}`} key={r} aria-hidden="true">
-          <div className="lp-cwall-run">
-            {[...row, ...row].map((c, j) => <figure className="lp-cwall-card" key={j}><img src={c.src} alt="" loading="lazy" /></figure>)}
-          </div>
+      <ul className="lp-sr">{CHARTS.map((c) => <li key={c.src}>{c.alt}</li>)}</ul>
+      <div className="lp-cwall-row" aria-hidden="true">
+        <div className="lp-cwall-run">
+          {[...CHARTS, ...CHARTS].map((c, j) => <figure className="lp-cwall-card" key={j}><img src={c.src} alt="" loading="lazy" /></figure>)}
         </div>
-      ))}
+      </div>
     </div>
   );
 }
