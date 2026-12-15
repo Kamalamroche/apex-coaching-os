@@ -1,5 +1,5 @@
 import { groupOfTab, groupProfileTabs } from "@apex/core";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 /**
  * Client profile navigation: five groups on top, the open group's tabs underneath (only when it has more than one).
@@ -8,6 +8,15 @@ import { useMemo } from "react";
 export function ProfileTabs<T extends string>({ tabs, tab, setTab, badge }: { tabs: readonly T[]; tab: T; setTab: (t: T) => void; badge?: (t: T) => string | null }) {
   const groups = useMemo(() => groupProfileTabs(tabs), [tabs]);
   const open = groupOfTab(groups, tab) ?? groups[0];
+  const sub = useRef<HTMLDivElement>(null);
+  /* the tab strip scrolls sideways on a phone when a group has many tabs: keep the open tab in sight */
+  useEffect(() => {
+    const strip = sub.current;
+    const on = strip?.querySelector<HTMLElement>("button.on");
+    if (!strip || !on) return;
+    const l = on.offsetLeft - strip.offsetLeft, r = l + on.offsetWidth;
+    if (l < strip.scrollLeft || r > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: Math.max(0, r - strip.clientWidth + 8) });
+  }, [tab]);
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="chips" role="tablist" aria-label="Client sections">
@@ -21,7 +30,7 @@ export function ProfileTabs<T extends string>({ tabs, tab, setTab, badge }: { ta
         })}
       </div>
       {open && open.tabs.length > 1 && (
-        <div className="seg pt-sub" role="tablist" aria-label={open.label}>
+        <div className="seg pt-sub" ref={sub} role="tablist" aria-label={open.label}>
           {open.tabs.map((t) => {
             const b = badge?.(t);
             return <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}{b ? ` · ${b}` : ""}</button>;
