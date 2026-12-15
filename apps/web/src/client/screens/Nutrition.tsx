@@ -17,6 +17,8 @@ import { FoodGrade, FoodScanner, type ScanMode } from "../../app/FoodScanParts";
 import { ShoppingTab } from "../../app/ShoppingParts";
 import { FitsWhatsLeft } from "../../app/MealPlanParts";
 import { useShopping } from "../../data/shopping";
+import { useCoachFoods } from "../../data/coachRecipes";
+import { FinishDay, WindowTimer } from "../../app/NutritionRound2Parts";
 
 type NutView = "today" | "plan" | "recipes" | "list" | "week";
 const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["recipes", "Recipes"], ["list", "List"], ["week", "Week"]];
@@ -69,7 +71,9 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const recent = recentFoods(s.food);
   const isToday = day === today;
   const dayName = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  const hits = searchFoods(FOODS, q);
+  // The coach's own foods come first, then the APEX list.
+  const { foods: coachFoods } = useCoachFoods();
+  const hits = [...searchFoods(coachFoods, q, 6), ...searchFoods(FOODS, q)];
   // How the coach wants this client to track: full macros, protein and calories, hand portions or photos.
   const look = styleShows(s.style);
   const portionTarget = s.portionTargets ?? (t ? portionsForTargets(t) : { protein: 5, veg: 6, carbs: 5, fats: 4 });
@@ -162,6 +166,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         {t?.kind === "rest" && look.numbers && <p className="tiny" style={{ margin: 0 }}>Rest day targets from {coachName}: fewer carbs, same protein.</p>}
       </FuelHero>
 
+      {isToday && s.targets?.eatingWindow && <WindowTimer w={s.targets.eatingWindow} coachName={coachName} />}
+
       {!look.photoFirst && (
         <div className="nut-findrow">
           <button type="button" className="nut-findbar" onClick={() => openAdd(mealNow())}>
@@ -214,6 +220,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
       {isToday && t && look.numbers && !(s.mealPlan && s.mealPlan.days.length > 0) && todays.length > 0 && (
         <FitsWhatsLeft left={{ kcal: t.kcal - eaten.kcal, proteinG: t.proteinG - eaten.proteinG }} meal={mealNow()} diet={s.intake?.answers.diet ?? []} onOpen={setRecipe} />
       )}
+
+      {look.numbers && isToday && <FinishDay food={s.food} day={day} targets={t} streak={streak} coachName={coachName} dash={dashOn} />}
 
       <ClientSupplements day={day} training={hasProgram ? !!session : null} coachName={coachName} dash={dashOn} />
 
@@ -268,7 +276,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
           <div className="card flat list">
             {hits.map((f) => (
               <div key={f.id} className="li">
-                <div className="grow"><div className="h3">{f.name}</div><div className="tiny num">{f.kcal} kcal · P {f.protein} · C {f.carbs} · F {f.fat}</div></div>
+                <div className="grow"><div className="h3">{f.name}</div><div className="tiny num">{f.group === "Your coach" && <span className="cf-tag">From {coachName}</span>}{f.kcal} kcal · P {f.protein} · C {f.carbs} · F {f.fat}</div></div>
                 <button className="btn sm act" onClick={() => setPick({ food: f, portions: 1 })}>Add</button>
               </div>
             ))}

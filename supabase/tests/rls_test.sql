@@ -891,6 +891,42 @@ do $$ begin
 end $$;
 reset role;
 
+-- coach foods: the coach adds them, their clients read them, nobody else sees them; eating window on targets
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+insert into coach_foods (id, coach_id, food) values ('b1000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000c','{"name":"Protein balls","kcal":150,"protein":8,"carbs":14,"fat":6}');
+do $$ begin
+  begin
+    insert into coach_foods (coach_id, food) values ('00000000-0000-0000-0000-00000000000d','{"name":"Fake"}');
+    raise exception 'coach wrote a food as someone else';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into coach_foods (coach_id, food) values ('00000000-0000-0000-0000-00000000000c','[1]');
+    raise exception 'food that is not an object accepted';
+  exception when check_violation then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
+do $$ begin
+  assert (select count(*) from coach_foods) = 1, 'client reads their coach''s foods';
+  update coach_foods set food = '{"name":"Hacked"}';
+  assert (select food->>'name' from coach_foods) = 'Protein balls', 'client cannot change a coach food';
+  begin
+    insert into coach_foods (coach_id, food) values ('00000000-0000-0000-0000-00000000000c','{"name":"Mine"}');
+    raise exception 'client added a coach food';
+  exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+do $$ begin
+  assert (select count(*) from coach_foods) = 0, 'rival coach sees no foods';
+end $$;
+reset role;
+do $$ begin
+  begin
+    insert into nutrition_targets (client_id, kcal, protein_g, carbs_g, fat_g, eating_window) values ('00000000-0000-0000-0000-0000000000c2', 2000, 150, 200, 70, '"12:00"');
+    raise exception 'eating window that is not an object accepted';
+  exception when check_violation then null; end;
+end $$;
+
 -- privacy: consents, a copy of my data, deleting my account
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');

@@ -1,4 +1,4 @@
-import { fromCoachRecipeRow, recipeProblem, toCoachRecipeRow, type CoachRecipeRow, type Recipe } from "@apex/core";
+import { coachFoodProblem, fromCoachFoodRow, fromCoachRecipeRow, recipeProblem, toCoachFoodRow, toCoachRecipeRow, type CoachFood, type CoachFoodRow, type CoachRecipeRow, type Recipe } from "@apex/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 
@@ -8,6 +8,10 @@ export interface CoachRecipeApi {
   load(): Promise<Recipe[]>;
   save(r: Recipe): Promise<void>;
   remove(id: string): Promise<void>;
+  /** Foods the coach added for their clients (gym café, their own snacks). */
+  loadFoods(): Promise<CoachFood[]>;
+  saveFood(f: CoachFood): Promise<void>;
+  removeFood(uid: string): Promise<void>;
 }
 
 export const RECIPES_NEED_UPDATE = "needs-update";
@@ -34,6 +38,24 @@ export function liveCoachRecipes(db: SupabaseClient, coachId: string): CoachReci
     },
     async remove(id) {
       const { error } = await db.from("coach_recipes").delete().eq("id", id);
+      if (error) throw err(error);
+    },
+    async loadFoods() {
+      const { data, error } = await db.from("coach_foods").select("id, coach_id, food, updated_at").eq("coach_id", coachId).order("updated_at", { ascending: false }).limit(500).returns<CoachFoodRow[]>();
+      if (error) {
+        if (isMissing(error)) return [];
+        throw err(error);
+      }
+      return (data ?? []).map(fromCoachFoodRow);
+    },
+    async saveFood(f) {
+      const problem = coachFoodProblem(f);
+      if (problem) throw new Error(problem);
+      const { error } = await db.from("coach_foods").upsert({ ...toCoachFoodRow(f, coachId), updated_at: new Date().toISOString() });
+      if (error) throw err(error);
+    },
+    async removeFood(uid) {
+      const { error } = await db.from("coach_foods").delete().eq("id", uid);
       if (error) throw err(error);
     },
   };
@@ -67,7 +89,33 @@ export function demoCoachRecipes(): CoachRecipeApi {
     async remove(id) {
       write(read().filter((x) => x.id !== id));
     },
+    async loadFoods() {
+      return readFoods();
+    },
+    async saveFood(f) {
+      const problem = coachFoodProblem(f);
+      if (problem) throw new Error(problem);
+      const all = readFoods();
+      writeFoods(all.some((x) => x.uid === f.uid) ? all.map((x) => (x.uid === f.uid ? f : x)) : [f, ...all]);
+    },
+    async removeFood(uid) {
+      writeFoods(readFoods().filter((x) => x.uid !== uid));
+    },
   };
+}
+
+const FOODS_KEY = "apex-coach-foods-v1";
+/** Demo: two foods to show how it works, until the coach changes them. */
+const DEMO_FOODS: CoachFood[] = [
+  fromCoachFoodRow({ id: "demo-food-balls", coach_id: "demo", food: { name: "Kamal's protein balls, 2", kcal: 180, protein: 12, carbs: 16, fat: 7, grams: 50 } }),
+  fromCoachFoodRow({ id: "demo-food-flatwhite", coach_id: "demo", food: { name: "Gym café flat white, oat", kcal: 120, protein: 2, carbs: 14, fat: 6, grams: 250 } }),
+];
+function readFoods(): CoachFood[] {
+  try { const raw = localStorage.getItem(FOODS_KEY); if (raw) return JSON.parse(raw) as CoachFood[]; } catch { /* none yet */ }
+  return DEMO_FOODS;
+}
+function writeFoods(v: CoachFood[]) {
+  try { localStorage.setItem(FOODS_KEY, JSON.stringify(v)); } catch { /* this visit only */ }
 }
 
 const Ctx = createContext<CoachRecipeApi | null>(null);
@@ -86,6 +134,20 @@ export function useCoachRecipes(): { recipes: Recipe[]; api: CoachRecipeApi | nu
     return () => { gone = true; };
   }, [api, tick]);
   return { recipes, api, reload: () => setTick((t) => t + 1) };
+}
+
+/** The coach's own foods, loaded once, with a reload after the coach saves or deletes one. */
+export function useCoachFoods(): { foods: CoachFood[]; api: CoachRecipeApi | null; reload: () => void } {
+  const api = useCoachRecipeApi();
+  const [foods, setFoods] = useState<CoachFood[]>([]);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!api) return;
+    let gone = false;
+    api.loadFoods().then((f) => { if (!gone) setFoods(f); }).catch(() => { /* none until the SQL runs */ });
+    return () => { gone = true; };
+  }, [api, tick]);
+  return { foods, api, reload: () => setTick((t) => t + 1) };
 }
 
 /** Shrink a photo the coach picks to a ~640 px WebP (falls back to JPEG), small enough to keep with the recipe. */

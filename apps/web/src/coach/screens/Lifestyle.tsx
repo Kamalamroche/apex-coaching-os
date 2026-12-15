@@ -6,6 +6,7 @@ import {
 } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { useStore } from "../../data/StoreContext";
+import { CoachFoodsCard, EatingWindowCard } from "../../app/NutritionRound2Parts";
 import { HabitDays, Icons, Label, LiquidTank, MacroBars, MacroTable, MicroStrip, NumberField, WeekFuel, useUnits, useConvertedText } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
@@ -174,6 +175,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
       </>}
       {view === "targets" && <>
       <TrackingStyleCard key={s.style} name={name} targets={t} say={say} />
+      {t && <EatingWindowCard name={name} targets={t} say={say} />}
       {t && <SmartTargetsCard name={name} targets={t} food={s.food} today={today} intakeGoal={s.intake?.answers.goal ?? ""} onAccept={(next) => {
         store.setTargets(next);
         const msg = targetsChangeMessage(t, next, "Based on your food log and weigh-ins over the last few weeks.", name);
@@ -217,6 +219,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
         ? <CoachPlanEditor key={s.mealPlan?.updatedAt ?? "none"} plan={s.mealPlan} targets={t} name={name} diet={s.intake?.answers.diet ?? []} foodNotes={s.intake?.answers.foodNotes ?? ""} onSave={(p) => { store.setMealPlan(p); say(p ? `Meal plan saved · ${name} sees it now` : "Meal plan removed"); }} />
         : <div className="card small">Meal plans need the latest database update. Run supabase/migrations/20261111090000_meal_plans.sql in the Supabase SQL Editor.</div>}
       </>}
+      {view === "plan" && <CoachFoodsCard say={say} />}
       {view === "supps" && <CoachSupplements name={name} days={Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))} say={say} />}
     </>
   );

@@ -1416,3 +1416,20 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 .nut-findrow{display:flex;gap:8px;align-items:stretch}
 .nut-findrow .nut-findbar{flex:1;min-width:0}
 .nut-scanbtn{display:inline-flex;align-items:center;gap:6px;padding:0 16px;border-radius:12px;border:0;background:var(--act);color:var(--act-ink);font:700 14px/1 var(--ui);cursor:pointer}
+/* Nutrition round 2: eating window, coach foods, finish my day */
+.ew-times{align-items:flex-end}
+.ew-time{display:flex;flex-direction:column;gap:4px;flex:1}
+.ew-ratio{padding-bottom:12px;color:var(--text2)}
+.ew-timer{display:flex;align-items:center;gap:14px}
+.ew-timer .ew-track{fill:none;stroke:var(--line2);stroke-width:6}
+.ew-timer .ew-fill{fill:none;stroke:var(--text2);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .6s var(--ease-out,ease)}
+.ew-timer.open .ew-fill{stroke:var(--good)}
+.cf-open{display:block;border:0;background:none;padding:0;color:inherit;text-align:left;cursor:pointer}
+.ew-card .chips{flex-wrap:wrap;overflow:visible}
+.cf-tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:var(--pill);background:var(--act-soft);color:var(--text);font:700 11px/1.5 var(--ui)}
+.fd-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 12px}
+.fd-card{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;border-left:4px solid var(--text3)}
+.fd-card.fd-on{border-left-color:var(--good)}
+.fd-card.fd-under,.fd-card.fd-over{border-left-color:var(--warn)}
+.fd-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.fd-stats b{display:block;font:800 20px/1.1 var(--num)}
