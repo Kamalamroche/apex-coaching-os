@@ -3,6 +3,7 @@ import { Icons, Label } from "@apex/ui";
 import { useState } from "react";
 import { useCoachRecipes } from "../data/coachRecipes";
 import { useShopping } from "../data/shopping";
+import { NutBanner, aisleLook } from "./NutritionLookParts";
 
 const NO_PLAN: MealPlan = { days: [], note: "", updatedAt: "" };
 
@@ -37,14 +38,15 @@ export function ShoppingTab({ plan, coachName, onRecipes }: { plan: MealPlan | n
 
   return (
     <section className="shop stack" aria-label="Shopping list">
-      <div className="shop-head">
-        <span className="shop-ic"><Icons.basket width={22} height={22} /></span>
-        <div className="grow">
-          <div className="h2" style={{ margin: 0 }}>Shopping list</div>
-          <div className="tiny num">{left.length ? `${left.length} to get` : lines.length ? "All in the basket" : "Nothing on it yet"}{basket.length ? ` · ${basket.length} in the basket` : ""}</div>
+      <NutBanner src="/food-banners/list.webp" title="Shopping" caption={left.length ? `${left.length} to get` : lines.length ? "All in the basket" : "Your list"}>
+        <div className="nb-actions">
+          {lines.length > 0 && <span className="shop-ring" aria-label={`${basket.length} of ${lines.length} in the basket`}>
+            <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" strokeWidth="3.5" /><circle cx="18" cy="18" r="15" fill="none" stroke="var(--good)" strokeWidth="3.5" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.max(1, (lines.length ? basket.length / lines.length : 0) * 100)} 100`} transform="rotate(-90 18 18)" /></svg>
+            <b className="num">{basket.length}/{lines.length}</b>
+          </span>}
+          {lines.length > 0 && <button type="button" className="nb-btn" onClick={() => void share()}><Icons.share width={15} height={15} /> Share</button>}
         </div>
-        {lines.length > 0 && <button type="button" className="btn sm ghost" onClick={() => void share()}><Icons.share width={15} height={15} /> Share</button>}
-      </div>
+      </NutBanner>
       {shared && <div className="tiny" role="status">{shared}</div>}
 
       <form className="row shop-add" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); add(); }}>
@@ -90,31 +92,35 @@ export function ShoppingTab({ plan, coachName, onRecipes }: { plan: MealPlan | n
         <button type="button" className="link" style={{ alignSelf: "flex-start" }} onClick={onRecipes}>+ Add a recipe's ingredients</button>
       </div>
 
-      {cost.pence > 0 && <div className="shop-cost"><span className="tiny">Estimated cost of the plan</span><b className="num">{formatPence(cost.pence * s.people)}</b><span className="tiny">Supermarket own-brand prices, so yours may differ.</span></div>}
+      {cost.pence > 0 && <div className="shop-cost"><span className="shop-cost-ic" aria-hidden="true"><Icons.basket width={20} height={20} /></span><span className="grow"><span className="tiny">Estimated cost of the plan</span><span className="tiny">Supermarket own-brand prices, so yours may differ.</span></span><b className="num">{formatPence(cost.pence * s.people)}</b></div>}
 
       {!lines.length && <div className="card small">{hasPlan ? "Tick the meal plan above, " : ""}Add recipes from the Recipes tab or type what you need. Everything is sorted by aisle for you.</div>}
 
-      {groups.map((g) => (
-        <div key={g}>
-          <div className="tiny caps" style={{ margin: "6px 0" }}>{g}</div>
-          <div className="card flat list">
-            {left.filter((l) => l.group === g).map((l) => (
-              <label key={l.key} className="li shop-li">
-                <input type="checkbox" checked={false} onChange={() => toggle(l.key)} />
-                <span className="grow">{l.name}</span>{l.amount && <span className="num small">{l.amount}</span>}
-                {l.key.startsWith("m") && <button type="button" className="iconbtn" aria-label={`Remove ${l.name}`} onClick={(e) => { e.preventDefault(); update((x) => ({ ...x, mine: x.mine.filter((m) => m.key !== l.key) })); }}><Icons.close width={14} height={14} /></button>}
-              </label>
-            ))}
-          </div>
-        </div>
-      ))}
+      {groups.map((g) => {
+        const look = aisleLook(g);
+        const items = left.filter((l) => l.group === g);
+        return (
+          <section key={g} className="shop-aisle" style={{ ["--tone" as string]: look.tone }}>
+            <div className="shop-aisle-head"><span className="shop-aisle-ic" aria-hidden="true">{look.icon}</span><h3 className="h3">{g}</h3><span className="tiny num">{items.length}</span></div>
+            <div className="shop-items">
+              {items.map((l) => (
+                <label key={l.key} className="shop-li">
+                  <input type="checkbox" checked={false} onChange={() => toggle(l.key)} />
+                  <span className="grow">{l.name}</span>{l.amount && <span className="num small shop-amt">{l.amount}</span>}
+                  {l.key.startsWith("m") && <button type="button" className="iconbtn" aria-label={`Remove ${l.name}`} onClick={(e) => { e.preventDefault(); update((x) => ({ ...x, mine: x.mine.filter((m) => m.key !== l.key) })); }}><Icons.close width={14} height={14} /></button>}
+                </label>
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       {basket.length > 0 && (
         <details className="shop-basket">
           <summary className="small"><Icons.check width={15} height={15} /> In the basket · <span className="num">{basket.length}</span></summary>
-          <div className="card flat list">
+          <div className="shop-items">
             {basket.map((l) => (
-              <label key={l.key} className="li shop-li got">
+              <label key={l.key} className="shop-li got">
                 <input type="checkbox" checked onChange={() => toggle(l.key)} />
                 <span className="grow">{l.name}</span>{l.amount && <span className="num small">{l.amount}</span>}
               </label>
