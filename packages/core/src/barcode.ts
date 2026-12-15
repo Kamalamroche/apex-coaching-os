@@ -2,6 +2,7 @@
  * Open Food Facts is a free, open database (ODbL). Values are per 100 g and, when the pack says, per serving. */
 
 import type { Food } from "./types";
+import { novaGroup, nutriGrade } from "./foodScan";
 
 /** EAN-13, EAN-8, UPC-A (12) or UPC-E style codes with a valid check digit. */
 export function isBarcode(code: string): boolean {
@@ -32,9 +33,11 @@ export interface OffProduct {
   serving_size?: string;
   quantity?: string;
   nutriments?: OffNutriments;
+  nutriscore_grade?: string;
+  nova_group?: number | string;
 }
 
-export const OFF_FIELDS = "product_name,product_name_en,brands,serving_quantity,serving_size,quantity,nutriments";
+export const OFF_FIELDS = "product_name,product_name_en,brands,serving_quantity,serving_size,quantity,nutriments,nutriscore_grade,nova_group";
 
 const num = (v: unknown): number | null => {
   const n = typeof v === "string" ? Number(v) : typeof v === "number" ? v : NaN;
@@ -67,6 +70,10 @@ export function foodFromOff(code: string, p: OffProduct | null | undefined): Foo
   if (num(n.fiber_100g) !== null) food.fibre = r1(num(n.fiber_100g));
   if (num(n.sugars_100g) !== null) food.sugar = r1(num(n.sugars_100g));
   if (num(n.salt_100g) !== null) food.salt = Math.round(num(n.salt_100g)! * f * 100) / 100;
+  const grade = nutriGrade(p.nutriscore_grade);
+  const nova = novaGroup(p.nova_group);
+  if (grade) food.grade = grade;
+  if (nova) food.nova = nova;
   return food;
 }
 

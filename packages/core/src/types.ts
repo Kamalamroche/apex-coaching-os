@@ -284,6 +284,9 @@ export interface Food {
   fibre?: number;
   sugar?: number;
   salt?: number;
+  /** Nutri-Score a-e and NOVA group 1-4 from Open Food Facts, when the pack has them. */
+  grade?: "a" | "b" | "c" | "d" | "e";
+  nova?: 1 | 2 | 3 | 4;
 }
 
 /** A set as the client fills it in during a session. */

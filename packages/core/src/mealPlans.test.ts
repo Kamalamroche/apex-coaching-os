@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FOODS } from "./data/foods";
-import { RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, recipeHasTag, fromCoachRecipeRow, fromMealPlanRow, newCoachRecipe, recipePhoto, recipeProblem, toCoachRecipeRow, mealLogged, planDayFor, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, sampleMealPlan, shoppingList, toMealPlanRow, type MealPlan } from "./mealPlans";
+import { RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, recipeHasTag, fromCoachRecipeRow, fromMealPlanRow, newCoachRecipe, recipePhoto, recipeProblem, toCoachRecipeRow, mealLogged, planDayFor, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, sampleMealPlan, shoppingList, aisleFor, shoppingText, toMealPlanRow, type MealPlan } from "./mealPlans";
 
 describe("recipes", () => {
   it("every ingredient is in the food list and ids are unique", () => {
@@ -157,5 +157,29 @@ describe("allergy notes", () => {
     const eggs = RECIPES.find((r) => r.id === "r-eggs-sourdough")!;
     expect(notesClash(eggs, "Eggs make me ill")).toContain("egg");
     expect(notesClash(eggs, "gluten intolerant")).toEqual(["gluten"]);
+  });
+});
+
+describe("shopping list extras", () => {
+  it("adds recipes the client chose and multiplies for people", () => {
+    const empty = { days: [], note: "", updatedAt: "" };
+    const one = shoppingList(empty, 7, [], { recipes: [{ id: "r-protein-oats", servings: 1 }] });
+    expect(one.length).toBeGreaterThan(0);
+    const oats = one.find((l) => l.key === "f44")!;
+    expect(oats.amount).toBe("50 g");
+    const two = shoppingList(empty, 7, [], { recipes: [{ id: "r-protein-oats", servings: 2 }], people: 2 });
+    expect(two.find((l) => l.key === "f44")!.amount).toBe("200 g");
+  });
+  it("sorts typed items into aisles", () => {
+    expect(aisleFor("Bananas")).toBe("Fruit");
+    expect(aisleFor("Peanut butter")).toBe("Fats, nuts and seeds");
+    expect(aisleFor("Green beans")).toBe("Vegetables");
+    expect(aisleFor("Kitchen roll")).toBe("Household");
+    expect(aisleFor("Chicken thighs")).toBe("Protein");
+    expect(aisleFor("Something odd")).toBe("Other");
+  });
+  it("shares as text without ticked items", () => {
+    const t = shoppingText([{ key: "a", name: "Eggs", group: "Protein", amount: "12" }, { key: "b", name: "Milk", group: "Dairy", amount: "" }], ["b"]);
+    expect(t).toBe("Shopping list\n\nProtein\n- Eggs, 12");
   });
 });

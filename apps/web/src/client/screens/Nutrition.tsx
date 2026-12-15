@@ -13,9 +13,13 @@ import { useFeatures } from "../../data/features";
 import { ClientSupplements } from "../../app/SupplementParts";
 import { ClientMealNotes } from "../../app/MealNoteParts";
 import { useDictation } from "../../app/handsFree";
+import { FoodGrade, FoodScanner, type ScanMode } from "../../app/FoodScanParts";
+import { ShoppingTab } from "../../app/ShoppingParts";
+import { FitsWhatsLeft } from "../../app/MealPlanParts";
+import { useShopping } from "../../data/shopping";
 
-type NutView = "today" | "plan" | "recipes" | "week";
-const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["recipes", "Recipes"], ["week", "Week"]];
+type NutView = "today" | "plan" | "recipes" | "list" | "week";
+const NUT_VIEWS: [NutView, string][] = [["today", "Today"], ["plan", "Plan"], ["recipes", "Recipes"], ["list", "List"], ["week", "Week"]];
 
 const RECIPES_COUNT = RECIPES.length;
 
@@ -44,6 +48,9 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [scan, setScan] = useState(false);
   const [label, setLabel] = useState(false);
+  // The one food scanner (plate, barcode, label), opened from the Scan button or the add sheet.
+  const [scanner, setScanner] = useState<ScanMode | null>(null);
+  const shop = useShopping();
   // The food picked from the list, waiting for its amount.
   const [pick, setPick] = useState<{ food: Food; portions: number } | null>(null);
   const [q, setQ] = useState("");
@@ -92,6 +99,14 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
   const planSplit = t ? macroSplit(t) : null;
 
   const add = (e: Omit<FoodEntry, "id" | "day" | "meal">) => { addEntry({ ...e, id: crypto.randomUUID(), day, meal }); fed(e); };
+  const logPlate = async (items: { name: string; kcal: number; proteinG: number; carbsG: number; fatG: number }[], blob: Blob | null) => {
+    // The photo rides on the first food, so the coach sees the plate with what was logged.
+    const photo = blob ? await store.uploadMealPhoto(blob) : null;
+    items.forEach((i, n) => addEntry({ ...i, id: crypto.randomUUID(), day, meal, ...(n === 0 && photo ? { photo } : {}) }));
+    setScanner(null);
+    say?.(`Plate logged to ${MEALS.find((m) => m.key === meal)?.label.toLowerCase()}`);
+    fed(items.reduce((a, i) => ({ kcal: a.kcal + i.kcal, proteinG: a.proteinG + i.proteinG }), { kcal: 0, proteinG: 0 }));
+  };
   const qaKcal = parseNumber(qa.kcal);
   const addQuick = () => {
     if (!qa.name.trim() || qaKcal === null) return;
@@ -148,9 +163,12 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
       </FuelHero>
 
       {!look.photoFirst && (
-        <button type="button" className="nut-findbar" onClick={() => openAdd(mealNow())}>
-          <Icons.search width={17} height={17} /><span className="grow">{look.numbers ? "Search, scan or describe a food" : "Log a meal with your hands"}</span><Icons.scan width={17} height={17} />
-        </button>
+        <div className="nut-findrow">
+          <button type="button" className="nut-findbar" onClick={() => openAdd(mealNow())}>
+            <Icons.search width={17} height={17} /><span className="grow">{look.numbers ? "Search or describe a food" : "Log a meal with your hands"}</span>
+          </button>
+          {look.numbers && <button type="button" className="nut-scanbtn" aria-label="Scan food: plate, barcode or label" onClick={() => { setMeal(mealNow()); setScanner("plate"); }}><Icons.camera width={18} height={18} /><span>Scan</span></button>}
+        </div>
       )}
 
       {yesterdayFood.length > 0 && !look.photoFirst && (
@@ -192,6 +210,10 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
           </section>
         );
       })}
+
+      {isToday && t && look.numbers && !(s.mealPlan && s.mealPlan.days.length > 0) && todays.length > 0 && (
+        <FitsWhatsLeft left={{ kcal: t.kcal - eaten.kcal, proteinG: t.proteinG - eaten.proteinG }} meal={mealNow()} diet={s.intake?.answers.diet ?? []} onOpen={setRecipe} />
+      )}
 
       <ClientSupplements day={day} training={hasProgram ? !!session : null} coachName={coachName} dash={dashOn} />
 
@@ -235,6 +257,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
             <input id="foodsearch" autoFocus className="field" style={{ flex: 1 }} placeholder="Search common foods" value={q} onChange={(e) => setQ(e.target.value)} />
             <button type="button" className="iconbtn nut-scan" aria-label="Scan a barcode" onClick={() => setScan(true)}><Icons.scan width={20} height={20} /></button>
             <button type="button" className="iconbtn nut-scan" aria-label="Read a nutrition label" onClick={() => setLabel(true)}><Icons.file width={20} height={20} /></button>
+            <button type="button" className="iconbtn nut-scan" aria-label="Snap your plate" onClick={() => setScanner("plate")}><Icons.camera width={20} height={20} /></button>
           </div>
         )}
         {label && <LabelScan onClose={() => setLabel(false)} onFound={(f) => { setLabel(false); setTab("search"); setPick({ food: f, portions: 1 }); }} />}
@@ -296,9 +319,13 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         </Sheet>
       )}
       </>}
+      {scanner && <FoodScanner start={scanner} meal={meal} onMeal={setMeal} onClose={() => setScanner(null)}
+        onFood={(f) => { setScanner(null); setAdding(true); setTab("search"); setPick({ food: f, portions: 1 }); }}
+        onQuickAdd={() => { setScanner(null); setAdding(true); setQuick(true); }}
+        onPlate={logPlate} />}
       {view === "plan" && <>
       {s.mealPlan && s.mealPlan.days.length > 0 && (
-        <ClientPlan key={`${day}-${!!session}`} plan={s.mealPlan} food={s.food} day={day} coachName={coachName} training={hasProgram ? !!session : null}
+        <ClientPlan key={`${day}-${!!session}`} onShop={() => setView("list")} plan={s.mealPlan} food={s.food} day={day} coachName={coachName} training={hasProgram ? !!session : null}
           onLog={(m, items) => items.forEach((i) => store.addFood({ id: crypto.randomUUID(), day, meal: m, name: i.name, kcal: i.kcal, proteinG: i.proteinG, carbsG: i.carbsG, fatG: i.fatG }))} />
       )}
 
@@ -310,6 +337,7 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         {s.mealPlan && s.mealPlan.days.length > 0 && <button type="button" className="fridge-cta" onClick={() => setView("recipes")}><span className="fridge-ic"><Icons.food width={20} height={20} /></span><span className="grow"><b>Swap a meal?</b><span className="tiny">{RECIPES_COUNT} recipes with photos, all ready to log</span></span><Icons.forward width={16} height={16} /></button>}
       </>}
       {view === "recipes" && <RecipeShelf key={(s.intake?.answers.diet ?? []).join()} diet={s.intake?.answers.diet ?? []} foodNotes={s.intake?.answers.foodNotes ?? ""} onOpen={setRecipe} featureMeal={mealNow()} seed={Number(today.slice(8))} />}
+      {view === "list" && <ShoppingTab plan={s.mealPlan ?? null} coachName={coachName} onRecipes={() => setView("recipes")} />}
       {view === "week" && <>
       {split && look.carbsFat && (
         <section className="card stack" style={{ gap: 10 }}>
@@ -339,7 +367,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
       )}
         {!(week.loggedDays > 0 && look.numbers) && <div className="card small">{look.numbers ? "Log a few days of food and your week shows here: averages, where your calories come from and protein through the day." : `${coachName} sees how your week went from your ${look.portions ? "hand portions" : "meal photos"}.`}</div>}
       </>}
-      {recipe && <RecipeSheet r={recipe} canFavourite foodNotes={s.intake?.answers.foodNotes ?? ""} onClose={() => setRecipe(null)} action={{
+      {recipe && <RecipeSheet r={recipe} canFavourite foodNotes={s.intake?.answers.foodNotes ?? ""} onClose={() => setRecipe(null)}
+        onAddToList={() => { shop.addRecipe(recipe.id); say?.(`${recipe.name} added to your shopping list`); }} action={{
         label: `Log to ${MEALS.find((m) => m.key === recipe.meal)?.label.toLowerCase()}${isToday ? "" : `, ${dayName(day)}`}`,
         run: () => { const i = planItemFromRecipe(recipe); store.addFood({ id: crypto.randomUUID(), day, meal: recipe.meal, name: i.name, kcal: i.kcal, proteinG: i.proteinG, carbsG: i.carbsG, fatG: i.fatG }); },
       }} />}
@@ -421,6 +450,7 @@ function AmountPicker({ food, mealLabel, onAdd, onCancel }: { food: Food; mealLa
         <span className="tiny">portion{portions === 1 ? "" : "s"}</span>
         {food.grams ? <label className="tiny nut-grams">or <input className="field num" inputMode="decimal" value={grams} onChange={(e) => fromGrams(e.target.value)} aria-label={`Amount in ${unit}`} /> {unit}</label> : null}
       </div>
+      <FoodGrade food={food} />
       <div className="nut-amount-macros num">
         <span><b>{m.kcal}</b> kcal</span><span>P <b>{m.proteinG}</b></span><span>C <b>{m.carbsG}</b></span><span>F <b>{m.fatG}</b></span>
       </div>

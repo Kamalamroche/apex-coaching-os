@@ -1,5 +1,5 @@
 import {
-  FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost, recipeOfTheDay, searchRecipes,
+  FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, fitsWhatsLeft, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost, recipeOfTheDay, searchRecipes,
   type FoodEntry, type Meal, type MealPlan, type NutritionTargets, type PlanItem, type Recipe, type RecipeTag,
 } from "@apex/core";
 import { Icons, Label, Sheet } from "@apex/ui";
@@ -37,7 +37,7 @@ export function useFavouriteRecipes(): { favs: string[]; isFav: (id: string) => 
 }
 
 /** The recipe's photo, or a plain tile with the meal colour when a coach recipe has none. */
-function RecipeImg({ r, small = false, className }: { r: Recipe; small?: boolean; className?: string }) {
+export function RecipeImg({ r, small = false, className }: { r: Recipe; small?: boolean; className?: string }) {
   const src = recipePhoto(r, small);
   return src
     ? <img className={className} src={src} alt="" loading={small ? "lazy" : undefined} decoding="async" />
@@ -140,7 +140,8 @@ export function RecipeShelf({ onOpen, diet = [], foodNotes = "", featureMeal, se
   );
 }
 
-export function RecipeSheet({ r, onClose, action, foodNotes = "", canFavourite = false }: { r: Recipe; onClose: () => void; action?: { label: string; run: () => void }; foodNotes?: string; canFavourite?: boolean }) {
+export function RecipeSheet({ r, onClose, action, foodNotes = "", canFavourite = false, onAddToList }: { r: Recipe; onClose: () => void; action?: { label: string; run: () => void }; foodNotes?: string; canFavourite?: boolean; onAddToList?: () => void }) {
+  const [listed, setListed] = useState(false);
   const m = recipeMacros(r);
   const { isFav, toggle } = useFavouriteRecipes();
   const fav = isFav(r.id);
@@ -177,6 +178,7 @@ export function RecipeSheet({ r, onClose, action, foodNotes = "", canFavourite =
           <h3 className="h3">Method</h3>
           <ol className="rcp-steps">{r.steps.map((s, n) => <li key={n}>{s}</li>)}</ol>
         </div>
+        {onAddToList && <button className="btn sec block" disabled={listed} onClick={() => { onAddToList(); setListed(true); }}><Icons.basket width={16} height={16} /> {listed ? "On your shopping list" : "Add ingredients to shopping list"}</button>}
         {action && <button className="btn act block" onClick={() => { action.run(); onClose(); }}>{action.label}</button>}
       </div>
     </Sheet>
@@ -231,7 +233,7 @@ export function ShoppingSheet({ plan, onClose, recipes = [] }: { plan: MealPlan;
 
 /* ---------- Client: today's plan ---------- */
 
-export function ClientPlan({ plan, food, day, coachName, onLog, training = null }: { plan: MealPlan; food: FoodEntry[]; day: string; coachName: string; onLog: (meal: Meal, items: PlanItem[]) => void; training?: boolean | null }) {
+export function ClientPlan({ plan, food, day, coachName, onLog, training = null, onShop }: { plan: MealPlan; food: FoodEntry[]; day: string; coachName: string; onLog: (meal: Meal, items: PlanItem[]) => void; training?: boolean | null; /** Open the shopping list tab instead of the sheet. */ onShop?: () => void }) {
   // Opens on "Training day" when there's a workout that day, "Rest day" when not (if the coach named the days that way).
   const [dayId, setDayId] = useState(planDayFor(plan, training)?.id ?? plan.days[0]?.id ?? "");
   const [shop, setShop] = useState(false);
@@ -270,7 +272,7 @@ export function ClientPlan({ plan, food, day, coachName, onLog, training = null 
           );
         })}
         {plan.note && <div className="small"><b>{coachName}:</b> {plan.note}</div>}
-        <button className="btn block" onClick={() => setShop(true)}><Icons.note width={16} height={16} /> Shopping list</button>
+        <button className="btn block" onClick={() => (onShop ? onShop() : setShop(true))}><Icons.basket width={16} height={16} /> Shopping list</button>
       </div>
       {shop && <ShoppingSheet plan={plan} recipes={coach} onClose={() => setShop(false)} />}
       {open && <RecipeSheet r={open} onClose={() => setOpen(null)} />}
@@ -652,5 +654,29 @@ function RecipeEditor({ start, isNew, api, onDone, onClose }: { start: Recipe; i
         {!isNew && <button className="link" style={{ alignSelf: "flex-start", color: "var(--crit)" }} disabled={busy} onClick={() => void remove()}>Delete recipe</button>}
       </div>
     </Sheet>
+  );
+}
+
+/* ---------- Client: what fits what's left today ---------- */
+
+/** Recipes that fit the calories still to eat today and help most with protein. Rules, not AI: the client picks. */
+export function FitsWhatsLeft({ left, meal, diet = [], onOpen }: { left: { kcal: number; proteinG: number }; meal: Meal; diet?: readonly RecipeTag[]; onOpen: (r: Recipe) => void }) {
+  const { recipes: coach } = useCoachRecipes();
+  const picks = fitsWhatsLeft(left, meal, { diet, coach });
+  if (!picks.length) return null;
+  return (
+    <section aria-label="What fits what's left">
+      <div className="sect"><h2 className="h2">Fits what's left</h2><Label kind="insight">Insight</Label></div>
+      <p className="tiny" style={{ margin: "0 0 8px" }}><span className="num">{Math.round(left.kcal).toLocaleString("en-GB")} kcal</span>{left.proteinG > 0 ? <> and <span className="num">{Math.round(left.proteinG)} g</span> protein</> : null} to go today. These fit.</p>
+      <div className="fit-row">
+        {picks.map((p) => (
+          <button key={p.recipe.id} type="button" className="fit-card" onClick={() => onOpen(p.recipe)}>
+            <RecipeImg r={p.recipe} className="fit-img" />
+            <b>{p.recipe.name}</b>
+            <span className="tiny num">{p.kcal} kcal · {p.proteinG} g protein</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

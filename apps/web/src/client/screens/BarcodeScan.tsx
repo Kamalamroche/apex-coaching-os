@@ -12,7 +12,7 @@ type DetectorCtor = new (o: { formats: string[] }) => DetectorLike;
  * Scan a food's barcode with the phone camera, or type the number. Uses the browser's own barcode reader where there is one
  * (Chrome on Android) and the ZXing reader elsewhere (Safari on iPhone has none), then looks the code up on Open Food Facts.
  */
-export function BarcodeScan({ onFound, onQuickAdd, onClose }: { onFound: (f: Food) => void; onQuickAdd: () => void; onClose: () => void }) {
+export function BarcodeScan({ onFound, onQuickAdd, onClose, bare = false }: { onFound: (f: Food) => void; onQuickAdd: () => void; onClose: () => void; /** Inside the food scanner: no sheet or title of its own. */ bare?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>({ k: "camera" });
   const [typed, setTyped] = useState("");
@@ -70,10 +70,9 @@ export function BarcodeScan({ onFound, onQuickAdd, onClose }: { onFound: (f: Foo
 
   const close = () => { stop.current(); onClose(); };
   const code = typed.replace(/\s+/g, "");
-  return (
-    <Sheet label="Scan a barcode" onClose={close}>
+  const body = (
       <div className="stack" style={{ gap: 12 }}>
-        <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Scan a barcode</h2><button className="iconbtn" aria-label="Close" onClick={close}><Icons.close width={16} height={16} /></button></div>
+        {!bare && <div className="sect" style={{ marginBottom: 0 }}><h2 className="h2">Scan a barcode</h2><button className="iconbtn" aria-label="Close" onClick={close}><Icons.close width={16} height={16} /></button></div>}
         {phase.k === "camera" && (
           <div className="scan-view">
             <video ref={video} playsInline muted />
@@ -103,6 +102,6 @@ export function BarcodeScan({ onFound, onQuickAdd, onClose }: { onFound: (f: Foo
         {code.length >= 8 && !isBarcode(code) && <div className="tiny" style={{ color: "var(--warn)" }}>That number doesn't look right. Check the digits under the bars.</div>}
         <div className="tiny">Food data from Open Food Facts, a free open database. Values come from the pack.</div>
       </div>
-    </Sheet>
   );
+  return bare ? body : <Sheet label="Scan a barcode" onClose={close}>{body}</Sheet>;
 }
