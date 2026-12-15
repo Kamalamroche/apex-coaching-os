@@ -183,3 +183,5 @@ details.card>summary::-webkit-details-marker{display:none}
 .ai-change s{color:var(--text3)}
 @media (prefers-reduced-motion:reduce){.ai-wait .ai-status-dot{animation:none}}
 .sheet>.chips,.sheet>section{flex-shrink:0}
+.btn.ask-ai{display:inline-flex;align-items:center;gap:8px}
+.btn.ask-ai .ai-mark{padding:0;border:0;background:none}

@@ -295,3 +295,34 @@ export function sampleAiChange(p: Program, nameOf: (exerciseId: number) => strin
   lines[i] = `${m[1]} ${to} ${m[3]} x 8 @ ${kg}kg${m[6]!.replace(/ RPE [\d.]+/, " RPE 7")}`;
   return { body: lines.join("\n"), note: `Changes: ${was} → ${to.toLowerCase()}, 8 reps at ${kg} kg, while her knee settles. Everything else is the same.` };
 }
+
+/* ---------- One tap from APEX into the assistant ---------- */
+
+/** Opens a new chat with the question typed in (ChatGPT and Claude both read ?q=; neither sends it on its own). */
+export function askAiUrl(app: "Claude" | "ChatGPT", text: string): string {
+  return `${app === "Claude" ? "https://claude.ai/new" : "https://chatgpt.com/"}?q=${encodeURIComponent(text)}`;
+}
+
+export interface AiAsk { id: string; title: string; text: string; /** Asks for one more detail first (what to change). */ needs?: { title: string; example: string } }
+
+const cmd = (id: string) => AI_COMMANDS.find((c) => c.id === id)!;
+
+/** What a coach asks most from the Brief. */
+export function briefAsks(): AiAsk[] {
+  return [
+    { id: "morning_check", title: "Who needs me today?", text: fillAiCommand(cmd("morning_check"), {}) },
+    { id: "check_in_replies", title: "Draft replies to this week's check-ins", text: fillAiCommand(cmd("check_in_replies"), {}) },
+    { id: "weekly_review", title: "Review everyone's week", text: fillAiCommand(cmd("weekly_review"), {}) },
+  ];
+}
+
+/** Asks about one client, from their profile or from Builder. `change` fills "Change a workout". */
+export function clientAsks(name: string, change = ""): AiAsk[] {
+  const first = name.split(" ")[0] || name;
+  return [
+    { id: "overview", title: `How is ${first} doing?`, text: `Use APEX client_overview and client_workouts for ${name}. In five short lines: how the last 4 weeks went, what's improving, anything that worries you, and one thing I should do or say this week. Don't change anything in APEX.` },
+    { id: "change_programme", title: `Change ${first}'s workout`, text: fillAiCommand(cmd("change_programme"), { client: name, change }), needs: { title: "What should change?", example: "sore knee this week: swap squats and lunges" } },
+    { id: "next_block", title: `Draft ${first}'s next block`, text: fillAiCommand(cmd("next_block"), { client: name }) },
+    { id: "check_in_reply", title: `Reply to ${first}'s last check-in`, text: `Read ${name}'s latest check-in in APEX (client_check_ins) and their last week of workouts. Write a short, warm reply in my voice, UK English, 2 to 3 sentences, that mentions something specific. I'll send it from APEX.` },
+  ];
+}

@@ -25,3 +25,15 @@ describe("programme as text", () => {
     expect(c.note).toBe("Changes: Goblet Squat → box squat, 8 reps at 12 kg, while her knee settles. Everything else is the same.");
   });
 });
+
+describe("asking from APEX", () => {
+  it("builds prefilled chat links and client asks", async () => {
+    const { askAiUrl, clientAsks, briefAsks } = await import("./aiConnect");
+    expect(askAiUrl("ChatGPT", "Who needs me today?")).toBe("https://chatgpt.com/?q=Who%20needs%20me%20today%3F");
+    expect(askAiUrl("Claude", "a&b")).toBe("https://claude.ai/new?q=a%26b");
+    const asks = clientAsks("Priya Sharma", "swap squats");
+    expect(asks.map((a) => a.title)).toEqual(["How is Priya doing?", "Change Priya's workout", "Draft Priya's next block", "Reply to Priya's last check-in"]);
+    expect(asks[1]!.text).toContain("Change only this: swap squats.");
+    expect(briefAsks()[0]!.text).toMatch(/^Use APEX coach_today/);
+  });
+});

@@ -11,6 +11,8 @@ import { PlateauFixes, usePlateaus } from "./Plateaus";
 import { Calendar, CalendarCard } from "./Calendar";
 import { TwinQueue } from "./Twin";
 import { ReviewMode } from "./ReviewMode";
+import { AskAi, useAiApps } from "./AskAi";
+import { briefAsks } from "@apex/core";
 import { EndingCard } from "./EndingCard";
 import { SessionPrep } from "./SessionPrep";
 import type { LiveClient } from "../../data/coach";
@@ -123,6 +125,7 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
         else if (id === "page") (openPage ?? openBusiness)?.();
         else { setCalendarMode(id === "hours" ? "hours" : "services"); setCalendar(true); }
       }} />
+      <AskAiCard live={live} say={say} />
       <button className="rv-cta full" onClick={() => setReview(true)}>
         <span className="rv-ic"><Icons.check width={20} height={20} /></span>
         <span className="grow"><b>Weekly review</b><br /><span className="small">Every client who needs you, one at a time, then APEX Twin's drafts for everyone else</span></span>
@@ -376,5 +379,20 @@ function LiveProgressions({ say }: { say: (m: string) => void }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A slim strip on the Brief: the morning questions for ChatGPT or Claude, one tap away. Hidden until one is connected. */
+function AskAiCard({ live, say }: { live?: CoachLiveProps; say: (m: string) => void }) {
+  const apps = useAiApps(live);
+  if (!apps.length) return null;
+  return (
+    <div className="card row full" style={{ gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+      <div className="grow" style={{ minWidth: 180 }}>
+        <div className="h3">Who needs you today?</div>
+        <div className="tiny">Ask {apps.join(" or ")} for today's list, check-in replies or a weekly review, straight from your APEX data.</div>
+      </div>
+      <AskAi live={live} asks={() => briefAsks()} about="all your clients" say={say} />
+    </div>
   );
 }

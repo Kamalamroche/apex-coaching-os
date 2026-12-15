@@ -1,6 +1,7 @@
 import { FeatureSwitches } from "./FeatureSwitches";
 import { DEMO_FEATURES_CLIENT, demoFeatures } from "../../data/features";
 import { ProfileTabs } from "./ProfileTabs";
+import { AskAi } from "./AskAi";
 import { CLIENTS, DEMO_CLIENT_ID, exerciseFor, firstName, formatRest, type TrainingMode } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Label, Spark, riskColor, useUnits } from "@apex/ui";
@@ -23,7 +24,7 @@ import { CoachCardio, CoachRecovery } from "./CoachCardio";
 import { InviteShare } from "./InviteShare";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
-import { loadSpike } from "@apex/core";
+import { clientAsks, loadSpike } from "@apex/core";
 
 const DEMO_FEATURES = demoFeatures();
 
@@ -141,6 +142,7 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
       <div className="row">
         <Avatar initials={c.initials} size={56} tone={riskColor(c.risk)} />
         <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{c.name}</h1><div className="small">{c.plan} · {c.mode} · last seen {c.lastSeen.toLowerCase()}</div></div>
+        <AskAi asks={(d) => clientAsks(c.name, d)} about={c.name} say={say} compact />
       </div>
       <ProfileTabs tabs={profileTabs(c.id)} tab={tab} setTab={setTab} badge={(t) => (t === "Load" && c.id === DEMO_CLIENT_ID && spike ? "Spike" : null)} />
 

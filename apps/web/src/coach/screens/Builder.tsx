@@ -15,6 +15,8 @@ import { Copilot } from "./Copilot";
 import { CopyToClients } from "./CopyToClients";
 import { ImportPdf } from "./ImportPdf";
 import { AiDraftsCard, aiChange, useAiConnectApi } from "./AiDrafts";
+import { AskAi } from "./AskAi";
+import { clientAsks } from "@apex/core";
 import type { AiDraft } from "@apex/core";
 import { ProgramBar } from "./ProgramBar";
 import { ShelfSheet } from "../../app/CoachingParts";
@@ -254,7 +256,7 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
       <aside className="bld-side card flat"><LibraryPanel onAdd={(ex) => add(ex)} onOpenLibrary={() => setLibPage({ tab: "apex" })} /></aside>
       <section className="bld-main">
       {who}
-      <ProgramBar startBlock={start === "block"} say={say} onTemplates={() => setTemplatesOpen(true)} onCopilot={() => setCopilotOpen(true)} onPlan={() => setPlanOpen(true)} onCopyTo={live && (live.clients?.length ?? 0) > 1 ? () => setCopyOpen(true) : undefined} onShelf={coaching ? () => setShelfOpen(true) : undefined} />
+      <ProgramBar startBlock={start === "block"} say={say} onTemplates={() => setTemplatesOpen(true)} onCopilot={() => setCopilotOpen(true)} onPlan={() => setPlanOpen(true)} onCopyTo={live && (live.clients?.length ?? 0) > 1 ? () => setCopyOpen(true) : undefined} onShelf={coaching ? () => setShelfOpen(true) : undefined} askAi={clientName ? <AskAi live={live} asks={(d) => clientAsks(clientName, d)} about={clientName} say={say} compact /> : undefined} />
       {shelfOpen && <ShelfSheet onClose={() => setShelfOpen(false)} say={say} />}
       {copyOpen && live && <CopyToClients live={live} say={say} onClose={() => setCopyOpen(false)} />}
       <AiDraftsCard live={live} onOpen={openDraft} refresh={draftsNonce} say={say} program={status === "ready" ? program : undefined} />
