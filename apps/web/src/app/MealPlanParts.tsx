@@ -2,6 +2,7 @@ import {
   FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, fitsWhatsLeft, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost, recipeOfTheDay, searchRecipes,
   type FoodEntry, type Meal, type MealPlan, type NutritionTargets, type PlanItem, type Recipe, type RecipeTag,
 } from "@apex/core";
+import { PlateTotal } from "./FoodScanParts";
 import { Icons, Label, Sheet } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { recipePhotoFromFile, useCoachRecipes } from "../data/coachRecipes";
@@ -243,37 +244,43 @@ export function ClientPlan({ plan, food, day, coachName, onLog, training = null,
   if (!d) return null;
   const total = planDayTotals(d);
   return (
-    <section>
-      <div className="sect"><h2 className="h2">Your plan</h2><Label kind="dec">Coach decision</Label></div>
-      <div className="card stack plan-card">
-        {plan.days.length > 1 && (
-          <div className="seg" role="tablist" aria-label="Plan day">
-            {plan.days.map((x) => <button key={x.id} type="button" role="tab" aria-selected={x.id === d.id} className={x.id === d.id ? "on" : ""} onClick={() => setDayId(x.id)}>{x.name}</button>)}
+    <section className="pm stack">
+      <div className="pm-top">
+        {plan.days.length > 1 ? (
+          <div className="chips hm-seg sm" role="tablist" aria-label="Plan day">
+            {plan.days.map((x) => <button key={x.id} type="button" role="tab" aria-selected={x.id === d.id} className={`chip${x.id === d.id ? " on" : ""}`} onClick={() => setDayId(x.id)}>{x.name}</button>)}
           </div>
-        )}
-        <div className="plan-total tiny"><span><b className="num">{r0(total.kcal).toLocaleString("en-GB")}</b> kcal</span><span>P <b className="num">{r0(total.proteinG)}</b></span><span>C <b className="num">{r0(total.carbsG)}</b></span><span>F <b className="num">{r0(total.fatG)}</b></span></div>
-        {MEALS.map((m) => {
-          const items = d.meals[m.key];
-          if (!items.length) return null;
-          const logged = mealLogged(food, day, m.key, items);
-          return (
-            <div key={m.key} className={`plan-meal${logged ? " done" : ""}`} style={{ ["--tone" as string]: MEAL_TONE[m.key] }}>
-              <div className="plan-meal-head"><span className="tiny caps">{m.label}</span><span className="tiny num">{r0(mealTotals(items).kcal)} kcal</span></div>
+        ) : <span className="h3">{d.name}</span>}
+        <Label kind="dec">Coach decision</Label>
+      </div>
+      <PlateTotal total={{ kcal: r0(total.kcal), proteinG: r0(total.proteinG), carbsG: r0(total.carbsG), fatG: r0(total.fatG) }} />
+      {MEALS.map((m) => {
+        const items = d.meals[m.key];
+        if (!items.length) return null;
+        const logged = mealLogged(food, day, m.key, items);
+        return (
+          <article key={m.key} className={`pm-meal${logged ? " done" : ""}`}>
+            <div className="pm-head">
+              <img className="pm-meal-img" src={`/meals/${m.key}.webp`} alt="" aria-hidden="true" loading="lazy" />
+              <div className="grow"><h3 className="h3">{m.label}</h3><span className="tiny num">{r0(mealTotals(items).kcal)} kcal · P {r0(mealTotals(items).proteinG)} g</span></div>
+              {logged && <span className="pm-done" aria-label="Logged"><Icons.check width={15} height={15} /></span>}
+            </div>
+            <div className="pm-items">
               {items.map((i) => {
                 const r = i.recipeId ? recipeById(i.recipeId, coach) : undefined;
                 return r
-                  ? <button key={i.id} type="button" className="plan-item link-like" onClick={() => setOpen(r)}><RecipeImg r={r} small className="plan-thumb" />{i.name}<Icons.forward width={14} height={14} /></button>
-                  : <div key={i.id} className="plan-item">{i.name}</div>;
+                  ? <button key={i.id} type="button" className="pm-item" onClick={() => setOpen(r)}><RecipeImg r={r} small className="pm-thumb" /><span className="grow"><b>{i.name}</b><span className="tiny num">{r0(i.kcal)} kcal · P {r0(i.proteinG)} g</span></span><Icons.forward width={16} height={16} /></button>
+                  : <div key={i.id} className="pm-item plain"><span className="pm-dot" aria-hidden="true" /><span className="grow"><b>{i.name}</b><span className="tiny num">{r0(i.kcal)} kcal</span></span></div>;
               })}
-              <button className={`btn sm ghost plan-log${logged ? " is-logged" : ""}`} disabled={logged} onClick={() => onLog(m.key, items)}>
-                <Icons.check width={14} height={14} /> {logged ? "Logged" : "Ate as planned"}
-              </button>
             </div>
-          );
-        })}
-        {plan.note && <div className="small"><b>{coachName}:</b> {plan.note}</div>}
-        <button className="btn block" onClick={() => (onShop ? onShop() : setShop(true))}><Icons.basket width={16} height={16} /> Shopping list</button>
-      </div>
+            <button className={`pm-log${logged ? " is-logged" : ""}`} disabled={logged} onClick={() => onLog(m.key, items)}>
+              <Icons.check width={15} height={15} /> {logged ? "Logged" : "Ate as planned"}
+            </button>
+          </article>
+        );
+      })}
+      {plan.note && <div className="pm-note"><span className="pm-note-ic" aria-hidden="true"><Icons.chat width={15} height={15} /></span><span className="small"><b>{coachName}</b>{plan.note}</span></div>}
+      <button className="pm-shop" onClick={() => (onShop ? onShop() : setShop(true))}><Icons.basket width={17} height={17} /> Shopping list for this plan<Icons.forward width={16} height={16} /></button>
       {shop && <ShoppingSheet plan={plan} recipes={coach} onClose={() => setShop(false)} />}
       {open && <RecipeSheet r={open} onClose={() => setOpen(null)} />}
     </section>

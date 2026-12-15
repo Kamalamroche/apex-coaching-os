@@ -18,6 +18,7 @@ import { FitsWhatsLeft } from "../../app/MealPlanParts";
 import { useShopping } from "../../data/shopping";
 import { useCoachFoods } from "../../data/coachRecipes";
 import { FinishDay, WindowTimer } from "../../app/NutritionRound2Parts";
+import { NutBanner, NutTile } from "../../app/NutritionLookParts";
 import { FinderBar, FinderRowView, FinderTiles, FinderTray, type FinderSource } from "../../app/FoodFinderParts";
 
 type NutView = "today" | "plan" | "recipes" | "list" | "week";
@@ -136,13 +137,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
     setQuick(false);
   };
 
-  if (s.status !== "ready") return <><div><div className="eyebrow">Nutrition</div><h1 className="h1">Food today</h1></div><LifestyleStatus state={s} /></>;
-  return (
-    <>
-      <div className="seg nut-views" role="tablist" aria-label="Nutrition">
-        {NUT_VIEWS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => setView(k)}>{label}</button>)}
-      </div>
-      {(view === "today" || view === "plan") && <div className="daystrip nut-days" role="tablist" aria-label="Day of the week">
+  const dayStrip = (
+<div className="daystrip nut-days" role="tablist" aria-label="Day of the week">
         {days.map((d) => {
           const logged = s.food.some((f) => f.day === d);
           const future = d > today;
@@ -155,7 +151,18 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
             </button>
           );
         })}
-      </div>}
+      </div>
+  );
+  const planDay = s.mealPlan?.days.length ? s.mealPlan : null;
+  const proteinDays = t ? week.days.filter((d) => d.logged && d.totals.proteinG >= t.proteinG * 0.95).length : 0;
+
+  if (s.status !== "ready") return <><div><div className="eyebrow">Nutrition</div><h1 className="h1">Food today</h1></div><LifestyleStatus state={s} /></>;
+  return (
+    <>
+      <div className="chips hm-seg nut-views" role="tablist" aria-label="Nutrition">
+        {NUT_VIEWS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={view === k} className={`chip${view === k ? " on" : ""}`} onClick={() => setView(k)}>{label}</button>)}
+      </div>
+      {view === "today" && dayStrip}
       {view === "today" && <>
       <FuelHero
         kicker={`Nutrition · ${isToday ? "today" : dayName(day)}`}
@@ -340,6 +347,8 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
         onQuickAdd={() => { setScanner(null); setAdding(true); setQuick(true); }}
         onPlate={logPlate} />}
       {view === "plan" && <>
+      <NutBanner src="/food-banners/plan.webp" title="Your plan" caption={planDay ? `From ${coachName}` : "Recipes for every meal"} />
+      {dayStrip}
       {s.mealPlan && s.mealPlan.days.length > 0 && (
         <ClientPlan key={`${day}-${!!session}`} onShop={() => setView("list")} plan={s.mealPlan} food={s.food} day={day} coachName={coachName} training={hasProgram ? !!session : null}
           onLog={(m, items) => items.forEach((i) => store.addFood({ id: crypto.randomUUID(), day, meal: m, name: i.name, kcal: i.kcal, proteinG: i.proteinG, carbsG: i.carbsG, fatG: i.fatG }))} />
@@ -355,17 +364,14 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
       {view === "recipes" && <RecipeShelf key={(s.intake?.answers.diet ?? []).join()} diet={s.intake?.answers.diet ?? []} foodNotes={s.intake?.answers.foodNotes ?? ""} onOpen={setRecipe} featureMeal={mealNow()} seed={Number(today.slice(8))} />}
       {view === "list" && <ShoppingTab plan={s.mealPlan ?? null} coachName={coachName} onRecipes={() => setView("recipes")} />}
       {view === "week" && <>
-      {split && look.carbsFat && (
-        <section className="card stack" style={{ gap: 10 }}>
-          <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Where your calories come from</h3><span className="tiny">{isToday ? "Today" : dayName(day)}</span></div>
-          <SplitBar label="Eaten" s={split} />
-          {planSplit && <SplitBar label="Plan" s={planSplit} muted />}
-          <div className="rc-legend tiny"><span><i style={{ background: "var(--viz-1)" }} />Protein</span><span><i style={{ background: "var(--act)" }} />Carbs</span><span><i style={{ background: "var(--viz-3)" }} />Fat</span></div>
-        </section>
+      <NutBanner src="/food-banners/week.webp" title="Your week" caption={`${week.loggedDays} of 7 days logged`} />
+      {look.numbers && week.loggedDays > 0 && (
+        <div className="nt-row">
+          <NutTile icon={<Icons.flame width={17} height={17} />} tone="var(--act)" value={week.avg.kcal.toLocaleString("en-GB")} label={t ? `kcal a day · goal ${t.kcal.toLocaleString("en-GB")}` : "kcal a day"} ring={t ? week.avg.kcal / t.kcal : null} />
+          <NutTile icon={<Icons.protein width={17} height={17} />} tone="var(--viz-1)" value={t ? `${proteinDays}` : `${Math.round(week.avg.proteinG)}`} unit={t ? "/7" : " g"} label={t ? "days protein hit" : "protein a day"} ring={t ? proteinDays / 7 : null} />
+          <NutTile icon={<Icons.check width={17} height={17} />} tone="var(--good)" value={`${week.loggedDays}`} unit="/7" label={streak > 1 ? `logged · ${streak}-day streak` : "days logged"} ring={week.loggedDays / 7} />
+        </div>
       )}
-
-      {t && look.numbers && <ProteinSpread food={s.food} day={day} proteinG={t.proteinG} />}
-
       {week.loggedDays > 0 && look.numbers && (
         <section>
           <div className="sect"><h2 className="h2">This week</h2><span className="tiny">{week.loggedDays} of 7 days logged</span></div>
@@ -381,6 +387,17 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
           </div>
         </section>
       )}
+      {split && look.carbsFat && (
+        <section className="card stack" style={{ gap: 10 }}>
+          <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Where your calories come from</h3><span className="tiny">{isToday ? "Today" : dayName(day)}</span></div>
+          <SplitBar label="Eaten" s={split} />
+          {planSplit && <SplitBar label="Plan" s={planSplit} muted />}
+          <div className="rc-legend tiny"><span><i style={{ background: "var(--viz-1)" }} />Protein</span><span><i style={{ background: "var(--act)" }} />Carbs</span><span><i style={{ background: "var(--viz-3)" }} />Fat</span></div>
+        </section>
+      )}
+
+      {t && look.numbers && <ProteinSpread food={s.food} day={day} proteinG={t.proteinG} />}
+
         {!(week.loggedDays > 0 && look.numbers) && <div className="card small">{look.numbers ? "Log a few days of food and your week shows here: averages, where your calories come from and protein through the day." : `${coachName} sees how your week went from your ${look.portions ? "hand portions" : "meal photos"}.`}</div>}
       </>}
       {recipe && <RecipeSheet r={recipe} canFavourite foodNotes={s.intake?.answers.foodNotes ?? ""} onClose={() => setRecipe(null)}
