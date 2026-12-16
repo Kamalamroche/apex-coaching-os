@@ -3,6 +3,7 @@ import { ClassCard } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useExtras } from "../../data/extras";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Client: the coach's group classes. Book a place, join the waitlist when full, or drop out. */
 export function Classes({ say }: { say: (m: string) => void }) {
@@ -31,7 +32,7 @@ export function Classes({ say }: { say: (m: string) => void }) {
 
   return (
     <>
-      <div><div className="eyebrow">More</div><h1 className="h1">Group classes</h1></div>
+      <PageBanner pic="classes" title="Classes" caption="Train together" />
       {error && <div className="card small">{error}</div>}
       {!list && !error && <div className="card small">Loading…</div>}
       {list && list.length === 0 && <div className="card small">No classes coming up. When {coachName} adds one, you can book it here.</div>}

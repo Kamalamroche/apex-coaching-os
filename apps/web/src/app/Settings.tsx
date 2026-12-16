@@ -25,17 +25,17 @@ export function UnitsAndLanguage({ heading = true }: { heading?: boolean }) {
 
       <section className="card stack full" style={{ gap: 14 }}>
         <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">{t("Units")}</h3><span className="tiny">{t(mode === "live" ? "Saved to your account" : "Saved on this device")}</span></div>
-        <div className="seg" role="radiogroup" aria-label={t("Units")}>
+        <div className="chips hm-seg sm set-seg" role="radiogroup" aria-label={t("Units")}>
           {([[METRIC, "Metric"], [IMPERIAL, "US / imperial"]] as const).map(([p, label]) => (
-            <button key={label} type="button" role="radio" aria-checked={same(units, p)} className={same(units, p) ? "on" : ""} onClick={() => setPrefs({ units: p })}>{t(label)}</button>
+            <button key={label} type="button" role="radio" aria-checked={same(units, p)} className={`chip${same(units, p) ? " on" : ""}`} onClick={() => setPrefs({ units: p })}>{t(label)}</button>
           ))}
         </div>
         {ROWS.map((r) => (
           <div key={r.key} className="stack" style={{ gap: 6 }}>
             <span className="small" style={{ fontWeight: 700, color: "var(--text)" }}>{t(r.label)}</span>
-            <div className="seg" role="radiogroup" aria-label={t(r.label)}>
+            <div className="chips hm-seg sm set-seg" role="radiogroup" aria-label={t(r.label)}>
               {r.options.map(([v, label]) => (
-                <button key={v} type="button" role="radio" aria-checked={units[r.key] === v} className={units[r.key] === v ? "on" : ""} onClick={() => setUnits({ [r.key]: v })}>{t(label)}</button>
+                <button key={v} type="button" role="radio" aria-checked={units[r.key] === v} className={`chip${units[r.key] === v ? " on" : ""}`} onClick={() => setUnits({ [r.key]: v })}>{t(label)}</button>
               ))}
             </div>
           </div>

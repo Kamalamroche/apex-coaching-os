@@ -3,6 +3,7 @@ import { Label } from "@apex/ui";
 import { useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useActivities, useActivityContext } from "../../data/ActivityContext";
+import { PageBanner } from "../../app/PageBanner";
 
 /* What can feed APEX today and what is on the way. Plain text badges, no other company's logos. */
 const BADGE: Record<WearableProvider, string> = { garmin: "GA", whoop: "WH", oura: "OU", fitbit: "FB", polar: "PO" };
@@ -60,7 +61,7 @@ export function ConnectedApps({ say }: { say: (m: string) => void }) {
 
   return (
     <>
-      <div><div className="eyebrow">Settings</div><h1 className="h1">Connected apps</h1></div>
+      <PageBanner pic="connected" title="Apps" caption="Your watch and apps" />
       <p className="small" style={{ margin: 0 }}>What you connect shows up in Cardio, and {coachName} sees it on your profile. APEX only reads, with one exception: a workout goes to your Strava when you tap Send to Strava after a session. Nothing else is ever posted or changed.</p>
       <section>
         <div className="sect"><h2 className="h2">Works now</h2></div>
