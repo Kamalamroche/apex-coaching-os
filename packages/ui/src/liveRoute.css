@@ -22,7 +22,7 @@
 .calm-motion .lr-pulse,.calm-motion .lr-radar::before,.calm-motion .lr-radar::after{animation:none}
 
 /* ---------- Record screen (Cardio → Record) ---------- */
-.rec{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--text)}
+.rec{animation:none !important;position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--text)}
 .rec-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 14px 0}
 .rec-gps{cursor:default;color:var(--text)}
 .rec-bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
@@ -57,7 +57,7 @@
 .rec-ctrl{display:flex;gap:10px}
 .rec-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:58px;min-height:0;border-radius:999px;font:700 16px/1 var(--head);cursor:pointer;border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--text)}
 .rec-btn.act{background:var(--act);border-color:var(--act);color:var(--act-ink)}
-.rec.paused .rec-stats>div b{color:var(--text2)}
+.rec.rec-paused .rec-stats>div b{color:var(--text2)}
 .rec-finish{position:fixed;inset:0;z-index:75;display:flex;align-items:flex-end;justify-content:center;background:rgba(13,15,19,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .rec-finish-card{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px;padding:20px 16px max(20px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--card);border-top:1px solid var(--line2)}
 .rec-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -78,3 +78,15 @@
 .cx-record small{display:block;margin-top:4px;font-size:12.5px;color:var(--text2);max-width:220px}
 .cx-record>svg:last-child{position:relative;z-index:1;color:var(--text2)}
 .cx-record-go{position:relative;z-index:1;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--act);color:var(--act-ink)}
+
+/* Satellite view: real colours, no dimming filter; the shade at top and bottom keeps the numbers readable. */
+.lr-map.sat .lr-layer img{filter:none}
+.rec-sat{top:calc(max(14px,env(safe-area-inset-top)) + 104px)}
+.rec-sat.on{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.cx-map.sat.mode .cx-tiles img,.cx-map.sat .cx-tiles img{filter:none}
+.cx-map-sat{position:absolute;right:10px;top:10px;z-index:3;display:flex;gap:2px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cx-map-sat.mode{top:auto;bottom:228px;background:rgba(13,15,19,.6);border-color:rgba(255,255,255,.2)}
+.cx-map-sat button{border:0;background:none;color:var(--text2);font:600 11.5px/1 var(--ui);padding:7px 11px;border-radius:999px;min-height:0;cursor:pointer}
+.cx-map-sat.mode button{color:rgba(255,255,255,.75)}
+.cx-map-sat button.on{background:var(--text);color:var(--card)}
+.cx-map-sat.mode button.on{background:#FFFFFF;color:#0D0F13}

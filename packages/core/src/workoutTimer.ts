@@ -164,7 +164,7 @@ export function statusLine(s: TimerSetup, plan: LivePlan, v: LiveView): string {
   return `${total > 1 ? `Round ${roundOf(plan, v.index)} of ${total}. ` : ""}${when}${v.status === "paused" ? " Paused." : ""}`;
 }
 
-export const TIMER_HELP = "You can say: start. Pause. Resume. Next. Back. Add 30 seconds. Where am I. Reset. Finish.";
+export const TIMER_HELP = "You can say: start. Pause. Resume. Next. Back. Add 30 seconds. Round, to count a round. Where am I. Reset. Finish.";
 
 /* ---------- What the client can say ---------- */
 
@@ -179,6 +179,7 @@ export type TimerCommand =
   | { kind: "reset" }
   | { kind: "finish" }
   | { kind: "help" }
+  | { kind: "tally" }
   | { kind: "stopListening" };
 
 const has = (t: string, re: RegExp) => re.test(t);
@@ -190,6 +191,7 @@ export function parseTimerCommand(heard: string): TimerCommand | null {
   if (has(t, / (finish|end|stop) (the )?(timer|workout|session) | i'?m (done|finished) | finish /)) return { kind: "finish" };
   if (has(t, / (reset|restart|start (again|over)) /)) return { kind: "reset" };
   if (has(t, / (pause|hold on|hang on|wait|stop) /)) return { kind: "pause" };
+  if (has(t, / (round done|round|plus 1|lap|tally) /) && !has(t, / (where|what|how|next|skip|back|previous) /)) return { kind: "tally" };
   if (has(t, / (resume|continue|carry on|unpause|keep going) /)) return { kind: "resume" };
   const num = /(\d+)/.exec(t);
   if (num && has(t, / (add|more|extra|plus|another) /)) {

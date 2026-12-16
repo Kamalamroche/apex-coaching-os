@@ -1,6 +1,6 @@
 import { TILE, fitView, tilesFor, worldPx, type MapView } from "@apex/core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { TILE_CREDIT, tileSrc } from "./ActivityViz";
+import { SAT_CREDIT, TILE_CREDIT, tileSrc } from "./ActivityViz";
 import "./liveRoute.css";
 
 /* The live map while a run, ride or walk is being recorded: dark street tiles, the route so far in orange, where the
@@ -26,7 +26,7 @@ function useSize<T extends HTMLElement>(): [React.RefObject<T>, number, number] 
 /** Metres per screen pixel at a latitude and zoom, on 256-pixel tiles. */
 const metresPerPx = (lat: number, z: number) => (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
 
-export function LiveRouteMap({ route, here, accuracy, follow, paused, children }: {
+export function LiveRouteMap({ route, here, accuracy, follow, paused, satellite = false, children }: {
   route: [number, number][];
   here: [number, number] | null;
   /** Metres, from the phone. */
@@ -34,6 +34,8 @@ export function LiveRouteMap({ route, here, accuracy, follow, paused, children }
   /** True: centred on the athlete at street level. False: the whole route fits. */
   follow: boolean;
   paused?: boolean;
+  /** Satellite pictures instead of the dark street map (only when a provider is set up). */
+  satellite?: boolean;
   children?: ReactNode;
 }) {
   const [box, width, height] = useSize<HTMLDivElement>();
@@ -66,11 +68,11 @@ export function LiveRouteMap({ route, here, accuracy, follow, paused, children }
   }, [route, here, accuracy, follow, width, height]);
 
   return (
-    <div ref={box} className="lr-map" aria-label="Live map">
+    <div ref={box} className={`lr-map ${satellite ? "sat" : ""}`} aria-label="Live map">
       {drawn && (
         <div key={`${drawn.zoom}-${follow}`} className="lr-layer" style={{ transform: `translate(${drawn.shift[0].toFixed(1)}px, ${drawn.shift[1].toFixed(1)}px)` }}>
           {failed < 3 && drawn.tiles.map((t) => (
-            <img key={`${t.z}-${t.x}-${t.y}-${t.x0}`} src={tileSrc(t, true)} alt="" width={TILE} height={TILE} decoding="async" draggable={false}
+            <img key={`${satellite}-${t.z}-${t.x}-${t.y}-${t.x0}`} src={tileSrc(t, true, satellite)} alt="" width={TILE} height={TILE} decoding="async" draggable={false}
               style={{ left: t.x0, top: t.y0 }} onError={() => setFailed((n) => n + 1)} />
           ))}
           <svg className="lr-svg" width="1" height="1" aria-hidden>
@@ -92,7 +94,7 @@ export function LiveRouteMap({ route, here, accuracy, follow, paused, children }
       <div className="lr-grid" aria-hidden />
       {!drawn && <div className="lr-wait"><span className="lr-radar" aria-hidden /></div>}
       {children}
-      {drawn && failed < 3 && <span className="lr-credit">{TILE_CREDIT}</span>}
+      {drawn && failed < 3 && <span className="lr-credit">{satellite ? SAT_CREDIT : TILE_CREDIT}</span>}
     </div>
   );
 }
