@@ -58,6 +58,8 @@ export { PocketLock, type PocketView } from "./handsFree";
 export { RepCamOverlay, RepCamResult, type RepCamLive, type RepCamResultView } from "./repCam";
 export { CheckInTimelineCard } from "./checkInTimeline";
 export { LiveTimerFace, type LiveFace } from "./liveTimer";
+export { LiveRouteMap } from "./liveRoute";
+export { TimerControls, TimerDial, TimerKindArt, TimerStepper, type TimerDialView } from "./workoutTimer";
 export { AssessmentProfile, CameraGuide, CompareTable, PostureView, ScoreScale } from "./assessment";
 export { TestDemo } from "./testDemo";
 export { QuickFind, useQuickFindKeys } from "./quickFind";

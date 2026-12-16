@@ -6,6 +6,8 @@ import { useAppInfo } from "../../app/AppContext";
 import { useActivities, useActivityContext } from "../../data/ActivityContext";
 import { ConnectedApps } from "./ConnectedApps";
 import { useViewScroll } from "../../app/useViewScroll";
+import { RecordActivity } from "./RecordActivity";
+import { useFeatures } from "../../data/features";
 
 /** Re-sync Strava on open if the last sync is older than this. */
 const STALE_MS = 15 * 60 * 1000;
@@ -19,6 +21,9 @@ export function Cardio({ say }: { say: (m: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "apps">("list");
   const [logging, setLogging] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const feature = useFeatures();
+  const canRecord = feature("record") && typeof navigator !== "undefined" && !!navigator.geolocation;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -57,6 +62,9 @@ export function Cardio({ say }: { say: (m: string) => void }) {
 
   const shown = activities.find((a) => a.id === open);
   useViewScroll(shown ? `a:${shown.id}` : view === "apps" ? "apps" : null);
+  if (recording) {
+    return <RecordActivity onClose={() => setRecording(false)} onSaved={(a) => { store.save([a]); setRecording(false); setOpen(a.id); say(`${a.name} saved · ${coachName} can see it`); }} />;
+  }
   if (shown) return <Detail activity={shown} all={activities} onBack={() => setOpen(null)} say={say} />;
   if (view === "apps") return <><BackLink onClick={() => setView("list")}>Cardio</BackLink><ConnectedApps say={say} /></>;
 
@@ -88,8 +96,15 @@ export function Cardio({ say }: { say: (m: string) => void }) {
           ))}
         </div>
       )}
+      {canRecord && (
+        <button className="cx-record dark-scope" onClick={() => { setRecording(true); window.scrollTo(0, 0); }}>
+          <span className="cx-record-go" aria-hidden><Icons.heading width={22} height={22} /></span>
+          <span className="grow"><b>Record a run, ride or walk</b><small>Live map, pace and a coach voice every {u.distance === "mi" ? "mile" : "km"}. Hands-free.</small></span>
+          <Icons.forward width={18} height={18} />
+        </button>
+      )}
       <div className="cx-actions">
-        <button className="btn act" onClick={() => setLogging(true)}><Icons.plus width={18} height={18} /> Log activity</button>
+        <button className={`btn ${canRecord ? "ghost" : "act"}`} onClick={() => setLogging(true)}><Icons.plus width={18} height={18} /> Log activity</button>
         <button className="btn ghost" onClick={() => fileRef.current?.click()} disabled={busy}><Icons.upload width={18} height={18} /> {busy ? "Reading…" : "Upload file"}</button>
         <input ref={fileRef} type="file" accept=".gpx,.tcx,.fit,application/gpx+xml,application/vnd.garmin.tcx+xml" multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
         <button className="btn ghost wide" onClick={() => setView("apps")}>

@@ -52,7 +52,7 @@ export function useDarkTheme(): boolean {
 }
 
 /** The width an element is drawn at, kept up to date as it resizes. */
-function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
+export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
   useEffect(() => {
@@ -74,8 +74,8 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
  */
 const TILE_URL: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_MAP_TILES
   || "https://{s}.basemaps.cartocdn.com/{theme}/{z}/{x}/{y}@2x.png";
-const TILE_CREDIT = "© OpenStreetMap contributors © CARTO";
-const tileSrc = (t: TileRef, dark: boolean) =>
+export const TILE_CREDIT = "© OpenStreetMap contributors © CARTO";
+export const tileSrc = (t: TileRef, dark: boolean) =>
   TILE_URL.replace("{s}", "abcd"[(t.x + t.y) % 4]!).replace("{theme}", dark ? "dark_all" : "light_all").replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
 
 type Metric = "pace" | "hr" | "ele";

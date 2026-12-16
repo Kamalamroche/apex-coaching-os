@@ -7,6 +7,8 @@ export const CLIENT_FEATURES = [
   { key: "nutrition", label: "Nutrition", note: "Food logging, targets and meal plans" },
   { key: "goals", label: "Goals", note: "Their goals and badges" },
   { key: "form", label: "Form checks", note: "Filming a set for you to check" },
+  { key: "record", label: "GPS recording", note: "Recording runs, rides and walks on their phone with a live map" },
+  { key: "timer", label: "Workout timer", note: "The hands-free interval, EMOM and AMRAP timer in Train" },
   { key: "mood", label: "Daily mood", note: "The “How are you feeling?” card on Today" },
   { key: "rings", label: "Rings and levels", note: "Daily rings, streaks and levels on Today" },
   { key: "dash", label: "Dash the ostrich", note: "The training buddy who moves with their day and fills up with their water" },

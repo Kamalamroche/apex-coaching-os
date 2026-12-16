@@ -42,8 +42,9 @@ export interface HandsFree {
   micProblem: string | null;
 }
 
-/** Speaks and listens while `on`. Every recognised phrase that is a command goes to onCommand. */
-export function useHandsFree(on: boolean, onCommand: (c: VoiceCommand, heard: string) => void): HandsFree {
+/** Speaks and listens while `on`. Every recognised phrase that is a command goes to onCommand. `parse` turns a phrase
+    into a command: the workout player's by default; the timer and GPS recording pass their own. */
+export function useHandsFree<C = VoiceCommand>(on: boolean, onCommand: (c: C, heard: string) => void, parse: (heard: string) => C | null = parseVoiceCommand as unknown as (heard: string) => C | null): HandsFree {
   const supported = useRef(handsFreeSupport()).current;
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
@@ -53,6 +54,8 @@ export function useHandsFree(on: boolean, onCommand: (c: VoiceCommand, heard: st
   const speaking = useRef(0);
   const cmd = useRef(onCommand);
   cmd.current = onCommand;
+  const parser = useRef(parse);
+  parser.current = parse;
   wantOn.current = on;
 
   const startRec = useCallback(() => {
@@ -69,7 +72,7 @@ export function useHandsFree(on: boolean, onCommand: (c: VoiceCommand, heard: st
         const text = res[0].transcript.trim();
         if (!text) continue;
         setHeard(text);
-        const c = parseVoiceCommand(text);
+        const c = parser.current(text);
         if (c) cmd.current(c, text);
       }
     };

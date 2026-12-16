@@ -1,0 +1,80 @@
+/* Hands-free workout timer. Setup tiles sit in the Train page; the running dial is full screen and always dark
+   (.dark-scope), so it reads the same in a bright gym and outdoors. */
+
+/* ---------- Setup ---------- */
+.wt-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wt-kind{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);background-image:var(--card-lift);box-shadow:var(--card-shadow);color:var(--text);text-align:left;cursor:pointer;min-height:0;transition:border-color .2s,transform .2s}
+.wt-kind b{font:700 16px/1.1 var(--head);letter-spacing:-.01em}
+.wt-kind small{font-size:12px;color:var(--text3);line-height:1.3}
+.wt-kind[aria-checked="true"]{border-color:var(--act);box-shadow:0 0 0 1px var(--act) inset,var(--card-shadow)}
+.wt-kind:active{transform:scale(.98)}
+.wt-art{width:64px;height:22px}
+.wt-art .w{fill:var(--act)}
+.wt-art .r{fill:var(--line2)}
+.wt-art .cap{fill:var(--text)}
+.wt-kind:not([aria-checked="true"]) .wt-art .w{fill:var(--text3)}
+
+.wt-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.wt-step{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--r);background:var(--bg2);border:1px solid var(--line)}
+.wt-step-label{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
+.wt-step-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wt-step-row b{font-size:24px;letter-spacing:-.02em}
+.wt-step-row button{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--text);font:600 20px/1 var(--ui);cursor:pointer;display:grid;place-items:center}
+.wt-step-row button:disabled{opacity:.35;cursor:default}
+
+.wt-voice{display:flex;flex-direction:column;gap:0}
+.wt-switch{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer}
+.wt-switch:first-child{border-top:0}
+.wt-switch .grow small{display:block;font-size:12px;color:var(--text3);margin-top:2px}
+.wt-switch input{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line2);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.wt-switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--card);transition:transform .2s}
+.wt-switch input:checked{background:var(--act)}
+.wt-switch input:checked::after{transform:translateX(18px)}
+.wt-ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--act-soft);color:var(--act);flex:none}
+
+/* ---------- Running ---------- */
+.wt-screen{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--text);display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));overflow:auto;
+  background-image:radial-gradient(90% 55% at 50% 38%,color-mix(in srgb,var(--act) 9%,transparent),transparent 70%)}
+.wt-screen.rest{background-image:radial-gradient(90% 55% at 50% 38%,color-mix(in srgb,var(--good) 8%,transparent),transparent 70%)}
+.wt-screen.paused,.wt-screen.done{background-image:none}
+.wt-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wt-pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--text2);font:600 12.5px/1 var(--ui);min-height:0;cursor:pointer}
+.wt-pill.on{color:var(--text);border-color:color-mix(in srgb,var(--act) 60%,var(--line2))}
+.wt-pill.on .wt-dot{background:var(--act);animation:wt-breathe 1.8s ease-in-out infinite}
+.wt-dot{width:7px;height:7px;border-radius:50%;background:var(--text3)}
+.wt-face{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:8px 0}
+.wt-top{align-self:stretch}
+.wt-title{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text3)}
+.wt-dial{position:relative;width:min(84vw,46vh,380px);aspect-ratio:1}
+.wt-dial svg{width:100%;height:100%;overflow:visible}
+.wt-dial line{stroke:var(--line2);stroke-linecap:round;transition:stroke .3s}
+.wt-dial line.on{stroke:var(--act)}
+.wt-face.rest .wt-dial line.on,.wt-face.ready .wt-dial line.on{stroke:var(--good)}
+.wt-face.paused .wt-dial line.on{stroke:var(--text3)}
+.wt-face.done .wt-dial line{stroke:var(--act)}
+.wt-orbit{fill:none;stroke:var(--line);stroke-width:.8;stroke-dasharray:1.2 3.2}
+.wt-head{fill:var(--text);stroke:var(--bg);stroke-width:2;transition:cx .25s linear,cy .25s linear}
+.wt-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.wt-phase{font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--act)}
+.wt-face.rest .wt-phase,.wt-face.ready .wt-phase{color:var(--good)}
+.wt-face.paused .wt-phase{color:var(--text3)}
+.wt-clock{font-size:min(22vw,11vh,96px);line-height:1;letter-spacing:-.05em;font-weight:600;font-variant-numeric:tabular-nums}
+.wt-name{font-size:15px;font-weight:600;color:var(--text2);max-width:70%;line-height:1.25}
+.wt-rounds{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:min(84vw,380px)}
+.wt-rounds i{width:18px;height:5px;border-radius:3px;background:var(--line2);transition:background .3s}
+.wt-rounds i.done{background:var(--act)}
+.wt-rounds i.now{background:color-mix(in srgb,var(--act) 45%,var(--line2));animation:wt-breathe 1.4s ease-in-out infinite}
+.wt-next{font-size:14px;color:var(--text2);min-height:20px}
+.wt-next span{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);margin-right:6px}
+.wt-ctrl{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:6px}
+.wt-round{width:56px;height:56px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 75%,transparent);color:var(--text);cursor:pointer}
+.wt-round:disabled{opacity:.35;cursor:default}
+.wt-play{width:84px;height:84px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;border:0;background:var(--act);color:var(--act-ink);cursor:pointer;box-shadow:0 14px 30px -16px rgba(0,0,0,.55)}
+.wt-play:active,.wt-round:active{transform:scale(.96)}
+.wt-extras{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.wt-heard{font-size:12.5px;color:var(--text3);text-align:center;min-height:18px}
+.wt-heard q{color:var(--text)}
+.wt-help{font-size:12px;color:var(--text3);text-align:center;line-height:1.5;max-width:340px;margin:0 auto}
+@keyframes wt-breathe{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.wt-pill.on .wt-dot,.wt-rounds i.now{animation:none}.wt-head{transition:none}}
+.calm-motion .wt-pill.on .wt-dot,.calm-motion .wt-rounds i.now{animation:none}
