@@ -67,7 +67,7 @@ export function ActivityView({ activity, all, showNote = true }: { activity: Act
           <span className="gpill"><SportIcon sport={a.sport} size={14} /> {sportLabel(a.sport)} · {whenLabel(a.startedAt)}</span>
           <h1 className="rm-title">{a.name}</h1>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-            <Label kind="data">{SOURCE_LABEL[a.source]}</Label>
+            <Label kind="data">{a.detail?.recordedOn === "phone" ? "Recorded with APEX" : SOURCE_LABEL[a.source]}</Label>
             {pbs.map((b) => <span key={b.label} className="cx-pb">★ {b.label} PB</span>)}
           </div>
         </div>

@@ -24,6 +24,8 @@ export * from "./smartTargets";
 export * from "./repCounter";
 export * from "./checkInTimeline";
 export * from "./liveSession";
+export * from "./workoutTimer";
+export * from "./gpsRecord";
 export * from "./budget";
 export { EATING_OUT, type EatingOutGuide } from "./data/eatingOut";
 export * from "./barcode";

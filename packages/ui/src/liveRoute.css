@@ -1,0 +1,80 @@
+/* Live GPS map. Fills its box; tiles glide as the athlete moves (one fix a second). */
+.lr-map{position:absolute;inset:0;overflow:hidden;background-color:var(--bg);background-image:repeating-linear-gradient(0deg,transparent 0 39px,rgba(255,255,255,.045) 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(255,255,255,.045) 39px 40px)}
+.lr-layer{position:absolute;left:0;top:0;transition:transform .95s linear;will-change:transform}
+.lr-layer img{position:absolute;width:256px;height:256px;max-width:none;filter:saturate(.55) brightness(.92) contrast(1.05)}
+.lr-grid{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(180deg,rgba(13,15,19,.88) 0%,rgba(13,15,19,.1) 22%,rgba(13,15,19,0) 45%,rgba(13,15,19,.55) 70%,rgba(13,15,19,.96) 100%)}
+.lr-svg{position:absolute;left:0;top:0;overflow:visible}
+.lr-me{transition:transform .95s linear}
+.lr-acc{fill:var(--data);fill-opacity:.1;stroke:var(--data);stroke-opacity:.35;stroke-width:1}
+.lr-dot{fill:var(--act);stroke:#FFFFFF;stroke-width:3}
+.lr-pulse{fill:var(--act);fill-opacity:.22;transform-origin:0 0;animation:lr-pulse 2s ease-out infinite}
+.lr-me.paused .lr-dot{fill:#717783}
+.lr-me.paused .lr-pulse{animation:none;fill-opacity:0}
+.lr-wait{position:absolute;inset:0;display:grid;place-items:center}
+.lr-radar{width:120px;height:120px;border-radius:50%;border:1px solid rgba(255,255,255,.18);position:relative}
+.lr-radar::before,.lr-radar::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--act);opacity:0;animation:lr-ring 2.4s ease-out infinite}
+.lr-radar::after{animation-delay:1.2s}
+.lr-credit{position:absolute;right:8px;bottom:4px;font-size:9px;color:rgba(255,255,255,.45);z-index:2}
+@keyframes lr-pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.8);opacity:0}}
+@keyframes lr-ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lr-layer,.lr-me{transition:none}.lr-pulse,.lr-radar::before,.lr-radar::after{animation:none}}
+.calm-motion .lr-pulse,.calm-motion .lr-radar::before,.calm-motion .lr-radar::after{animation:none}
+
+/* ---------- Record screen (Cardio → Record) ---------- */
+.rec{position:fixed;inset:0;z-index:70;background:var(--bg);color:var(--text)}
+.rec-top{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 14px 0}
+.rec-gps{cursor:default;color:var(--text)}
+.rec-bars{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.rec-bars i{width:3px;border-radius:1px;background:var(--line2)}
+.rec-bars i:nth-child(1){height:5px}.rec-bars i:nth-child(2){height:8px}.rec-bars i:nth-child(3){height:12px}
+.rec-gps.b1 .rec-bars i:nth-child(-n+1),.rec-gps.b2 .rec-bars i:nth-child(-n+2),.rec-gps.b3 .rec-bars i{background:var(--good)}
+.rec-gps.b1 .rec-bars i:nth-child(1){background:var(--warn)}
+.rec-follow{position:absolute;right:14px;top:calc(max(14px,env(safe-area-inset-top)) + 52px);z-index:3;width:44px;height:44px;min-height:0;padding:0;border-radius:14px;display:grid;place-items:center;border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--text);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rec-flag{position:absolute;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);z-index:3;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--card) 85%,transparent);border:1px solid var(--line2);font:600 12.5px/1 var(--ui);color:var(--text2);white-space:nowrap;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rec-panel{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;gap:14px;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+.rec-sports{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px;border-radius:18px;background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid var(--line2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.rec-sports button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:0;border:0;border-radius:14px;background:none;color:var(--text2);font:600 12px/1 var(--ui);cursor:pointer}
+.rec-sports button.on{background:var(--text);color:var(--bg)}
+.rec-ready{display:flex;align-items:center;gap:16px}
+.rec-ready-text{flex:1;min-width:0}
+.rec-ready-text b{display:block;font:700 24px/1.1 var(--head);letter-spacing:-.02em}
+.rec-ready-text small{display:block;margin-top:6px;font-size:12.5px;line-height:1.4;color:var(--text2)}
+.rec-go{position:relative;flex:none;width:96px;height:96px;min-height:0;padding:0;border-radius:50%;border:0;background:var(--act);color:var(--act-ink);font:700 16px/1 var(--head);letter-spacing:.02em;cursor:pointer;box-shadow:0 14px 30px -16px rgba(0,0,0,.6)}
+.rec-go::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--act) 55%,transparent)}
+.rec-go:disabled{background:var(--card2);color:var(--text3);cursor:default}
+.rec-go:disabled::before{border-color:var(--line2)}
+.rec-resume{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--card) 88%,transparent);border:1px solid var(--act);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.rec-resume b{display:block;font-size:15px}.rec-resume small{display:block;font-size:12.5px;color:var(--text2);margin-top:3px}
+.rec-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;border-radius:20px;overflow:hidden;background:var(--line);border:1px solid var(--line2)}
+.rec-stats>div{background:color-mix(in srgb,var(--card) 90%,transparent);padding:12px 14px;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.rec-stats small{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
+.rec-big{grid-column:span 3}
+.rec-big b{font-size:clamp(34px,10vw,52px);line-height:1;letter-spacing:-.04em;font-weight:600}
+.rec-big em{font-style:normal;font-size:.36em;letter-spacing:0;margin-left:4px;color:var(--text2)}
+.rec-small{grid-column:span 2}
+.rec-small b{font-size:17px;letter-spacing:-.02em}
+.rec-ctrl{display:flex;gap:10px}
+.rec-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:58px;min-height:0;border-radius:999px;font:700 16px/1 var(--head);cursor:pointer;border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 85%,transparent);color:var(--text)}
+.rec-btn.act{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.rec.paused .rec-stats>div b{color:var(--text2)}
+.rec-finish{position:fixed;inset:0;z-index:75;display:flex;align-items:flex-end;justify-content:center;background:rgba(13,15,19,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.rec-finish-card{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px;padding:20px 16px max(20px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--card);border-top:1px solid var(--line2)}
+.rec-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rec-sum div{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;background:var(--bg2)}
+.rec-sum small{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
+.rec-sum b{font-size:18px;letter-spacing:-.02em}
+
+/* The Record card on Cardio: a dark map-like panel, the same in light and dark themes. */
+.cx-record{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;padding:18px 16px;min-height:0;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--bg2);color:var(--text);text-align:left;cursor:pointer;
+  background-image:
+    linear-gradient(90deg,var(--bg2) 30%,color-mix(in srgb,var(--bg2) 55%,transparent)),
+    repeating-linear-gradient(0deg,transparent 0 27px,rgba(255,255,255,.05) 27px 28px),
+    repeating-linear-gradient(90deg,transparent 0 27px,rgba(255,255,255,.05) 27px 28px)}
+.cx-record::after{content:"";position:absolute;right:-14px;bottom:-14px;width:120px;height:56px;pointer-events:none;
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 70'%3E%3Cpath d='M6 58 C30 58 34 22 58 26 S86 60 104 44 S124 8 146 12' fill='none' stroke='%23FF6A1A' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='6' cy='58' r='4' fill='%23F5F5F3'/%3E%3Ccircle cx='146' cy='12' r='5' fill='%23FF6A1A' stroke='%23F5F5F3' stroke-width='2'/%3E%3C/svg%3E");opacity:.55}
+.cx-record .grow{position:relative;z-index:1}
+.cx-record b{display:block;font:700 17px/1.15 var(--head);letter-spacing:-.01em}
+.cx-record small{display:block;margin-top:4px;font-size:12.5px;color:var(--text2);max-width:220px}
+.cx-record>svg:last-child{position:relative;z-index:1;color:var(--text2)}
+.cx-record-go{position:relative;z-index:1;flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--act);color:var(--act-ink)}

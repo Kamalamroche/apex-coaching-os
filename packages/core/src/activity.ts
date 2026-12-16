@@ -70,6 +70,8 @@ export interface ActivityDetail {
   zonesMaxHr?: number;
   bests?: BestEffort[];
   poolLengthM?: number;
+  /** Recorded live with the phone's GPS in APEX (stored as a file-type activity, so no database change). */
+  recordedOn?: "phone";
 }
 
 export interface Activity {

@@ -5,6 +5,7 @@ import { useTrainingWeek } from "./Today";
 import { useMemo, useState } from "react";
 import { useStore } from "../../data/StoreContext";
 import { Cardio } from "./Cardio";
+import { WorkoutTimer } from "./WorkoutTimer";
 import { PagePeek, useDashFrequency } from "../../app/DashParts";
 import { ExerciseCard } from "./ExerciseCard";
 import { ShelfList } from "../../app/CoachingParts";
@@ -19,7 +20,7 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
   const on = useFeatures();
   const { coachName } = useAppInfo();
   const store = useStore();
-  const [mode, setMode] = useState<"strength" | "cardio">("strength");
+  const [mode, setMode] = useState<"strength" | "cardio" | "timer">("strength");
   const { workout, log, program, activeDay } = useApexState(store);
   const [area, setArea] = useState<(typeof AREAS)[number]>("All");
   const [type, setType] = useState<(typeof TYPES)[number]>("All");
@@ -35,9 +36,11 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
     <div className="chips hm-seg" role="tablist" aria-label="Training type">
       <button role="tab" aria-selected={mode === "strength"} className={`chip ${mode === "strength" ? "on" : ""}`} onClick={() => setMode("strength")}>Strength</button>
       <button role="tab" aria-selected={mode === "cardio"} className={`chip ${mode === "cardio" ? "on" : ""}`} onClick={() => setMode("cardio")}>Cardio</button>
+      {on("timer") && <button role="tab" aria-selected={mode === "timer"} className={`chip ${mode === "timer" ? "on" : ""}`} onClick={() => setMode("timer")}>Timer</button>}
     </div>
   );
   if (mode === "cardio") return <>{modes}<Cardio say={say} /></>;
+  if (mode === "timer" && on("timer")) return <>{modes}<WorkoutTimer /></>;
   if (selected) {
     return (
       <>
