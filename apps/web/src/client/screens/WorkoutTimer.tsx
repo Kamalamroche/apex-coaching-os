@@ -1,5 +1,5 @@
 import { DEFAULT_SETUP, HERO_IMAGES, TIMER_HELP, TIMER_KINDS, addTime, cleanSetup, endLive, liveClock, liveView, parseTimerCommand, pauseLive, resumeLive, skipLive, startLive, statusLine, timerClock, timerCue, timerPlan, timerSummary, type Heard, type LiveState, type TimerCommand, type TimerKind, type TimerSetup } from "@apex/core";
-import { HeroBackdrop, Icons, Label, ScriptTitle, TimerControls, TimerDial, TimerKindArt, TimerStepper, type TimerDialView } from "@apex/ui";
+import { HeroBackdrop, Icons, Label, RoundTally, ScriptTitle, TimerControls, TimerDial, TimerKindArt, TimerStepper, VoiceHint, type TimerDialView } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useHandsFree, useWakeLock } from "../../app/handsFree";
 
@@ -48,9 +48,9 @@ export function WorkoutTimer() {
         <div className="wt-kinds" role="radiogroup" aria-label="Timer type">
           {TIMER_KINDS.map((k) => (
             <button key={k.kind} type="button" role="radio" aria-checked={setup.kind === k.kind} className="wt-kind" onClick={() => setKind(k.kind)}>
+              <span><b>{k.label}</b><small>{k.line}</small></span>
               <TimerKindArt kind={k.kind} />
-              <b>{k.label}</b>
-              <small>{k.line}</small>
+              <span className="wt-radio" aria-hidden>{setup.kind === k.kind && <Icons.check width={14} height={14} />}</span>
             </button>
           ))}
         </div>
@@ -123,6 +123,7 @@ function TimerRun({ setup, voice, listen, setListen, setVoice, onClose }: { setu
   const v = liveView(state, now);
   const finished = v.status === "done" || v.status === "ended";
   const heardRef = useRef<Heard | null>(null);
+  const [tally, setTally] = useState(0);
   // Time taken when ended early, so the finished dial shows what was really done.
   const [endedAt, setEndedAt] = useState<number | null>(null);
   const elapsedNow = (t: number) => {
@@ -153,13 +154,14 @@ function TimerRun({ setup, voice, listen, setListen, setVoice, onClose }: { setu
       case "reset": reset(); return;
       case "finish": setEndedAt(elapsedNow(t)); setState((s) => endLive(s, t)); return;
       case "stopListening": setListen(false); hf.say("Stopped listening.", { interrupt: true }); return;
+      case "tally": if (setup.kind === "amrap" || setup.kind === "fortime") { const n = tally + 1; setTally(n); hf.say(`${n} ${n === 1 ? "round" : "rounds"}.`, { interrupt: true }); } return;
     }
   };
   const actRef = useRef(act);
   actRef.current = act;
   const hf = useHandsFree<TimerCommand>(listen && !finished, (c) => actRef.current(c), parseTimerCommand);
   useWakeLock(!finished);
-  const reset = () => { heardRef.current = null; setEndedAt(null); const t = Date.now(); setNow(t); setState(startLive(plan, "", t)); };
+  const reset = () => { heardRef.current = null; setEndedAt(null); setTally(0); const t = Date.now(); setNow(t); setState(startLive(plan, "", t)); };
 
   // The coach voice (or beeps), once per moment.
   useEffect(() => {
@@ -185,29 +187,38 @@ function TimerRun({ setup, voice, listen, setListen, setVoice, onClose }: { setu
     progress: finished ? 1 : v.progress,
     rounds: total,
     done: finished ? total : doneRounds,
-    next: finished ? null : v.next ? (v.next.kind === "rest" ? `Rest ${liveClock(v.next.seconds)}` : setup.kind === "emom" ? v.next.name : total > 1 ? `Work ${liveClock(v.next.seconds)}` : null) : "Finish",
+    next: finished ? null : setup.kind === "amrap" || setup.kind === "fortime" ? null : v.next ? (v.next.kind === "rest" ? `Rest ${liveClock(v.next.seconds)}` : setup.kind === "emom" ? v.next.name : total > 1 ? `Work ${liveClock(v.next.seconds)}` : null) : "Finish",
+    face: setup.kind === "emom" ? "segments" : setup.kind === "amrap" || setup.kind === "fortime" ? "clock" : "ticks",
+    minutes: setup.minutes,
+    // 3, 2, 1 big in rings at the end of get ready and every rest, before the work starts.
+    count: !finished && v.status === "live" && v.block?.kind === "rest" && v.next?.kind === "work" && v.left >= 1 && v.left <= 3 ? v.left : null,
   };
-  const micLabel = hf.micProblem ? "Mic blocked" : !hf.supported.listen ? "No mic here" : listen ? (hf.listening ? "Listening" : "Speaking") : "Mic off";
+  // AMRAP and For time: the clock face is the minutes, so it shows the time gone in the work block.
 
   return (
-    <div className={`wt-screen dark-scope ${tone}`} role="dialog" aria-label="Workout timer">
+    <div className={`wt-screen dark-scope t-${tone}`} role="dialog" aria-label="Workout timer">
       <div className="wt-bar">
         <button className="wt-pill" onClick={onClose} aria-label="Close the timer"><Icons.close width={16} height={16} /> Close</button>
         <div className="row" style={{ gap: 6 }}>
           <button className={`wt-pill ${voice ? "on" : ""}`} aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? <Icons.sound width={15} height={15} /> : <Icons.soundOff width={15} height={15} />} Voice</button>
-          {hf.supported.listen && <button className={`wt-pill ${listen && !hf.micProblem ? "on" : ""}`} aria-pressed={listen} onClick={() => setListen(!listen)}><span className="wt-dot" />{micLabel}</button>}
         </div>
       </div>
       <TimerDial v={dial} title={plan.title}>
         <TimerControls paused={v.status === "paused"} done={finished} onBack={() => act({ kind: "back" })} onNext={() => act({ kind: "next" })}
           onToggle={() => act(finished ? { kind: "reset" } : v.status === "paused" ? { kind: "resume" } : { kind: "pause" })} />
+        {(setup.kind === "amrap" || setup.kind === "fortime") && v.block?.kind === "work" && !finished && <RoundTally n={tally} onAdd={() => act({ kind: "tally" })} onUndo={() => setTally((n) => Math.max(0, n - 1))} />}
+        {finished && tally > 0 && <div className="wt-next"><span>Rounds</span> {tally}</div>}
         <div className="wt-extras">
           {!finished && <button className="wt-pill" onClick={() => act({ kind: "add", seconds: 30 })}><Icons.plus width={15} height={15} /> 30 s</button>}
           {!finished && <button className="wt-pill" onClick={() => act({ kind: "finish" })}><Icons.stop width={14} height={14} /> End</button>}
           {finished && <button className="wt-pill on" onClick={onClose}><Icons.check width={15} height={15} /> Done</button>}
         </div>
       </TimerDial>
-      <div className="wt-heard">{listen && hf.heard ? <>Heard: <q>{hf.heard}</q></> : listen ? "Say “where am I”, “pause” or “add 30 seconds”" : ""}</div>
+      {hf.supported.listen && !finished && (
+        <VoiceHint state={hf.micProblem ? "blocked" : !listen ? "off" : hf.listening ? "listening" : "speaking"}
+          text={hf.micProblem ? "Microphone blocked in settings" : !listen ? "Tap to control it with your voice" : hf.heard ? `Heard: “${hf.heard}”` : setup.kind === "amrap" ? "Say round, pause or add 30 seconds" : "Say pause or add 30 seconds"}
+          onClick={() => setListen(!listen)} />
+      )}
     </div>
   );
 }

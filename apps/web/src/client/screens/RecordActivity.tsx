@@ -1,5 +1,5 @@
 import { RECORD_SPORTS, addFix, averagePace, currentPace, finishRecording, formatDuration, movingSeconds, newKey, parseRecordCommand, pauseRecording, recordStatusLine, resumeRecording, sportLabel, splitLine, startRecording, type Activity, type GpsFix, type RecordCommand, type Recording, type Sport } from "@apex/core";
-import { Icons, LiveRouteMap, SportIcon, useUnits } from "@apex/ui";
+import { Icons, LiveRouteMap, SATELLITE_ON, SportIcon, useSatellite, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useHandsFree, useWakeLock } from "../../app/handsFree";
 
@@ -54,6 +54,7 @@ export function RecordActivity({ onClose, onSaved }: { onClose: () => void; onSa
   const [unfinished, setUnfinished] = useState<Recording | null>(loadUnfinished);
   const [rec, setRec] = useState<Recording | null>(null);
   const [follow, setFollow] = useState(true);
+  const [sat, setSat] = useSatellite();
   const [finishing, setFinishing] = useState(false);
   const [tick, setTick] = useState(0);
   const recRef = useRef(rec);
@@ -122,8 +123,8 @@ export function RecordActivity({ onClose, onSaved }: { onClose: () => void; onSa
   const lastSplit = rec && rec.marks.length ? rec.marks.at(-1)! - (rec.marks.at(-2) ?? 0) : null;
 
   return (
-    <div className={`rec dark-scope ${rec?.paused ? "paused" : ""}`} role="dialog" aria-label={`Record a ${sportLabel(sport).toLowerCase()}`}>
-      <LiveRouteMap route={route} here={here} accuracy={acc} follow={follow || !rec} paused={!!rec && (rec.paused || rec.autoPaused)}>
+    <div className={`rec dark-scope ${rec?.paused ? "rec-paused" : ""}`} role="dialog" aria-label={`Record a ${sportLabel(sport).toLowerCase()}`}>
+      <LiveRouteMap route={route} here={here} accuracy={acc} follow={follow || !rec} paused={!!rec && (rec.paused || rec.autoPaused)} satellite={sat}>
         <div className="rec-top">
           {(!rec || rec.paused) && <button className="wt-pill" onClick={() => { if (rec && !confirm("Leave without saving? The recording will be lost.")) return; if (rec) forget(); onClose(); }} aria-label="Close"><Icons.close width={16} height={16} /></button>}
           <span className={`wt-pill rec-gps b${bars}`} role="status"><span className="rec-bars" aria-hidden><i /><i /><i /></span>{signal}</span>
@@ -131,6 +132,11 @@ export function RecordActivity({ onClose, onSaved }: { onClose: () => void; onSa
           <button className={`wt-pill ${prefs.voice ? "on" : ""}`} aria-pressed={prefs.voice} aria-label="Coach voice" onClick={() => setPrefs({ voice: !prefs.voice })}>{prefs.voice ? <Icons.sound width={15} height={15} /> : <Icons.soundOff width={15} height={15} />}</button>
           {hf.supported.listen && <button className={`wt-pill ${prefs.listen ? "on" : ""}`} aria-pressed={prefs.listen} aria-label="Listen for commands" onClick={() => setPrefs({ listen: !prefs.listen })}><Icons.mic width={15} height={15} /></button>}
         </div>
+        {SATELLITE_ON && (
+          <button className={`rec-follow rec-sat ${sat ? "on" : ""}`} aria-pressed={sat} aria-label={sat ? "Street map" : "Satellite view"} onClick={() => setSat(!sat)}>
+            <Icons.satellite width={20} height={20} />
+          </button>
+        )}
         {rec && (
           <button className="rec-follow" aria-label={follow ? "Show the whole route" : "Follow me"} onClick={() => setFollow(!follow)}>
             {follow ? <Icons.route width={20} height={20} /> : <Icons.locate width={20} height={20} />}

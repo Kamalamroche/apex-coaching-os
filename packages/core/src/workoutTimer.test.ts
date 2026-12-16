@@ -90,11 +90,14 @@ describe("spoken timer commands", () => {
     expect(parseTimerCommand("add thirty seconds")).toEqual({ kind: "add", seconds: 30 });
     expect(parseTimerCommand("two more minutes")).toEqual({ kind: "add", seconds: 120 });
     expect(parseTimerCommand("next")).toEqual({ kind: "next" });
+    expect(parseTimerCommand("next round")).toEqual({ kind: "next" });
     expect(parseTimerCommand("where am I")).toEqual({ kind: "status" });
     expect(parseTimerCommand("start again")).toEqual({ kind: "reset" });
     expect(parseTimerCommand("stop the timer")).toEqual({ kind: "finish" });
     expect(parseTimerCommand("let's go")).toEqual({ kind: "start" });
     expect(parseTimerCommand("stop listening")).toEqual({ kind: "stopListening" });
+    expect(parseTimerCommand("round done")).toEqual({ kind: "tally" });
+    expect(parseTimerCommand("what round am I on")).toEqual({ kind: "status" });
   });
   it("ignores chatter", () => {
     expect(parseTimerCommand("nice trainers mate")).toBeNull();
