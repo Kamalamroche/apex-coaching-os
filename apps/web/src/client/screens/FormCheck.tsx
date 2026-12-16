@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { FormVideo } from "../../app/FormVideo";
 import { useFormCheckStore, useFormChecks } from "../../data/FormCheckContext";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Film a set (or pick a video) and send it to the coach with a question. */
 export function FormCheckSheet({ exerciseId, exercise, onClose, onSent }: { exerciseId: number | null; exercise: string; onClose: () => void; onSent: () => void }) {
@@ -68,7 +69,8 @@ export function FormCheckList({ say }: { say: (m: string) => void }) {
   const { coachName } = useAppInfo();
   return (
     <>
-      <div><div className="eyebrow">Form checks</div><h1 className="h1">Your technique videos</h1><p className="sub">Film a set from the workout screen with "Film my form". {coachName}'s notes appear here.</p></div>
+      <PageBanner pic="formcheck" title="Form" caption="Your technique videos" />
+      <div><p className="sub" style={{ margin: 0 }}>Film a set from the workout screen with "Film my form". {coachName}'s notes appear here.</p></div>
       {status === "loading" && <div className="card small">Loading…</div>}
       {status === "needs-update" && <div className="card small">Form checks aren't switched on yet. {coachName} needs to finish the latest update.</div>}
       {status === "error" && <div className="card small">Couldn't load your videos: {error}</div>}

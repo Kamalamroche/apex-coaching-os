@@ -5,6 +5,7 @@ import { useAppInfo } from "../../app/AppContext";
 import { AddToCalendar, BookingStatus, JoinCall, KindChips, MovePicker, RepeatChips, SlotPicker, useBookings, type BookingData } from "../../app/BookingParts";
 import { useBookingApi } from "../../data/bookings";
 import { useStore } from "../../data/StoreContext";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Client: book a call or a session with the coach, and see or cancel what's booked. */
 export function Book({ say }: { say: (m: string) => void }) {
@@ -93,7 +94,7 @@ export function Book({ say }: { say: (m: string) => void }) {
 
   return (
     <>
-      <div><div className="eyebrow">Book</div><h1 className="h1">Time with {coachName}</h1></div>
+      <PageBanner pic="book" title="Book" caption={`Time with ${coachName}`} />
       <BookingStatus data={data} />
       {data.status === "ready" && (hasPacks || policy.requireCredits) && <CreditBalance credits={bal} caption={hasPacks ? `${bal.owed ? `Pay ${coachName} for ${bal.owed === 1 ? "it" : "them"} with your next pack.` : expiryText(bal)} Each training session uses one.`.trim() : `Ask ${coachName} for a pack of sessions.`} />}
       {mine.length > 0 && (

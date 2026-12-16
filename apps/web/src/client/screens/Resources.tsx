@@ -5,6 +5,7 @@ import { useAppInfo } from "../../app/AppContext";
 import { ResourceBody, ResourceIcon, ResourceStatus, resourceMeta, useResources } from "../../app/ResourceParts";
 import { useResourceApi } from "../../data/resources";
 import { useViewScroll } from "../../app/useViewScroll";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Client: guides and links from the coach, by topic. */
 export function Resources() {
@@ -15,7 +16,7 @@ export function Resources() {
   if (open) return <><BackLink onClick={() => setOpen(null)}>Resources</BackLink><ResourceBody r={open} /></>;
   return (
     <>
-      <div><div className="eyebrow">Resources</div><h1 className="h1">From {coachName}</h1></div>
+      <PageBanner pic="resources" title="Library" caption={`From ${coachName}`} />
       <ResourceStatus data={data} />
       {data.status === "ready" && data.list.length === 0 && <div className="card small">Nothing here yet. {coachName} will add guides and videos for you.</div>}
       {groupResources(data.list).map((g) => (

@@ -5,6 +5,7 @@ import { useAppInfo } from "../../app/AppContext";
 import { loadPose } from "../../app/pose";
 import { useAssessmentStore, useAssessments } from "../../data/AssessmentContext";
 import { useViewScroll } from "../../app/useViewScroll";
+import { PageBanner } from "../../app/PageBanner";
 
 /* Client: the assessment the coach sent. Each test explains where to put the phone, then the camera (with a grid,
    an outline and a timer) takes the photo, or the phone films a short video, or the client answers a simple
@@ -54,7 +55,7 @@ export function AssessmentList() {
   const current = list.find((a) => a.id === open);
   useViewScroll(current ? open : null);
   if (current) return <AssessmentScreen a={current} onClose={() => setOpen(null)} />;
-  const title = <div><div className="eyebrow">From {coachName}</div><h1 className="h1">Assessments</h1></div>;
+  const title = <PageBanner pic="assessment" title="Checks" caption={`Assessments from ${coachName}`} />;
   if (status === "loading") return <>{title}<div className="card small">Loading…</div></>;
   if (!list.length) return <>{title}<div className="card small">No assessments yet. When {coachName} sends you a posture and mobility check, it shows up here and on Today.</div></>;
   return (

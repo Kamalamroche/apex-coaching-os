@@ -8,6 +8,7 @@ import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
 import { useActivitiesIfAny } from "../../data/ActivityContext";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { WaterIcon, WaterTracker } from "./Water";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Today's habits with a tick each. `compact` is the card on Today. */
 export function HabitList({ compact = false }: { compact?: boolean }) {
@@ -67,7 +68,7 @@ export function Habits() {
   return (
     <>
       <div className="stack" style={{ gap: 12 }}>
-        <div><div className="eyebrow">Habits</div><h1 className="h1">{due.length ? `${done} of ${due.length} today` : "Your habits"}</h1></div>
+        <PageBanner pic="habits" title="Habits" caption={due.length ? `${done} of ${due.length} done today` : "Small daily wins"} />
         <PagePeek page="habits" />
         {due.length > 0 && <LiquidTile title="Today." sub={done === due.length ? "All done" : `${due.length - done} to go`} value={Math.round((done / due.length) * 100)} max={100} label={`${done} of ${due.length} habits done today`} />}
       </div>

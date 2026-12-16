@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { BadgeGrid, GoalCard, GoalEditor, GoalLog, GoalStatus, useBadges, useGoalInputs } from "../../app/GoalParts";
 import { useGoalStore, useGoals } from "../../data/GoalContext";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Client: goals with progress, and badges earned so far. */
 export function Goals({ say }: { say: (m: string) => void }) {
@@ -18,7 +19,7 @@ export function Goals({ say }: { say: (m: string) => void }) {
 
   return (
     <>
-      <div><div className="eyebrow">Goals</div><h1 className="h1">What you're working towards</h1></div>
+      <PageBanner pic="goals" title="Goals" caption="Working towards" />
       <GoalStatus state={s} />
       {s.status === "ready" && goals.length === 0 && (
         <div className="card small">No goals yet. Set one yourself, or {coachName} will add some. Lift and body weight goals fill themselves in as you train and check in.</div>
