@@ -75,8 +75,24 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] 
 const TILE_URL: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_MAP_TILES
   || "https://{s}.basemaps.cartocdn.com/{theme}/{z}/{x}/{y}@2x.png";
 export const TILE_CREDIT = "© OpenStreetMap contributors © CARTO";
-export const tileSrc = (t: TileRef, dark: boolean) =>
-  TILE_URL.replace("{s}", "abcd"[(t.x + t.y) % 4]!).replace("{theme}", dark ? "dark_all" : "light_all").replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+/**
+ * Satellite tiles (with roads and place names), like the satellite view in running apps. Off until a provider is set:
+ * VITE_MAPBOX_TOKEN (a Mapbox public token, free tier) gives Mapbox Satellite Streets, or VITE_SATELLITE_TILES
+ * takes any {z}/{x}/{y} template.
+ */
+const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
+const SAT_URL: string | null = ENV.VITE_SATELLITE_TILES
+  || (ENV.VITE_MAPBOX_TOKEN ? `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token=${ENV.VITE_MAPBOX_TOKEN}` : null);
+export const SATELLITE_ON = !!SAT_URL;
+export const SAT_CREDIT = "© Mapbox © OpenStreetMap © Maxar";
+export const tileSrc = (t: TileRef, dark: boolean, satellite = false) =>
+  (satellite && SAT_URL ? SAT_URL : TILE_URL).replace("{s}", "abcd"[(t.x + t.y) % 4]!).replace("{theme}", dark ? "dark_all" : "light_all").replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+
+/** The athlete's choice of map or satellite, kept on this phone. */
+export function useSatellite(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => { try { return SATELLITE_ON && localStorage.getItem("apex-map-sat") === "1"; } catch { return false; } });
+  return [on && SATELLITE_ON, (v) => { setOn(v); try { localStorage.setItem("apex-map-sat", v ? "1" : "0"); } catch { /* fine */ } }];
+}
 
 type Metric = "pace" | "hr" | "ele";
 
@@ -112,6 +128,7 @@ export function RouteMap({ activity, height = 260, at = null, look = "plain" }: 
   const [failed, setFailed] = useState(0);
   const modes = profile ? MAP_MODES.filter((m) => m === "pace" || (m === "hr" ? profile.filter((q) => q.hr).length > profile.length / 2 : activity.sport !== "swim" && profile.filter((q) => q.ele !== undefined).length > profile.length / 2)) : [];
   const [mode, setMode] = useState<Metric>("pace");
+  const [sat, setSat] = useSatellite();
   const drawn = useMemo(() => {
     if (!route || route.length < 2 || width < 40) return null;
     const inset = poster ? { t: 190, b: 215 } : { t: 0, b: 0 };
@@ -157,13 +174,13 @@ export function RouteMap({ activity, height = 260, at = null, look = "plain" }: 
   const dot = drawn && at !== null ? drawn.pts[Math.round(Math.min(1, Math.max(0, at)) * (drawn.pts.length - 1))] : null;
   const showTiles = drawn && failed < 3;
   return (
-    <div ref={box} className={`cx-map ${showTiles ? "tiles" : ""} ${poster ? "mode" : ""}`} style={{ height }}>
+    <div ref={box} className={`cx-map ${showTiles ? "tiles" : ""} ${poster ? "mode" : ""} ${sat ? "sat" : ""}`} style={{ height }}>
       {drawn && (
         <>
           {showTiles && (
             <div className="cx-tiles" aria-hidden>
               {drawn.tiles.map((t) => (
-                <img key={`${dark}-${t.z}-${t.x}-${t.y}-${t.left}`} src={tileSrc(t, dark)} alt="" width={TILE} height={TILE} loading="lazy" decoding="async" draggable={false}
+                <img key={`${dark}-${sat}-${t.z}-${t.x}-${t.y}-${t.left}`} src={tileSrc(t, dark, sat)} alt="" width={TILE} height={TILE} loading="lazy" decoding="async" draggable={false}
                   style={{ left: t.left, top: t.top }} onError={() => setFailed((n) => n + 1)} />
               ))}
             </div>
@@ -236,7 +253,13 @@ export function RouteMap({ activity, height = 260, at = null, look = "plain" }: 
           </span>
         )}
       </div>
-      {showTiles && <span className="cx-credit">{TILE_CREDIT}</span>}
+      {showTiles && SATELLITE_ON && (
+        <div className={`cx-map-sat ${poster ? "mode" : ""}`} role="group" aria-label="Map style">
+          <button className={!sat ? "on" : ""} aria-pressed={!sat} onClick={() => setSat(false)}>Map</button>
+          <button className={sat ? "on" : ""} aria-pressed={sat} onClick={() => setSat(true)}>Satellite</button>
+        </div>
+      )}
+      {showTiles && <span className="cx-credit">{sat ? SAT_CREDIT : TILE_CREDIT}</span>}
     </div>
   );
 }

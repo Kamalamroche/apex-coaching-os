@@ -34,7 +34,7 @@ export function TimerKindArt({ kind }: { kind: TimerKind }) {
   );
 }
 
-/** − 40 s + : a number the thumb can change without the keyboard. Hold-free: each tap moves one step. */
+/** Work  [ − 0:40 + ] : a number the thumb can change without the keyboard. Each tap moves one step. */
 export function TimerStepper({ label, value, shown, onChange, step, min, max }: { label: string; value: number; shown: string; onChange: (v: number) => void; step: number; min: number; max: number }) {
   return (
     <div className="wt-step">
@@ -53,7 +53,7 @@ export interface TimerDialView {
   phase: string;
   tone: "work" | "rest" | "ready" | "paused" | "done";
   clock: string;
-  /** "Round 3 of 8", "Minute 4", "As many rounds as you can" */
+  /** Under the clock: "Round 3 of 8", "Next: round 4", "Minute 4" */
   name: string;
   /** 0 to 1 through this block. */
   progress: number;
@@ -61,44 +61,151 @@ export interface TimerDialView {
   rounds: number;
   done: number;
   next: string | null;
+  /**
+   * The face: `ticks` a bezel of 60 ticks (intervals, Tabata); `segments` one slice per round, numbered (EMOM);
+   * `clock` a clock face with a mark per minute and an arc for the time gone (AMRAP, For time).
+   */
+  face: "ticks" | "segments" | "clock";
+  /** Clock face: minutes on the clock. */
+  minutes?: number;
+  /** 3, 2 or 1 in the last seconds before work starts: shown big inside rings. */
+  count?: number | null;
 }
 
-/** The full-screen timer: bezel dial, giant clock, round track, and whatever controls go under it. */
-export function TimerDial({ v, title, top, children }: { v: TimerDialView; title: string; top?: ReactNode; children?: ReactNode }) {
+const P = (r: number, a: number): [number, number] => [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+const ang = (f: number) => f * Math.PI * 2 - Math.PI / 2;
+
+function Ticks({ v }: { v: TimerDialView }) {
   const lit = Math.round(v.progress * 60);
   return (
-    <div className={`wt-face ${v.tone}`}>
+    <>
+      {Array.from({ length: 60 }, (_, i) => {
+        const a = ang(i / 60);
+        const [x1, y1] = P(80, a);
+        const [x2, y2] = P(95, a);
+        return <line key={i} className={i < lit ? "on" : ""} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth={3.2} />;
+      })}
+    </>
+  );
+}
+
+/** One slice per round (EMOM), numbered; the one running fills as the minute goes. */
+function Segments({ v }: { v: TimerDialView }) {
+  const n = Math.max(1, Math.min(30, v.rounds));
+  const gap = n > 1 ? 0.012 : 0;
+  const arc = (r0: number, r1: number, f0: number, f1: number) => {
+    const [ax, ay] = P(r1, ang(f0)); const [bx, by] = P(r1, ang(f1)); const [cx, cy] = P(r0, ang(f1)); const [dx, dy] = P(r0, ang(f0));
+    const large = f1 - f0 > 0.5 ? 1 : 0;
+    return `M${ax} ${ay}A${r1} ${r1} 0 ${large} 1 ${bx} ${by}L${cx} ${cy}A${r0} ${r0} 0 ${large} 0 ${dx} ${dy}Z`;
+  };
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => {
+        const f0 = i / n + gap / 2;
+        const f1 = (i + 1) / n - gap / 2;
+        const cur = i === v.done && v.tone !== "done";
+        const [tx, ty] = P(83, ang((i + 0.5) / n));
+        return (
+          <g key={i}>
+            <path d={arc(70, 96, f0, f1)} className={`wt-seg ${i < v.done || v.tone === "done" ? "done" : ""} ${cur ? "cur" : ""}`} />
+            {cur && v.progress > 0 && <path d={arc(70, 96, f0, f0 + (f1 - f0) * v.progress)} className="wt-seg fill" />}
+            {n <= 20 && <text x={tx} y={ty} className={`wt-seg-n ${cur ? "cur" : ""}`} textAnchor="middle" dominantBaseline="central">{i + 1}</text>}
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** A clock face with a mark per minute (numbered when it fits) and an arc for the time gone. */
+function ClockFace({ v }: { v: TimerDialView }) {
+  const m = Math.max(1, v.minutes ?? 12);
+  const every = m <= 15 ? 1 : m <= 30 ? 5 : 10;
+  const p = Math.min(0.9999, Math.max(0, v.progress));
+  const [ex, ey] = P(78, ang(p));
+  return (
+    <>
+      <circle cx="100" cy="100" r="78" className="wt-face-ring" />
+      {Array.from({ length: m }, (_, i) => {
+        const a = ang(i / m);
+        const [x1, y1] = P(i % every === 0 ? 72 : 75, a);
+        const [x2, y2] = P(82, a);
+        const [tx, ty] = P(92, a);
+        return (
+          <g key={i}>
+            <line x1={x1} y1={y1} x2={x2} y2={y2} className="wt-face-tick" />
+            {i % every === 0 && <text x={tx} y={ty} className="wt-face-n" textAnchor="middle" dominantBaseline="central">{i}</text>}
+          </g>
+        );
+      })}
+      {p > 0 && <path d={`M100 22A78 78 0 ${p > 0.5 ? 1 : 0} 1 ${ex} ${ey}`} className="wt-face-arc" />}
+      {p > 0 && <circle cx={ex} cy={ey} r="3.4" className="wt-head" />}
+    </>
+  );
+}
+
+/** The full-screen timer: dial, giant clock, round track, and whatever controls go under it. */
+export function TimerDial({ v, title, top, children }: { v: TimerDialView; title: string; top?: ReactNode; children?: ReactNode }) {
+  const counting = !!v.count && v.tone !== "paused";
+  return (
+    <div className={`wt-face t-${v.tone} face-${v.face} ${counting ? "counting" : ""}`}>
       <div className="wt-top">{top}</div>
       <div className="wt-title">{title}</div>
       <div className="wt-dial" role="timer" aria-label={`${v.phase} ${v.clock}`}>
         <svg viewBox="0 0 200 200" aria-hidden="true">
-          <circle className="wt-orbit" cx="100" cy="100" r="78" />
-          {Array.from({ length: 60 }, (_, i) => {
-            const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
-            const big = i % 5 === 0;
-            const r1 = big ? 84 : 86;
-            const r2 = 96;
-            return <line key={i} className={i < lit ? "on" : ""} x1={100 + r1 * Math.cos(a)} y1={100 + r1 * Math.sin(a)} x2={100 + r2 * Math.cos(a)} y2={100 + r2 * Math.sin(a)} strokeWidth={big ? 2.6 : 1.8} />;
-          })}
-          {v.tone !== "done" && (() => {
-            const a = v.progress * Math.PI * 2 - Math.PI / 2;
-            return <circle className="wt-head" cx={100 + 78 * Math.cos(a)} cy={100 + 78 * Math.sin(a)} r="3.6" />;
-          })()}
+          {counting ? (
+            <>
+              <circle cx="100" cy="100" r="62" className="wt-ring r1" />
+              <circle cx="100" cy="100" r="78" className="wt-ring r2" />
+              <circle cx="100" cy="100" r="94" className="wt-ring r3" />
+            </>
+          ) : v.face === "segments" ? <Segments v={v} /> : v.face === "clock" ? <ClockFace v={v} /> : <Ticks v={v} />}
         </svg>
         <div className="wt-mid">
-          <span className="wt-phase">{v.phase}</span>
-          <b className="num wt-clock" aria-live="off">{v.clock}</b>
-          <span className="wt-name">{v.name}</span>
+          {counting ? (
+            <b key={v.count} className="wt-count">{v.count}</b>
+          ) : (
+            <>
+              <span className="wt-phase">{v.phase}</span>
+              <b className="wt-clock" aria-live="off">{v.clock}</b>
+              <span className="wt-name">{v.name}</span>
+            </>
+          )}
         </div>
       </div>
-      {v.rounds > 1 && v.rounds <= 40 && (
+      {counting && <div className="wt-phase wt-ready">Get ready</div>}
+      {!counting && v.face !== "segments" && v.rounds > 1 && v.rounds <= 30 && (
         <div className="wt-rounds" aria-label={`${v.done} of ${v.rounds} rounds done`}>
-          {Array.from({ length: v.rounds }, (_, i) => <i key={i} className={i < v.done ? "done" : i === v.done && (v.tone === "work") ? "now" : ""} />)}
+          {Array.from({ length: v.rounds }, (_, i) => <i key={i} className={i < v.done ? "done" : i === v.done && v.tone !== "done" ? "now" : ""} />)}
         </div>
       )}
-      <div className="wt-next">{v.next ? <><span>Next</span> {v.next}</> : <>&nbsp;</>}</div>
+      {!counting && <div className="wt-next">{v.next ? <><span>Next</span> {v.next}</> : <>&nbsp;</>}</div>}
       {children}
     </div>
+  );
+}
+
+/** AMRAP round counter: tap + (or say "round") after each round. */
+export function RoundTally({ n, onAdd, onUndo }: { n: number; onAdd: () => void; onUndo: () => void }) {
+  return (
+    <div className="wt-tally">
+      <span className="wt-tally-l">Rounds</span>
+      <i />
+      <b className="num" aria-live="polite">{n}</b>
+      {n > 0 && <button type="button" className="wt-tally-undo" aria-label="Take one off" onClick={onUndo}>−</button>}
+      <button type="button" className="wt-tally-add" aria-label="Add a round" onClick={onAdd}><Icons.plus width={20} height={20} /></button>
+    </div>
+  );
+}
+
+/** "Say pause or add 30 seconds": what the mic is doing, at the bottom of the screen. */
+export function VoiceHint({ state, text, onClick }: { state: "listening" | "speaking" | "off" | "blocked"; text: string; onClick?: () => void }) {
+  return (
+    <button type="button" className={`wt-voicehint ${state}`} onClick={onClick} aria-label={state === "off" ? "Turn on listening" : "Turn off listening"}>
+      <Icons.mic width={17} height={17} />
+      <span>{text}</span>
+      {state === "listening" && <span className="wt-wave" aria-hidden><i /><i /><i /><i /><i /></span>}
+    </button>
   );
 }
 

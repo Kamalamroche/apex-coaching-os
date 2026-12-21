@@ -13,7 +13,7 @@ export { SwipeStart } from "./SwipeStart";
 export { RatingPicker, PhotoFrame } from "./progress";
 export { FuelGauge, HabitDays, MacroBars, MacroRings, NumberField, type DayDot, type MacroLine } from "./lifestyle";
 export { MuscleMap } from "./MuscleMap";
-export { RouteMap, RunAnalysis, SplitsChart, LoadCompare, useDarkTheme, ProfileChart, SplitsTable, HrZones, WeekBars, TrainingCalendar, RouteThumb, SportIcon, ZONE_COLOURS } from "./ActivityViz";
+export { SATELLITE_ON, useSatellite, RouteMap, RunAnalysis, SplitsChart, LoadCompare, useDarkTheme, ProfileChart, SplitsTable, HrZones, WeekBars, TrainingCalendar, RouteThumb, SportIcon, ZONE_COLOURS } from "./ActivityViz";
 export { Gauge, MiniRing } from "./Gauge";
 export { BalanceRows, BalanceScale, Hypnogram, LoadRecoveryChart, ReadinessBars, RecoveryCalendar, SleepBars, SleepScheduleChart, SleepStagesBar, TrendChart, STAGE_COLOURS, STAGE_LABEL } from "./RecoveryViz";
 export { drawShareCard, loadShareFonts, DEFAULT_CROWN, SHARE_W, SHARE_H, type ShareCanvasData, type CrownPlacement, type ShareDraw } from "./shareCard";
@@ -59,7 +59,7 @@ export { RepCamOverlay, RepCamResult, type RepCamLive, type RepCamResultView } f
 export { CheckInTimelineCard } from "./checkInTimeline";
 export { LiveTimerFace, type LiveFace } from "./liveTimer";
 export { LiveRouteMap } from "./liveRoute";
-export { TimerControls, TimerDial, TimerKindArt, TimerStepper, type TimerDialView } from "./workoutTimer";
+export { RoundTally, TimerControls, TimerDial, TimerKindArt, TimerStepper, VoiceHint, type TimerDialView } from "./workoutTimer";
 export { AssessmentProfile, CameraGuide, CompareTable, PostureView, ScoreScale } from "./assessment";
 export { TestDemo } from "./testDemo";
 export { QuickFind, useQuickFindKeys } from "./quickFind";
