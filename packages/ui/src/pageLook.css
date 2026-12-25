@@ -151,3 +151,18 @@
 :root .mo-page .card.list .li{border-color:color-mix(in srgb,var(--tint) 14%,var(--line))}
 :root .mo-page .sect h2,:root .mo-page .sect .h3{color:var(--text)}
 :root .mo-page .btn.act{box-shadow:0 10px 18px -12px var(--act)}
+
+/* ---------- Coach Brief: needs-you cards ---------- */
+:root .br-tri{border-radius:20px;overflow:hidden;border:1px solid color-mix(in srgb,var(--tint) 24%,var(--line));
+  background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--tint) 13%,var(--card)),transparent 70%),color-mix(in srgb,var(--tint) 5%,var(--card));box-shadow:var(--card-shadow)}
+:root .br-tri .stripe{background:var(--tint)!important}
+
+/* ---------- Coach client profile ---------- */
+:root .pf-head{padding:14px 16px}
+:root .pf-head .h1{margin:0}
+:root .pf-body{gap:18px;touch-action:pan-y}
+:root .pf-prog .ex .grp{--c:var(--viz-1);color:color-mix(in srgb,var(--c) 80%,var(--text));background:color-mix(in srgb,var(--c) 16%,var(--card))}
+:root .pf-prog .ex:nth-child(4n+2) .grp{--c:var(--viz-2)}
+:root .pf-prog .ex:nth-child(4n+3) .grp{--c:var(--viz-3)}
+:root .pf-prog .ex:nth-child(4n+4) .grp{--c:var(--viz-4)}
+:root .cl-phone .swr+.swr{border-top:1px solid var(--line)}
