@@ -32,7 +32,7 @@ export function LoadHero({ week, title, note, current, hasPrev, hasNext, onPrev,
   };
   const top = Math.max(1, ...week.days);
   return (
-    <section className={`wl-hero is-${week.status}`} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null; }} aria-label="Weekly load">
+    <section data-noswipe className={`wl-hero is-${week.status}`} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null; }} aria-label="Weekly load">
       <div className="wl-hero-in" key={week.start}>
         <p className="wl-when">{current ? "This week · " : ""}{weekLabel(week.start)}</p>
         <div className="wl-big">

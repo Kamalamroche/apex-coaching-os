@@ -102,6 +102,18 @@
 :root .cx-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 :root .cx-note{flex-direction:row;align-items:flex-start;font:450 13px/1.45 var(--ui);color:var(--text2)}
 
+/* ---------- Progress ---------- */
+:root .pg-swipe{display:flex;flex-direction:column;gap:var(--gap,16px)}
+:root .pg-reply{padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--card) 80%,transparent);color:var(--text)}
+:root button.pg-link{flex-direction:row;align-items:center;width:100%;text-align:left;cursor:pointer;font:inherit}
+/* Measurement mini charts and the coach's measures: one tint per card, cycling the data colours */
+:root .tc-grid-2>.tc-mini,:root .ms-card{--tint:var(--viz-1);border-radius:20px;border-color:color-mix(in srgb,var(--tint) 22%,var(--line));
+  background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--tint) 16%,var(--card)),transparent 70%),color-mix(in srgb,var(--tint) 6%,var(--card))}
+:root .tc-grid-2>.tc-mini:nth-child(4n+2),:root .ms-card:nth-of-type(4n+2){--tint:var(--viz-2)}
+:root .tc-grid-2>.tc-mini:nth-child(4n+3),:root .ms-card:nth-of-type(4n+3){--tint:var(--viz-3)}
+:root .tc-grid-2>.tc-mini:nth-child(4n+4),:root .ms-card:nth-of-type(4n+4){--tint:var(--viz-4)}
+:root .tc-grid-2>.tc-mini .tc-mini-label{color:color-mix(in srgb,var(--tint) 70%,var(--text))}
+
 @media (prefers-reduced-motion:reduce){
   :root .swr-body,:root .ws-bar i,:root .swr-tip-hand:before{transition:none;animation:none}
 }
