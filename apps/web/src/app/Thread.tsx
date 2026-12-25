@@ -1,6 +1,6 @@
-import { VOICE_MIN_SECONDS, draftReply, readComment, voiceClock, type Message, type ReplyDraft } from "@apex/core";
+import { VOICE_MIN_SECONDS, draftReply, quoteLine, readComment, readQuote, voiceClock, withQuote, type Message, type ReplyDraft } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { CommentTag, Icons, Label, VoiceNote } from "@apex/ui";
+import { CommentTag, Icons, Label, SwipeRow, SwipeTip, VoiceNote } from "@apex/ui";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../data/StoreContext";
 import type { RepliesApi } from "../data/savedReplies";
@@ -16,6 +16,8 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
   const [picking, setPicking] = useState(false);
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState<ReplyDraft | null>(null);
+  /** The message being answered after a swipe (or a long press on the Reply button). */
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
@@ -23,8 +25,9 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
   const send = () => {
     const t = text.trim();
     if (!t) return;
-    store.sendMessage(me, t);
+    store.sendMessage(me, replyTo ? withQuote(replyTo, t) : t);
     setText("");
+    setReplyTo(null);
   };
   const voice = useVoiceRecorder((audio, seconds) => {
     if (seconds < VOICE_MIN_SECONDS) { tell("Hold on a little longer to record"); return; }
@@ -48,21 +51,26 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
     <>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {messages.length === 0 && <div className="small">No messages yet. Say hello to {to}.</div>}
+        {messages.length > 1 && <SwipeTip id="chat">Swipe a message right to reply to it.</SwipeTip>}
         {messages.map((m, i) => {
           const mine = m.from === me;
+          const plain = m.voice ? "Voice note" : readComment(m.text)?.body || readQuote(m.text)?.body || m.text;
+          const pick = () => { setReplyTo(plain); setTimeout(() => box.current?.focus(), 0); };
           return (
-            <div key={i} className={`msg ${mine ? "mine" : "theirs"}`} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%", background: mine ? "var(--blue)" : "var(--card)", color: mine ? "#fff" : "var(--text)", border: mine ? "none" : "1px solid var(--line)", borderRadius: 12, padding: "10px 12px" }}>
-              {m.voice && store.voiceUrl ? (
-                <VoiceNote seconds={m.voice.seconds} mine={mine} load={() => store.voiceUrl!(m.voice!.path)} />
-              ) : (() => {
-                // A comment on one exercise from a workout: the exercise and set as a tag, then what they said.
-                const c = readComment(m.text);
-                return c ? (
-                  <><CommentTag exercise={c.exercise} set={c.set} voice={c.voice} />{c.body && <div style={{ whiteSpace: "pre-line" }}>{c.body}</div>}</>
-                ) : <div style={{ whiteSpace: "pre-line" }}>{m.text}</div>;
-              })()}
-              <div style={{ fontSize: 11, opacity: 0.7, marginTop: 4, textAlign: "right" }}>{m.time}</div>
-            </div>
+            <SwipeRow key={i} className={`tw-row ${mine ? "mine" : "theirs"}`} right={{ label: "Reply", tone: "var(--viz-1)", icon: <Icons.replies />, onAct: pick }}>
+              <div className={`msg tw-msg ${mine ? "mine" : "theirs"}`}>
+                {m.voice && store.voiceUrl ? (
+                  <VoiceNote seconds={m.voice.seconds} mine={mine} load={() => store.voiceUrl!(m.voice!.path)} />
+                ) : (() => {
+                  // A comment on one exercise from a workout: the exercise and set as a tag, then what they said.
+                  const c = readComment(m.text);
+                  if (c) return <><CommentTag exercise={c.exercise} set={c.set} voice={c.voice} />{c.body && <div style={{ whiteSpace: "pre-line" }}>{c.body}</div>}</>;
+                  const q = readQuote(m.text);
+                  return q ? <><div className="tw-quote">{q.quote}</div><div style={{ whiteSpace: "pre-line" }}>{q.body}</div></> : <div style={{ whiteSpace: "pre-line" }}>{m.text}</div>;
+                })()}
+                <div className="tw-foot"><span>{m.time}</span><button type="button" className="tw-reply" onClick={pick} aria-label="Reply to this message"><Icons.replies width={13} height={13} /></button></div>
+              </div>
+            </SwipeRow>
           );
         })}
         {sending && <div className="tiny" style={{ alignSelf: "flex-end" }}>Sending voice note…</div>}
@@ -78,7 +86,14 @@ export function Thread({ me, to, replies, say }: { me: Message["from"]; to: stri
           </div>
         </div>
       )}
-      <div className="row" style={{ position: "sticky", bottom: "calc(84px + env(safe-area-inset-bottom,0px))" }}>
+      {replyTo && (
+        <div className="tw-replying" role="status">
+          <Icons.replies width={15} height={15} />
+          <span className="grow"><b>Replying to</b> {quoteLine(replyTo, 60)}</span>
+          <button type="button" className="iconbtn" aria-label="Cancel the reply" onClick={() => setReplyTo(null)}><Icons.close width={14} height={14} /></button>
+        </div>
+      )}
+      <div className="row tw-compose" style={{ position: "sticky", bottom: "calc(84px + env(safe-area-inset-bottom,0px))" }}>
         {voice.recording ? (
           <div className="vn-rec grow" role="status" aria-live="polite">
             <span className="vn-dot" aria-hidden />
