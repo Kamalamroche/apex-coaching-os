@@ -139,3 +139,15 @@
 :root .tw-compose .btn{border-radius:999px}
 :root .ch-head{flex-direction:row;align-items:center}
 :root .ch-ask{flex-direction:row;align-items:center;width:100%;text-align:left;cursor:pointer;font:inherit}
+
+/* ---------- More pages: every card wears the page's colour ---------- */
+:root .mo-page{--tint:var(--viz-1);display:flex;flex-direction:column;gap:18px}
+:root .mo-page.t-c2{--tint:var(--viz-2)}
+:root .mo-page.t-c3{--tint:var(--viz-3)}
+:root .mo-page.t-c4{--tint:var(--viz-4)}
+:root .mo-page .card:not(.card .card):not(.tn){border-radius:20px;border-color:color-mix(in srgb,var(--tint) 20%,var(--line));
+  background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--tint) 14%,var(--card)),transparent 70%),color-mix(in srgb,var(--tint) 5%,var(--card));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 26px -24px color-mix(in srgb,var(--tint) 55%,rgba(0,0,0,.5))}
+:root .mo-page .card.list .li{border-color:color-mix(in srgb,var(--tint) 14%,var(--line))}
+:root .mo-page .sect h2,:root .mo-page .sect .h3{color:var(--text)}
+:root .mo-page .btn.act{box-shadow:0 10px 18px -12px var(--act)}
