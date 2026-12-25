@@ -1,4 +1,4 @@
-import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, dashQuest, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
+import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, dashQuest, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek, type Exercise } from "@apex/core";
 import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
@@ -12,6 +12,7 @@ import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
 import { useLifestyle } from "../../data/LifestyleContext";
 import { HabitList } from "./Habits";
 import { AsPlannedSheet } from "./AsPlanned";
+import { ExerciseInfoSheet } from "./ExerciseCard";
 import { useFeatures } from "../../data/features";
 import { TodayDash, useDashFrequency } from "../../app/DashParts";
 import { useStore } from "../../data/StoreContext";
@@ -56,6 +57,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
   const [mood, setMood] = useState<number | null>(null);
   const [story, setStory] = useState(false);
   const [asPlanned, setAsPlanned] = useState(false);
+  const [about, setAbout] = useState<Exercise | null>(null);
   const [levels, setLevels] = useState(false);
   const lv = useLevels();
   const life = useLifestyle();
@@ -131,18 +133,22 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
             </div>
           </div>}
           <div className="card">
-            <div className="sect" style={{ marginBottom: 10 }}><h3 className="h3">In this session</h3><span className="tiny">Coach plan</span></div>
+            <div className="sect" style={{ marginBottom: 10 }}><h3 className="h3">In this session</h3><span className="tiny">Tap one for anatomy and how-to</span></div>
             <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
             {w.items.map((it) => (
-              <li key={it.key} className="row small" style={{ gap: 8 }}>
-                <span className="grp" style={{ width: 28, fontSize: 11 }}>{it.group}</span>
-                <span style={{ color: "var(--text)", minWidth: 0 }}>{exerciseFor(it).name}{it.note && <span className="tiny" style={{ display: "block" }}>{it.note}</span>}</span>
-                <span className="num" style={{ marginLeft: "auto" }}>{it.sets}×{it.reps}{it.kg ? ` · ${u.fw(it.kg)}` : ""}</span>
+              <li key={it.key}>
+                <button className="row small td-ex" onClick={() => setAbout(exerciseFor(it))} aria-label={`${exerciseFor(it).name}: anatomy and how to do it`}>
+                  <span className="grp" style={{ width: 28, fontSize: 11 }}>{it.group}</span>
+                  <span style={{ color: "var(--text)", minWidth: 0 }}>{exerciseFor(it).name}{it.note && <span className="tiny" style={{ display: "block" }}>{it.note}</span>}</span>
+                  <span className="num" style={{ marginLeft: "auto" }}>{it.sets}×{it.reps}{it.kg ? ` · ${u.fw(it.kg)}` : ""}</span>
+                  <Icons.info width={15} height={15} aria-hidden="true" className="td-ex-i" />
+                </button>
               </li>
             ))}
             </ul>
             {w.items.length > 0 && <button className="link ap-open" onClick={() => setAsPlanned(true)}>Already trained? Log it as planned</button>}
           </div>
+          {about && <ExerciseInfoSheet exercise={about} onClose={() => setAbout(null)} />}
           {asPlanned && <AsPlannedSheet onClose={() => setAsPlanned(false)} onDone={() => { setAsPlanned(false); window.scrollTo(0, 0); say?.(`Session logged · ${coachName} can see it`); }} />}
         </>
       ) : (

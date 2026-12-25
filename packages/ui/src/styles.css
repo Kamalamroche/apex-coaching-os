@@ -100,6 +100,12 @@ input,select{font-family:inherit}
 .ex-stage .target{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);font:700 12px/1 var(--ui)}
 .ex-stage .target i{width:7px;height:7px;border-radius:50%;background:var(--act);box-shadow:0 0 0 3px var(--act-soft)}
 .ex-body{padding:18px 16px 20px;display:flex;flex-direction:column}
+.td-ex{width:100%;gap:8px;padding:4px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.td-ex:hover .td-ex-i,.td-ex:focus-visible .td-ex-i{color:var(--act)}
+.td-ex-i{flex:none;color:var(--text3)}
+.ex-sheet{margin:-4px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0}
+.ex-sheet .exc{border:0;box-shadow:none;background:transparent}
+.ex-sheet .video.clip{height:min(46vh,420px)}
 .ex-over{font:600 10.5px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
 .ex-sect{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
 .ex-sect>.ex-over{display:flex;align-items:center;gap:8px;margin-bottom:10px}
