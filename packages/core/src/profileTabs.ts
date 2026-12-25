@@ -28,3 +28,11 @@ export function groupProfileTabs<T extends string>(tabs: readonly T[]): TabGroup
 export function groupOfTab<T extends string>(groups: TabGroup<T>[], tab: T): TabGroup<T> | undefined {
   return groups.find((g) => g.tabs.includes(tab));
 }
+
+/** The tab one step before or after `tab`, in the order the groups show them; null at either end (a swipe goes nowhere). */
+export function stepProfileTab<T extends string>(tabs: readonly T[], tab: T, dir: 1 | -1): T | null {
+  const order = groupProfileTabs(tabs).flatMap((g) => g.tabs);
+  const i = order.indexOf(tab);
+  if (i < 0) return null;
+  return order[i + dir] ?? null;
+}
