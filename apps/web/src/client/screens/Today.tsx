@@ -3,7 +3,7 @@ import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
 import { useApexState } from "@apex/core/react";
-import { Bento, BentoCard, DailyRings, EditorialTitle, HomeHeader, HomeSect, Icons, LevelRow, RingWeek, StreakCard, SwipeStart, HeroBackdrop, WaveCard, WeekPills, useUnits } from "@apex/ui";
+import { Bento, BentoCard, DailyRings, EditorialTitle, HomeHeader, HomeSect, Icons, LevelRow, RingWeek, StreakCard, SwipeStart, Tint, HeroBackdrop, WaveCard, WeekPills, useUnits } from "@apex/ui";
 import type { MoreView } from "./More";
 import { useMemo, useState } from "react";
 import { useActivitiesIfAny } from "../../data/ActivityContext";
@@ -146,12 +146,20 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
           {asPlanned && <AsPlannedSheet onClose={() => setAsPlanned(false)} onDone={() => { setAsPlanned(false); window.scrollTo(0, 0); say?.(`Session logged · ${coachName} can see it`); }} />}
         </>
       ) : (
-        <div className="card" style={{ borderColor: "color-mix(in srgb,var(--good) 45%,var(--line))", background: "var(--good-soft)" }}>
-          <div className="eyebrow" style={{ color: "var(--good)" }}>Done for today</div>
-          <h2 className="h2" style={{ marginTop: 6 }}>{log.workoutName}</h2>
-          <div className="small num" style={{ marginTop: 4 }}>{log.sets} sets{log.summary?.totalReps ? ` · ${log.summary.totalReps} reps` : ""} · {u.fw(log.volumeKg, 0)} · {log.minutes} min · RPE {log.rpe}{log.prs ? ` · ${log.prs} PR` : ""}</div>
-          {log.summary && <div style={{ marginTop: 12 }}><WorkoutSummaryCard summary={log.summary} compact /></div>}
-        </div>
+        <>
+          <Tint as="section" tint="var(--good)" aria-label="Done for today">
+            <div className="tn-head">
+              <span className="tn-ico"><Icons.check strokeWidth={2.4} /></span>
+              <div style={{ minWidth: 0 }}><div className="tn-kick">Done for today</div><h2 className="h2" style={{ margin: "2px 0 0" }}>{log.workoutName}</h2></div>
+            </div>
+            <div className="tn-tiles mid">
+              <div><b>{log.sets}</b><span>Sets{log.summary?.totalReps ? ` · ${log.summary.totalReps} reps` : ""}</span></div>
+              <div><b>{u.w(log.volumeKg, 0).toLocaleString("en-GB")}<small>{u.weight}</small></b><span>Lifted</span></div>
+              <div><b>{log.minutes}<small>min</small></b><span>RPE {log.rpe}{log.prs ? ` · ${log.prs} PR` : ""}</span></div>
+            </div>
+          </Tint>
+          {log.summary && <WorkoutSummaryCard summary={log.summary} compact />}
+        </>
       )}
 
       <HomeSect title="Your day" link={openMore ? "Habits" : undefined} onLink={openMore ? () => openMore("habits") : undefined} />

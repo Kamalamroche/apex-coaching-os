@@ -10,6 +10,7 @@ export { useToast } from "./useToast";
 export { ThemeButton, applySavedTheme } from "./ThemeButton";
 export { BrandMark, Shell, type TabDef } from "./Shell";
 export { SwipeStart } from "./SwipeStart";
+export { SwipeRow, SwipeTip, Tint, useSwipe, type RowAction } from "./swipe";
 export { RatingPicker, PhotoFrame } from "./progress";
 export { FuelGauge, HabitDays, MacroBars, MacroRings, NumberField, type DayDot, type MacroLine } from "./lifestyle";
 export { MuscleMap } from "./MuscleMap";
