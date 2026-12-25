@@ -78,6 +78,7 @@ export * from "./dash";
 export * from "./dashMoments";
 export * from "./dashQuest";
 export * from "./home";
+export * from "./swipe";
 export * from "./voiceCoach";
 export * from "./team";
 export * from "./growth";

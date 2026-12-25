@@ -849,7 +849,8 @@ button.gy-client:hover{border-color:var(--line2)}
 @media (prefers-reduced-motion:reduce){.rp-hero .hero-img,.rp-hero .ed-title,.rp-week,.rp-bar i,.rp-rows li,.rp-notes li{animation:none}}
 
 /* ───────── First week journey ───────── */
-.fw-card{position:relative;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card);background-image:var(--card-lift);box-shadow:var(--card-shadow);animation:m-rise .55s var(--ease-out) backwards}
+.fw-card{position:relative}
+.fw-of{font:550 15px/1 var(--ui);color:color-mix(in srgb,currentColor 55%,transparent);letter-spacing:0}
 .fw-head{display:flex;align-items:center;gap:14px}
 .fw-count{font:400 22px/1 var(--serif);color:var(--text)}
 .fw-count small{font-size:12px;color:var(--text3)}

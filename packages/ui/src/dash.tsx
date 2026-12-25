@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type Ref } from "react";
 import { DASH_REWARDS, RARITY_NAMES, collectionLine, type DashBody, type DashLook, type DashLookId } from "@apex/core";
 import { createPortal } from "react-dom";
 import { drawApexMark } from "./brandMark";
@@ -27,10 +27,12 @@ const canGl = () => {
   return glOk;
 };
 
-interface DashVideoProps { clip: string; loop?: boolean; preload?: "auto" | "metadata"; onEnded?: () => void; videoRef?: Ref<HTMLVideoElement> }
+interface DashVideoProps { clip: string; loop?: boolean; preload?: "auto" | "metadata"; onEnded?: () => void; videoRef?: Ref<HTMLVideoElement>; onReady?: () => void }
 
 /** One Dash clip, drawn without its background. Same events as a <video>: loop, onEnded, play() through videoRef. */
-function DashVideo({ clip, loop = false, preload = "metadata", onEnded, videoRef }: DashVideoProps) {
+function DashVideo({ clip, loop = false, preload = "metadata", onEnded, videoRef, onReady }: DashVideoProps) {
+  const ready = useRef(onReady);
+  ready.current = onReady;
   const vid = useRef<HTMLVideoElement | null>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [drawn, setDrawn] = useState(false);
@@ -64,7 +66,7 @@ function DashVideo({ clip, loop = false, preload = "metadata", onEnded, videoRef
         try {
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
           gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          if (first) { first = false; setDrawn(true); }
+          if (first) { first = false; setDrawn(true); ready.current?.(); }
         } catch { alive = false; setPlain(true); return; }
       }
       const rv = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback;
@@ -75,7 +77,7 @@ function DashVideo({ clip, loop = false, preload = "metadata", onEnded, videoRef
     return () => { alive = false; cancelAnimationFrame(raf); window.setTimeout(() => { if (!c.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext(); }, 0); };
   }, [clip, plain]);
   if (plain) {
-    return <video ref={setRef} src={clipSrc(clip)} poster={posterSrc(clip)} autoPlay muted loop={loop} playsInline preload={preload} aria-hidden="true" onEnded={onEnded} onError={onEnded} />;
+    return <video ref={setRef} src={clipSrc(clip)} poster={posterSrc(clip)} autoPlay muted loop={loop} playsInline preload={preload} aria-hidden="true" onEnded={onEnded} onError={onEnded} onLoadedData={() => ready.current?.()} />;
   }
   return (
     <>
@@ -85,14 +87,45 @@ function DashVideo({ clip, loop = false, preload = "metadata", onEnded, videoRef
     </>
   );
 }
+interface ClipLayer { key: string; clip: string; loop: boolean; preload: "auto" | "metadata"; ready?: boolean }
+
+/**
+ * Smooth changes between clips (25 Dec 2026): the clip she was playing stays on screen until the next one has drawn
+ * its first frame, then the new one fades in over it. No blank frame, no poster flash. Clips start and end on the same
+ * standing pose, so most changes are invisible.
+ */
+function DashLayers({ layer, onEnded, videoRef }: { layer: ClipLayer; onEnded?: () => void; videoRef?: Ref<HTMLVideoElement> }) {
+  const [stack, setStack] = useState<ClipLayer[]>([layer]);
+  const ended = useRef(onEnded);
+  ended.current = onEnded;
+  useEffect(() => {
+    setStack((s) => (s[s.length - 1]?.key === layer.key ? s : [...s.filter((x) => x.key !== layer.key && x.ready).slice(-1), { ...layer, ready: false }]));
+  }, [layer.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = (key: string) => {
+    setStack((s) => s.map((x) => (x.key === key ? { ...x, ready: true } : x)));
+    window.setTimeout(() => setStack((s) => { const i = s.findIndex((x) => x.key === key); return i > 0 ? s.slice(i) : s; }), 320);
+  };
+  const top = stack[stack.length - 1]?.key;
+  return (
+    <>
+      {stack.map((l) => (
+        <span key={l.key} className={`dash-layer${l.ready || stack.length === 1 ? " in" : ""}`}>
+          <DashVideo clip={l.clip} loop={l.loop} preload={l.preload} videoRef={l.key === top ? videoRef : undefined}
+            onEnded={l.key === top ? () => ended.current?.() : undefined} onReady={() => shown(l.key)} />
+        </span>
+      ))}
+    </>
+  );
+}
+
 /** A Laurel look ("gold") or a wardrobe piece from Dash's boxes ("kit-cape"). */
 export const dashLookSrc = (id: DashLookId | string) => (id.startsWith("kit-") ? `/dash/${id}.webp` : `/dash/look-${id}.webp`);
 
 const reduceMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Which tap and sound goes with which clip, and when in the clip it lands (ms). */
-const DASH_FX: Record<string, DashFx> = { pills: "knock", thirsty: "sad", sleepy: "yawn", annoyed: "whoosh", chase: "whoosh", balance: "pop", statue: "faint", noodle: "sad", zoom: "whoosh", runin: "whoosh", runoff: "whoosh", dive: "dive", knock: "knock", rain: "sad", faint: "faint", dance: "cheer", bored: "yawn", spin: "whoosh", moonwalk: "whoosh" };
-const FX_DELAY: Record<string, number> = { annoyed: 2600, dive: 4100, faint: 900, knock: 600, runoff: 150, zoom: 200, runin: 200 };
+const DASH_FX: Record<string, DashFx> = { pills: "knock", thirsty: "sad", sleepy: "yawn", annoyed: "whoosh", chase: "whoosh", balance: "pop", statue: "faint", noodle: "sad", zoom: "whoosh", runin: "whoosh", runoff: "whoosh", dive: "dive", knock: "knock", rain: "sad", faint: "faint", dance: "cheer", bored: "yawn", spin: "whoosh", moonwalk: "whoosh", shake: "whoosh", strut: "pop", hop: "pop" };
+const FX_DELAY: Record<string, number> = { shake: 900, hop: 700, annoyed: 2600, dive: 4100, faint: 900, knock: 600, runoff: 150, zoom: 200, runin: 200 };
 
 const INTRO_KEY = "apex.dash.intro";
 const introSeen = (intro: string) => { try { return localStorage.getItem(`${INTRO_KEY}.${intro}`) === new Date().toDateString(); } catch { return true; } };
@@ -106,7 +139,7 @@ const markIntro = (intro: string) => { try { localStorage.setItem(`${INTRO_KEY}.
 export interface DashThen { after: number; via: string; clip: string }
 
 /** Her reactions when tapped, in turn (core dashPoke), with the sound that goes with each. */
-const POKES: { clip: string; fx: DashFx }[] = [{ clip: "flex", fx: "pop" }, { clip: "cheer", fx: "cheer" }, { clip: "balance", fx: "pop" }, { clip: "dance", fx: "cheer" }, { clip: "wave", fx: "pop" }];
+const POKES: { clip: string; fx: DashFx }[] = [{ clip: "giggle", fx: "pop" }, { clip: "flex", fx: "pop" }, { clip: "peek", fx: "pop" }, { clip: "cheer", fx: "cheer" }, { clip: "shake", fx: "whoosh" }, { clip: "dance", fx: "cheer" }, { clip: "hop", fx: "pop" }, { clip: "wave", fx: "pop" }, { clip: "balance", fx: "pop" }];
 
 export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, then, poke = false, moves }: { clip: string; label: string; intro?: string; introKey?: string; onDone?: () => void; gags?: string[]; then?: DashThen; poke?: boolean; moves?: string[] }) {
   // Moves won from Dash's boxes join her tap reactions.
@@ -115,17 +148,13 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
   const pokes = useRef(0);
   const [entrance, setEntrance] = useState<string | null>(() => (intro && introKey && !still && !introSeen(introKey) ? intro : null));
   const [shown, setShown] = useState(clip);
-  const [fading, setFading] = useState(false);
+  const plays = useRef(0);
   const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const target = moved && moved.from === clip ? moved.to : clip;
   const pending = useRef<string | null>(null);
   const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    if (target === shown) return;
-    setFading(true);
-    const t = window.setTimeout(() => { setShown(target); setFading(false); }, 220);
-    return () => window.clearTimeout(t);
-  }, [target, shown]);
+  // A new clip simply replaces the old one: DashLayers cross-fades once it is ready.
+  useEffect(() => { if (target !== shown) setShown(target); }, [target, shown]);
   // The follow-up, once per clip change.
   const thenKey = then ? `${then.after}|${then.via}|${then.clip}` : "";
   useEffect(() => {
@@ -154,7 +183,7 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
   useEffect(() => {
     if (!gagList || still || entrance || then) return;
     const list = gagList.split(",");
-    const t = window.setTimeout(() => setEntrance(list[Math.floor(Math.random() * list.length)] ?? null), 9000 + Math.random() * 9000);
+    const t = window.setTimeout(() => setEntrance(list[Math.floor(Math.random() * list.length)] ?? null), 7000 + Math.random() * 8000);
     return () => window.clearTimeout(t);
   }, [gagList, entrance, still]);
   // Tap her and she reacts: a flex, a cheer, a dance... then back to what she was doing.
@@ -164,24 +193,21 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
     try { navigator.vibrate?.(18); } catch { /* not supported */ }
     if (!still) setEntrance(p.clip);
   };
+  // Each entrance gets its own layer key, so a second poke on the same move plays it again.
+  const playNo = useMemo(() => (entrance ? ++plays.current : 0), [entrance]);
+  const layerKey = entrance ? `intro-${entrance}-${playNo}` : `loop-${shown}`;
+  const layer: ClipLayer = entrance ? { key: layerKey, clip: entrance, loop: false, preload: "auto" } : { key: layerKey, clip: shown, loop: !onDone, preload: "metadata" };
+  const media = still ? <img src={posterSrc(shown)} alt="" /> : <DashLayers layer={layer} videoRef={ref} onEnded={entrance ? endEntrance : onDone} />;
   if (poke) {
     return (
-      <button type="button" className={`dash-clip poke${fading ? " fading" : ""}${entrance && pokeList.some((p) => p.clip === entrance) ? " poked" : ""}`} aria-label={`${label}. Tap Dash`} onClick={onPoke}>
-        {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
-          <DashVideo videoRef={ref} key={`intro-${entrance}`} clip={entrance} preload="auto" onEnded={endEntrance} />
-        ) : (
-          <DashVideo videoRef={ref} key={shown} clip={shown} loop={!onDone} onEnded={onDone} />
-        )}
+      <button type="button" className={`dash-clip poke${entrance && pokeList.some((p) => p.clip === entrance) ? " poked" : ""}`} aria-label={`${label}. Tap Dash`} onClick={onPoke}>
+        {media}
       </button>
     );
   }
   return (
-    <div className={`dash-clip${fading ? " fading" : ""}`} role="img" aria-label={label}>
-      {still ? <img src={posterSrc(shown)} alt="" /> : entrance ? (
-        <DashVideo videoRef={ref} key={`intro-${entrance}`} clip={entrance} preload="auto" onEnded={endEntrance} />
-      ) : (
-        <DashVideo videoRef={ref} key={shown} clip={shown} loop={!onDone} onEnded={onDone} />
-      )}
+    <div className="dash-clip" role="img" aria-label={label}>
+      {media}
     </div>
   );
 }
@@ -190,7 +216,8 @@ export function DashClip({ clip, label, intro, introKey = intro, onDone, gags, t
 const LOW = new Set(["hide", "sad", "faint", "noodle"]);
 
 /** Gags she plays now and then while waiting. */
-const GAGS = ["chase", "balance"];
+/* 25 Dec 2026: new Higgsfield moves that start and end on her standing pose, so they flow straight out of the loop and back. */
+const GAGS = ["shake", "strut", "giggle", "hop", "peek", "chase", "balance"];
 /** Bored for a bit, then she gets annoyed, storms up to the glass and knocks. */
 const BORED_THEN: DashThen = { after: 6000, via: "annoyed", clip: "knock" };
 

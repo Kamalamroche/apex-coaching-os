@@ -3,8 +3,8 @@ import {
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
   sessionVolume, setTargets, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
-import { BestMoment, CarsMoment, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, useUnits } from "@apex/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { BestMoment, CarsMoment, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
 import { useStore } from "../../data/StoreContext";
@@ -67,6 +67,11 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   const advance = useRef<number | undefined>(undefined);
   const goTo = (i: number) => { window.clearTimeout(advance.current); advance.current = undefined; setIdx(i); setShowCues(false); setAbout(false); };
   useEffect(() => () => window.clearTimeout(advance.current), []);
+  /** Swipe the exercise photo left for the next exercise, right to go back, like turning pages. */
+  const heroSwipe = useSwipe({
+    left: () => { if (idx < w.items.length - 1) { goTo(idx + 1); window.scrollTo(0, 0); } },
+    right: () => { if (idx > 0) { goTo(idx - 1); window.scrollTo(0, 0); } },
+  });
   const loadWords = (kg: number) => (kg > 0 ? `${u.w(kg)} ${u.weight === "kg" ? "kilos" : "pounds"}` : null);
   const spokenSetAt = (i: number, from: SessionSets = sets): SpokenSet | null => {
     const item = w.items[i];
@@ -264,7 +269,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   return (
     <div className="shell">
       <main className="main" style={{ paddingBottom: rest || work ? 180 : 110 }}>
-        <div className="pl-hero">
+        <div className="pl-hero" {...heroSwipe}>
           {/* Keyed by exercise: each one gets its own fresh picture that fades in, never the last clip's frame or another athlete's loop. */}
           <div className="pl-media" key={ex.id}>
             {ex.video ? <DemoClip src={ex.video.src} poster={ex.video.poster} label={`${ex.name} demonstration`} /> : <HeroBackdrop art={hero} still />}
@@ -290,7 +295,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
             <button className="link" onClick={() => { setHf(false); voice.say("Hands-free off.", { interrupt: true }); }}>Turn off</button>
           </div>
         )}
-        <div className="tiles">
+        <div className="tiles tn-tiles mid">
           <div className="tile mid"><b>{Math.min(itemSets.filter((x) => x.done).length + 1, it.sets)}<small> / {it.sets}</small></b><span>{circuit ? "Round" : "Set"}</span></div>
           <div className="tile mid"><b>{workSecs ? `${workSecs}s` : (nextSet?.reps || it.reps)}</b><span>{workSecs ? "Work" : distanceMetres(it.reps) ? "Metres" : "Reps"}</span></div>
           <div className="tile mid"><b>{hasKg ? showKg(nextSet?.kg || it.kg) : "BW"}{hasKg && <small> {u.weight}</small>}</b><span>{hasKg ? "Weight" : "Bodyweight"}</span></div>
@@ -305,36 +310,40 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
               {block.items.map((b) => <span key={b.key} className={`chip ${b.key === it.key ? "on" : ""}`}>{b.group} {exerciseFor(b).name}</span>)}
             </div>
           )}
-          <div className="row" style={{ gap: 14, marginTop: 6 }}>
-            <button className="link" onClick={() => setAbout(true)}>Anatomy and how-to</button>
-            <button className="link" onClick={() => setShowCues(!showCues)}>{showCues ? "Hide cues" : "Show cues"}</button>
-            {usesPlates(ex) && it.kg > 0 && <button className="link" onClick={() => setPlates(true)}>Plate calculator</button>}
-            <button className="link" onClick={() => setFilming(true)}>{filmed[ex.id] ? "Video sent · film another" : "Film my form"}</button>
-            <button className="link" onClick={() => setCommenting(true)}>{comments.some((c) => c.exerciseId === ex.id) ? `Comment sent · add another` : "Comment"}</button>
+          <div className="pl-chips">
+            <button className="pl-chip" style={{ "--tint": "var(--viz-2)" } as CSSProperties} onClick={() => setAbout(true)}><Icons.figure />Anatomy and how-to</button>
+            <button className={`pl-chip ${showCues ? "on" : ""}`} aria-pressed={showCues} style={{ "--tint": "var(--viz-1)" } as CSSProperties} onClick={() => setShowCues(!showCues)}><Icons.info />{showCues ? "Hide cues" : "Cues"}</button>
+            {usesPlates(ex) && it.kg > 0 && <button className="pl-chip" style={{ "--tint": "var(--viz-3)" } as CSSProperties} onClick={() => setPlates(true)}><Icons.plates />Plate calculator</button>}
+            <button className="pl-chip" style={{ "--tint": "var(--act)" } as CSSProperties} onClick={() => setFilming(true)}><Icons.video />{filmed[ex.id] ? "Video sent · film another" : "Film my form"}</button>
+            <button className="pl-chip" style={{ "--tint": "var(--viz-4)" } as CSSProperties} onClick={() => setCommenting(true)}><Icons.chat />{comments.some((c) => c.exerciseId === ex.id) ? "Comment sent · add another" : "Comment"}</button>
           </div>
           {showCues && <ol className="small" style={{ margin: "6px 0 0", paddingLeft: 20 }}>{ex.cues.map((c) => <li key={c}>{c}</li>)}</ol>}
         </div>
         {it.note && <div className="coach-note"><span className="tiny">From your coach</span>{it.note}</div>}
-        <div className="card" style={{ padding: "10px 12px" }}>
-          <div className="small">Last time: <b className="num" style={{ color: "var(--text)" }}>{u.kt(it.lastTime)}</b></div>
-        </div>
-        <div>
-          <div className="sets" style={{ marginBottom: 6 }}>
-            {[circuit ? "Rnd" : "Set", hasKg ? u.weight : "—", workSecs ? "Secs" : distanceMetres(it.reps) ? "Metres" : "Reps", "Target", ""].map((h, i) => <span key={i} className="tiny" style={{ textAlign: "center", fontWeight: 700 }}>{h}</span>)}
+        <Tint tint="var(--gold)" className="pl-last">
+          <span className="tn-ico"><Icons.clock /></span>
+          <div className="small">Last time <b className="num" style={{ color: "var(--text)" }}>{u.kt(it.lastTime)}</b></div>
+        </Tint>
+        <div className="pl-sets">
+          <div className="pl-sets-head">
+            {[circuit ? "Rnd" : "Set", hasKg ? u.weight : "—", workSecs ? "Secs" : distanceMetres(it.reps) ? "Metres" : "Reps", "Target", ""].map((h, i) => <span key={i}>{h}</span>)}
           </div>
           {itemSets.map((s, i) => (
-            <div key={i} className="sets" style={{ marginBottom: 8, opacity: s.done ? 0.75 : 1 }}>
-              <span className="num" style={{ textAlign: "center", fontWeight: 800, color: s.done ? "var(--good)" : "var(--text2)" }}>{i + 1}</span>
-              {hasKg ? (
-                <WeightWheel id={`pk-${it.key}-${i}`} className="cell" title={`Set ${i + 1} weight`} min={0} max={400} step={0.25} fallback={targets[i]?.kg || it.kg || 20} value={s.kg} onChange={(v) => patchSet(i, { kg: v })} />
-              ) : (
-                <span className="tiny" style={{ textAlign: "center" }}>BW</span>
-              )}
-              <WheelInput id={`pr-${it.key}-${i}`} className="cell" title={`Set ${i + 1} ${workSecs ? "seconds" : distanceMetres(it.reps) ? "metres" : "reps"}`} unit={workSecs ? "s" : distanceMetres(it.reps) ? "m" : "reps"} min={0} max={distanceMetres(it.reps) ? 5000 : workSecs ? 600 : 100} step={distanceMetres(it.reps) ? 10 : workSecs ? 5 : 1} fallback={Number(targets[i]?.reps ?? it.reps) || 8} value={s.reps} onChange={(v) => patchSet(i, { reps: v })} />
-              <span className="num tiny" style={{ textAlign: "center" }}>{targets[i]?.reps ?? it.reps}{it.setPlan && targets[i]?.kg ? <><br />{u.fw(targets[i]?.kg ?? 0)}</> : null}</span>
-              <button className={`tick ${s.done ? "on" : ""}`} onClick={() => toggle(i)} aria-label={`Complete set ${i + 1}`}><Icons.check width={20} height={20} strokeWidth={2.25} /></button>
-            </div>
+            <SwipeRow key={i} right={{ label: s.done ? "Undo" : "Done", tone: s.done ? "var(--text3)" : "var(--good)", icon: <Icons.check strokeWidth={2.4} />, onAct: () => toggle(i) }}>
+              <div className={`pl-set ${s.done ? "done" : i === itemSets.findIndex((x) => !x.done) ? "next" : ""}`}>
+                <span className="pl-no">{i + 1}</span>
+                {hasKg ? (
+                  <WeightWheel id={`pk-${it.key}-${i}`} className="cell" title={`Set ${i + 1} weight`} min={0} max={400} step={0.25} fallback={targets[i]?.kg || it.kg || 20} value={s.kg} onChange={(v) => patchSet(i, { kg: v })} />
+                ) : (
+                  <span className="tiny" style={{ textAlign: "center" }}>BW</span>
+                )}
+                <WheelInput id={`pr-${it.key}-${i}`} className="cell" title={`Set ${i + 1} ${workSecs ? "seconds" : distanceMetres(it.reps) ? "metres" : "reps"}`} unit={workSecs ? "s" : distanceMetres(it.reps) ? "m" : "reps"} min={0} max={distanceMetres(it.reps) ? 5000 : workSecs ? 600 : 100} step={distanceMetres(it.reps) ? 10 : workSecs ? 5 : 1} fallback={Number(targets[i]?.reps ?? it.reps) || 8} value={s.reps} onChange={(v) => patchSet(i, { reps: v })} />
+                <span className="num tiny" style={{ textAlign: "center" }}>{targets[i]?.reps ?? it.reps}{it.setPlan && targets[i]?.kg ? <><br />{u.fw(targets[i]?.kg ?? 0)}</> : null}</span>
+                <button className={`tick ${s.done ? "on" : ""}`} onClick={() => toggle(i)} aria-label={`Complete set ${i + 1}`}><Icons.check width={20} height={20} strokeWidth={2.25} /></button>
+              </div>
+            </SwipeRow>
           ))}
+          <SwipeTip id="player">Swipe a set right to tick it. Swipe the photo left or right to change exercise.</SwipeTip>
         </div>
         {workSecs && !exerciseDone && (
           <button className="btn act block" style={{ minHeight: 52 }} disabled={!!work} onClick={() => { const n = itemSets.findIndex((s) => !s.done); if (n >= 0) setWork({ key: it.key, set: n, left: workSecs, total: workSecs }); setRest(null); }}>
@@ -489,10 +498,10 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, extra
         <div className="eyebrow" style={{ color: "var(--good)" }}>Workout complete{prs > 0 ? ` · ${prs} personal best${prs > 1 ? "s" : ""}` : ""}</div>
         <h1 className="h1">Nice work, {clientName.split(" ")[0]}.</h1>
         {dashOn && <div className="dash-done"><DashClip clip={prs > 0 ? "cheer" : "flex"} label={prs > 0 ? "Dash jumps for your new best" : "Dash flexes: workout done"} /><span>{prs > 0 ? "Dash saw that new best." : "Dash and you, done for today."}</span></div>}
-        <div className="kpis">
-          <div className="kpi"><b><CountUp value={count} /></b><small>Sets · {summary.totalReps ?? 0} reps</small></div>
-          <div className="kpi"><b><CountUp value={u.w(volume, 0)} duration={1400} /></b><small>{u.weight} lifted</small></div>
-          <div className="kpi"><b><CountUp value={mins} /></b><small>Minutes</small></div>
+        <div className="tn-tiles">
+          <div><b><CountUp value={count} /></b><span>Sets · {summary.totalReps ?? 0} reps</span></div>
+          <div><b><CountUp value={u.w(volume, 0)} duration={1400} /></b><span>{u.weight} lifted</span></div>
+          <div><b><CountUp value={mins} /></b><span>Minutes</span></div>
         </div>
         <WorkoutSummaryCard summary={summary} />
         <button className="btn ghost block" style={{ minHeight: 48 }} onClick={() => setSharing(true)}><Icons.camera width={18} height={18} /> Share with a photo</button>
@@ -507,14 +516,14 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, extra
             </div>
           </>
         )}
-        <div className="card">
-          <h3 className="h3" style={{ marginBottom: 8 }}>How hard was the whole session?</h3>
+        <Tint tint="var(--act)">
+          <div className="tn-head"><span className="tn-ico"><Icons.energy /></span><h3 className="h3">How hard was the whole session?</h3></div>
           <div className="rpe">{RPE_SCALE.map((n) => <button key={n} className={sessionRpe === n ? "on" : ""} onClick={() => setSessionRpe(n)}>{n}</button>)}</div>
-          <div className="tiny" style={{ marginTop: 6 }}>6 = easy, 10 = maximal</div>
-        </div>
+          <div className="tiny">6 = easy, 10 = maximal</div>
+        </Tint>
         <input id="sessionnote" className="field" placeholder={`Note for ${coachName} (optional)`} value={note} onChange={(e) => setNote(e.target.value)} />
-        <button className="btn act block" style={{ minHeight: 52 }} disabled={sessionRpe === null} onClick={save}>Save and send to {coachName}</button>
-        <div className="tiny" style={{ textAlign: "center" }}>{coachName} gets this summary as soon as you save.</div>
+        <SwipeStart solid label={`Swipe to send to ${coachName}`} disabled={sessionRpe === null} onStart={save} />
+        <div className="tiny" style={{ textAlign: "center" }}>{sessionRpe === null ? "Pick how hard it was first." : `${coachName} gets this summary as soon as you send it.`}</div>
       </main>
       {posting && <PostToTeam draft={workoutDraft({ workoutName: w.name, sets: count, minutes: mins, prs })} onClose={() => setPosting(false)} />}
       {shareSheet}

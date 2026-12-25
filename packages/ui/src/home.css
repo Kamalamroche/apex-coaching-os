@@ -168,3 +168,37 @@
 :root .tr-area.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--act)}
 :root .tr-area.on img{transform:scale(1.08)}
 :root .tr-thumb{width:48px;height:48px;flex:none;border-radius:14px;object-fit:cover;object-position:50% 35%;background:var(--bg2)}
+
+/* List cards (25 Dec 2026): the coach's to-dos and the first week, in the bento look. Frosted rows sit inside the tint. */
+:root .hm-lcard{justify-content:flex-start;gap:12px;min-height:0;padding:16px 14px 14px;animation:hm-rise .75s var(--ease-spring,cubic-bezier(.3,1.3,.5,1)) backwards}
+:root .hm-lhead{position:relative;display:grid;gap:3px;padding:2px 38% 0 4px;min-height:96px;align-content:end}
+:root .hm-lhead .hm-kick{margin:0}
+:root .hm-lart{width:34%;max-width:150px;top:-2px;right:8px}
+:root .hm-lclose{position:absolute;top:10px;right:10px;z-index:2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.5);
+  background:color-mix(in srgb,var(--card) 62%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--text2);cursor:pointer}
+:root .hm-segs{display:flex;gap:5px;margin-top:9px;max-width:200px}
+:root .hm-segs i{flex:1;height:7px;border-radius:var(--pill);background:color-mix(in srgb,var(--tint) 22%,transparent);animation:hm-pill .5s var(--ease-spring,ease) backwards;animation-delay:calc(var(--i) * 60ms + .3s)}
+:root .hm-segs i.on{background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 70%,#FFFFFF),var(--tint))}
+:root .hm-lrows{position:relative;display:grid;gap:8px}
+:root .hm-lrow{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px 12px;border-radius:18px;border:1px solid color-mix(in srgb,#FFFFFF 55%,transparent);
+  background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 18px -16px rgba(0,0,0,.4);
+  font:inherit;color:var(--text);text-align:left;animation:hm-rise .6s var(--ease-spring,cubic-bezier(.3,1.3,.5,1)) backwards;animation-delay:calc(var(--i,0) * 60ms + .15s);
+  transition:transform .3s var(--ease-spring,ease),opacity .3s}
+:root button.hm-lrow{cursor:pointer}
+:root button.hm-lrow:active{transform:scale(.975)}
+:root .hm-lrow .grow{min-width:0}
+:root .hm-lrow b{display:block;font:600 14.5px/1.25 var(--ui);color:var(--text)}
+:root .hm-lrow small{display:block;margin-top:2px;font:450 12.5px/1.35 var(--ui);color:var(--text2)}
+:root .hm-lrow.done{opacity:.72}
+:root .hm-lrow.done b{color:var(--text3);text-decoration:line-through;text-decoration-color:var(--line2)}
+:root .hm-lrow.next{background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 14px 26px -18px color-mix(in srgb,var(--tint) 70%,rgba(0,0,0,.5))}
+/* The round tick / step icon at the start of a row */
+:root .hm-ltick{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--tint) 45%,var(--line2));color:color-mix(in srgb,var(--tint) 80%,var(--text));background:color-mix(in srgb,var(--tint) 8%,transparent)}
+:root .hm-lrow.done .hm-ltick,:root .hm-ltick.on{border-color:var(--act);background:var(--act);color:var(--act-ink,#FFFFFF);animation:m-pop .5s var(--ease-spring,ease) backwards}
+:root .hm-ldue{flex:none;font:650 11.5px/1 var(--ui);padding:6px 9px;border-radius:var(--pill);background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text2);white-space:nowrap}
+:root .hm-ldue.late{background:var(--warn);color:#FFFFFF}
+:root .hm-ldue.today{background:var(--act-soft);color:var(--act)}
+:root .hm-ldue.done{color:var(--good);background:transparent}
+:root .hm-lgo{flex:none;color:var(--text3)}
+[data-theme="dark"] .hm-lrow,[data-theme="dark"] .hm-lclose{border-color:rgba(255,255,255,.08)}
+@media (prefers-reduced-motion: reduce){:root .hm-lcard,:root .hm-lrow,:root .hm-segs i{animation:none}}

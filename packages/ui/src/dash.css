@@ -1,7 +1,10 @@
 /* Dash, the APEX ostrich. Since 13 Dec 2026 she has no background: she stands straight on the app (DashVideo). */
 .dash-stage{position:relative;display:block;width:100%;padding:0;border:0;border-radius:var(--r-lg);overflow:hidden;background:none;aspect-ratio:5/4;text-align:left;color:var(--text);cursor:pointer;isolation:isolate}
-.dash-clip{position:absolute;inset:0;transition:opacity .22s ease}
-.dash-clip.fading{opacity:0}
+.dash-clip{position:absolute;inset:0}
+/* Clip layers (25 Dec 2026): the next clip fades in over the last one once its first frame is drawn. */
+.dash-layer{position:absolute;inset:0;opacity:0;transition:opacity .3s cubic-bezier(.4,0,.2,1)}
+.dash-layer.in{opacity:1}
+.dash-layer>:is(img,canvas){position:absolute;inset:0}
 .dash-clip :is(video,img,canvas){width:100%;height:100%;object-fit:cover;object-position:50% 38%;display:block}
 .dash-clip>:is(img,canvas){position:absolute;inset:0}
 .dash-clip .dash-src{position:absolute;inset:0;opacity:0;pointer-events:none}
@@ -141,3 +144,9 @@ button.dash-peek-main{cursor:pointer}
 :root .dash-kit.rare:not(.locked){border-color:color-mix(in srgb,var(--viz-1) 45%,var(--line))}
 :root .dash-kit.epic:not(.locked){border-color:color-mix(in srgb,var(--act) 50%,var(--line))}
 :root .dash-kit.worn{border-color:var(--act)}
+/* A tap squashes her softly, like pressing something alive, and she springs back as her reaction starts. */
+.dash-clip.poke{border:0;padding:0;background:none;cursor:pointer;transition:transform .45s cubic-bezier(.3,1.6,.5,1);-webkit-tap-highlight-color:transparent}
+.dash-clip.poke:active{transform:scale(.95,.93);transition-duration:.12s}
+.dash-clip.poked{animation:dash-boing .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes dash-boing{0%{transform:scale(.95,.93)}45%{transform:scale(1.03,1.04)}100%{transform:none}}
+@media (prefers-reduced-motion: reduce){.dash-clip.poked{animation:none}.dash-layer{transition:none}}
