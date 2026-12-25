@@ -1,5 +1,5 @@
 import { HERO_IMAGES, localDate, WEARABLES, type RecoveryDay, type WearableProvider } from "@apex/core";
-import { ScriptTitle, Sheet, HeroBackdrop } from "@apex/ui";
+import { HeroBackdrop, Icons, ScriptTitle, Sheet, Tint } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { RecoveryView } from "../../app/RecoveryView";
 import { useAppInfo } from "../../app/AppContext";
@@ -37,12 +37,12 @@ export function Recovery({ say, openApps }: { say: (m: string) => void; openApps
       </div>
       {status === "needs-update" && <div className="card small" style={{ borderColor: "var(--warn)" }}>Recovery needs a one-off database update before it can save. Ask {coachName} to run it.</div>}
       {recovery.length ? <RecoveryView recovery={recovery} activities={activities} /> : (
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div className="h3">No recovery data yet</div>
+        <Tint tint="var(--viz-1)">
+          <div className="tn-head"><span className="tn-ico"><Icons.sleep /></span><h3 className="h3">No recovery data yet</h3></div>
           <div className="small">Connect your watch or ring and your sleep, HRV and resting heart rate arrive each morning. They also fill in your readiness check before a session.</div>
           <button className="btn act" onClick={openApps}>Connect a watch or ring</button>
           <button className="btn ghost" onClick={() => setAdding(true)}>Type in this morning's numbers</button>
-        </div>
+        </Tint>
       )}
       {recovery.length > 0 && linked.length === 0 && <button className="btn ghost block" onClick={openApps}>Connect a watch or ring</button>}
       {adding && <AddSheet onClose={() => setAdding(false)} onSave={(d) => { store.saveRecovery([d]); setAdding(false); say("Saved · it'll show in your readiness check"); }} />}

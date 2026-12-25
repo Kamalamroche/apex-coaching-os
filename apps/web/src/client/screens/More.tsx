@@ -1,5 +1,5 @@
 import { CLIENTS, dayTotals, goalProgress, habitsOn, isDone, localDate } from "@apex/core";
-import { Avatar, BackLink, Bento, BentoCard, HomeSect, Icons, type IconName, useT, useUnits, withTransition } from "@apex/ui";
+import { Avatar, BackLink, Bento, BentoCard, HomeSect, Icons, SwipeTip, type IconName, useSwipe, useT, useUnits, withTransition } from "@apex/ui";
 import { useState } from "react";
 import { PagePeek } from "../../app/DashParts";
 import { SampleNote } from "../../app/AppContext";
@@ -99,11 +99,15 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
   };
   const ART: Partial<Record<View, [string, "sand" | "sage" | "sky" | "blush" | "act"]>> = { food: ["/home/bowl.webp", "sand"], habits: ["/home/habits.webp", "sage"], goals: ["/home/target.webp", "blush"] };
   const chip = (k: View) => { const [n, c] = ICON[k]; const I = Icons[n]; return <span className={`mi ${c}`}><I /></span>; };
+  /** Swipe right anywhere on a More page to go back to More, like the back gesture on a phone. */
+  const backSwipe = useSwipe({ right: () => { if (view) { setView(null); window.scrollTo(0, 0); } } });
   if (view === "intake") return <Intake onExit={() => setView(null)} onDone={() => { setView(null); say(`Sent · ${coachName} can see your answers`); }} />;
   if (view) {
     return (
       <>
         <BackLink onClick={() => setView(null)}>{t("More")}</BackLink>
+        <div className={`mo-page t-${ICON[view][1]}`} {...backSwipe}>
+        <SwipeTip id="more-back">Swipe right on any page to go back.</SwipeTip>
         {view === "book" && <Book say={say} />}
         {view === "classes" && <Classes say={say} />}
         {view === "agreements" && <MyAgreements say={say} />}
@@ -122,6 +126,7 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
         {view === "apps" && <ConnectedApps say={say} />}
         {view === "account" && <AccountScreen say={say} />}
         {view === "settings" && <UnitsAndLanguage />}
+        </div>
       </>
     );
   }

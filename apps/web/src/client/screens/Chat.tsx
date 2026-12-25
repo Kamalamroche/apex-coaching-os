@@ -1,6 +1,6 @@
 import { matchAnswers, type CoachAnswer } from "@apex/core";
-import { AnswerHit, Avatar, Icons, Label } from "@apex/ui";
-import { useEffect, useState } from "react";
+import { AnswerHit, Avatar, Icons, Label, Tint } from "@apex/ui";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { Thread } from "../../app/Thread";
 import { PagePeek } from "../../app/DashParts";
@@ -11,7 +11,7 @@ export function Chat({ say }: { say?: (m: string) => void }) {
   const { coachName } = useAppInfo();
   return (
     <>
-      <div className="row"><Avatar initials={coachName.slice(0, 1).toUpperCase()} tone="var(--act)" /><div><h1 className="h1" style={{ fontSize: 20 }}>Coach {coachName}</h1><div className="tiny">Usually replies within a few hours</div></div></div>
+      <Tint tint="var(--act)" className="ch-head"><Avatar initials={coachName.slice(0, 1).toUpperCase()} tone="var(--act)" /><div><h1 className="h1" style={{ fontSize: 20 }}>Coach {coachName}</h1><div className="tiny">Usually replies within a few hours</div></div></Tint>
       <PagePeek page="messages" />
       <Ask say={say} />
       <Thread me="client" to={coachName} say={say} />
@@ -44,7 +44,7 @@ function Ask({ say }: { say?: (m: string) => void }) {
   };
   if (!open) {
     return (
-      <button className="card flat li" style={{ width: "100%", textAlign: "left" }} onClick={() => setOpen(true)}>
+      <button className="tn ch-ask" style={{ "--tint": "var(--gold)" } as CSSProperties} onClick={() => setOpen(true)}>
         <Icons.replies width={18} height={18} style={{ color: "var(--act)" }} />
         <div className="grow"><div className="h3">Got a question?</div><div className="tiny">See {coachName}'s answers straight away</div></div>
         <span className="tiny">›</span>

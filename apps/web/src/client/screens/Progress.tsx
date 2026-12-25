@@ -1,8 +1,8 @@
 import { PagePeek } from "../../app/DashParts";
 import { HERO_IMAGES, bestPerDay, headlineLift, changeOver, formatSleep, measurementSeries, newestFirst, shortDate, signed, type MeasureKey, type PhotoUpload } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { BackLink, CountUp, EditorialTitle, HeroBackdrop, Icons, Sheet, Spark, useT, useUnits } from "@apex/ui";
-import { useState } from "react";
+import { BackLink, CountUp, EditorialTitle, HeroBackdrop, Icons, Sheet, Spark, SwipeTip, Tint, useSwipe, useT, useUnits } from "@apex/ui";
+import { useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { MeasureInputs, MeasurementHub, PoseSlots, ProgressHub, ProgressNotice, WeightTrend, blankMeasures, parseMeasures } from "../../app/ProgressParts";
 import { useActivities } from "../../data/ActivityContext";
@@ -36,6 +36,13 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
   const kpi = (key: MeasureKey) => changeOver(measurementSeries(measurements, key));
   const weight = kpi("weightKg");
   const waist = kpi("waistCm");
+  /** Swipe the page left or right to move between the three views, like the tabs above. */
+  const ORDER = ["body", "load", "recovery"] as const;
+  const at = ORDER.indexOf(mode === "apps" ? "recovery" : mode);
+  const pageSwipe = useSwipe({
+    left: () => { const n = ORDER[at + 1]; if (n) { setMode(n); window.scrollTo(0, 0); } },
+    right: () => { const n = ORDER[at - 1]; if (n) { setMode(n); window.scrollTo(0, 0); } },
+  });
   const modes = (
     <div className="chips hm-seg" role="tablist" aria-label="Progress view">
       <button role="tab" aria-selected={mode === "body"} className={`chip ${mode === "body" ? "on" : ""}`} onClick={() => setMode("body")}>Body and strength</button>
@@ -44,11 +51,13 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
     </div>
   );
   if (mode === "apps") return <>{modes}<BackLink onClick={() => setMode("recovery")}>Recovery</BackLink><ConnectedApps say={say} /></>;
-  if (mode === "load") return <>{modes}<WeeklyLoadView /></>;
-  if (mode === "recovery") return <>{modes}<Recovery say={say} openApps={() => setMode("apps")} /></>;
+  if (mode === "load") return <>{modes}<div className="pg-swipe" {...pageSwipe}><WeeklyLoadView /></div></>;
+  if (mode === "recovery") return <>{modes}<div className="pg-swipe" {...pageSwipe}><Recovery say={say} openApps={() => setMode("apps")} /></div></>;
   return (
     <>
       {modes}
+      <SwipeTip id="progress">Swipe the page left or right to switch between Body, Load and Recovery.</SwipeTip>
+      <div className="pg-swipe" {...pageSwipe}>
       <PagePeek page="progress" />
       <section className="hero cover short pg-cover" aria-label="Your progress">
         <HeroBackdrop art={HERO_IMAGES.upper} word={null} />
@@ -73,20 +82,27 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
 
       <section>
         <div className="sect"><h2 className="h2">Check-ins</h2><button className="link" onClick={openCheckIn}>+ New check-in</button></div>
-        <div className="card flat list">
-          {checkIns.length === 0 && <div className="li small">Your weekly check-ins and {coachName}'s replies appear here.</div>}
+        <div className="cx-list">
+          {checkIns.length === 0 && <Tint tint="var(--viz-4)"><span className="small">Your weekly check-ins and {coachName}'s replies appear here.</span></Tint>}
           {checkIns.slice(0, 6).map((c) => (
-            <div key={c.id} className="li" style={{ alignItems: "flex-start" }}>
-              <div className="grow">
-                <div className="h3">{shortDate(c.submittedAt)}{c.weightKg !== null && <> · <span className="num">{u.fw(c.weightKg)}</span></>}</div>
-                <div className="small">{[c.energy && `Energy ${c.energy}/5`, c.sleepHours !== null && `sleep ${c.sleepHours} h`, c.training && `training ${c.training}/5`].filter(Boolean).join(" · ") || "No ratings"}</div>
-                {c.coachReply ? (
-                  <div className="small" style={{ marginTop: 6, color: "var(--text)" }}><b>{coachName}:</b> {c.coachReply}</div>
-                ) : (
-                  <div className="tiny" style={{ marginTop: 4 }}>{c.reviewedAt ? `Seen by ${coachName}` : `Waiting for ${coachName}`}</div>
-                )}
+            <Tint key={c.id} tint={c.coachReply ? "var(--viz-4)" : c.reviewedAt ? "var(--viz-1)" : "var(--gold)"}>
+              <div className="tn-head">
+                <span className="tn-ico"><Icons.calendar /></span>
+                <h3 className="h3">{shortDate(c.submittedAt)}{c.weightKg !== null && <> · <span className="num">{u.fw(c.weightKg)}</span></>}</h3>
+                <span className={`cx-state ${c.reviewedAt || c.coachReply ? "on" : ""}`} style={{ marginTop: 0 }}>{c.coachReply ? "Replied" : c.reviewedAt ? "Seen" : "Waiting"}</span>
               </div>
-            </div>
+              <div className="pl-target">
+                {c.energy ? <span>Energy <b>{c.energy}/5</b></span> : null}
+                {c.sleepHours !== null ? <span>Sleep <b>{c.sleepHours} h</b></span> : null}
+                {c.training ? <span>Training <b>{c.training}/5</b></span> : null}
+                {!c.energy && c.sleepHours === null && !c.training && <span>No ratings</span>}
+              </div>
+              {c.coachReply ? (
+                <div className="pg-reply small"><b>{coachName}:</b> {c.coachReply}</div>
+              ) : (
+                <div className="tiny">{c.reviewedAt ? `Seen by ${coachName}` : `Waiting for ${coachName}`}</div>
+              )}
+            </Tint>
           ))}
         </div>
       </section>
@@ -94,23 +110,25 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
       <CoachNotes />
 
       {lift ? (
-        <div className="card">
-          <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">{lift.name}, estimated best</h3></div>
+        <Tint tint="var(--viz-3)">
+          <div className="tn-head"><span className="tn-ico"><Icons.trophy /></span><h3 className="h3">{lift.name}, estimated best</h3></div>
           <Spark data={lift.points.map((kg) => u.w(kg))} unit={u.weight} better="up" pbFlags />
-        </div>
+        </Tint>
       ) : appMode === "demo" ? (
-        <div className="card">
-          <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Trap bar deadlift, top set</h3></div>
+        <Tint tint="var(--viz-3)">
+          <div className="tn-head"><span className="tn-ico"><Icons.trophy /></span><h3 className="h3">Trap bar deadlift, top set</h3></div>
           <Spark data={[55, 57.5, 60, 62.5, 62.5, 65, 67.5, 70].map((kg) => u.w(kg))} unit={u.weight} better="up" pbFlags />
-        </div>
+        </Tint>
       ) : (
-        <div className="card small">Your strength chart appears after two sessions of the same lift.</div>
+        <Tint tint="var(--viz-3)"><span className="small">Your strength chart appears after two sessions of the same lift.</span></Tint>
       )}
       <LiftLadderRow />
-      <button className="card" style={{ textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }} onClick={() => setMode("recovery")}>
-        <div><div className="h3">Recovery</div><div className="small num">{last ? [last.sleepMinutes ? `${formatSleep(last.sleepMinutes)} sleep` : null, last.hrvMs ? `HRV ${Math.round(last.hrvMs)} ms` : null, last.restingHr ? `${last.restingHr} bpm resting` : null].filter(Boolean).join(" · ") : "Sleep, HRV and resting heart rate from your watch"}</div></div>
-        <span className="tiny">›</span>
+      <button className="tn pg-link" style={{ "--tint": "var(--viz-1)" } as CSSProperties} onClick={() => setMode("recovery")}>
+        <span className="tn-ico"><Icons.sleep /></span>
+        <div className="grow"><div className="h3">Recovery</div><div className="small num">{last ? [last.sleepMinutes ? `${formatSleep(last.sleepMinutes)} sleep` : null, last.hrvMs ? `HRV ${Math.round(last.hrvMs)} ms` : null, last.restingHr ? `${last.restingHr} bpm resting` : null].filter(Boolean).join(" · ") : "Sleep, HRV and resting heart rate from your watch"}</div></div>
+        <Icons.forward width={18} height={18} />
       </button>
+      </div>
       {sheet === "measure" && <MeasureSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); say("Measurements saved"); }} />}
       {sheet === "share" && <ShareProgress onClose={() => setSheet(null)} openWeek={() => setSheet("week")} />}
       {sheet === "week" && <WeekStoryViewer onClose={() => setSheet(null)} />}
