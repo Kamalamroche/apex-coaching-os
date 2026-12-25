@@ -1,6 +1,6 @@
 import { nameProblem, signatureFor, toSign, type Agreement, type Signature } from "@apex/core";
 import { AgreementPaper, Icons } from "@apex/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useExtras } from "../../data/extras";
 import { PageBanner } from "../../app/PageBanner";
@@ -78,7 +78,7 @@ export function MyAgreements({ say, onChange }: { say: (m: string) => void; onCh
           <div className="card flat list">
             {mine.map((s) => (
               <button key={s.id} className="li" onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id}>
-                <span className="xa-dot ok" />
+                <span className="hb-ico" style={{ "--tint": "var(--good)" } as CSSProperties} aria-hidden><Icons.shield /></span>
                 <div className="grow"><div className="h3">{s.title}</div><div className="tiny">Signed {new Date(s.signedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} as {s.typedName}{current(s) ? "" : " · older version"}</div></div>
                 <Icons.forward width={16} height={16} style={{ color: "var(--text3)", transform: open === s.id ? "rotate(90deg)" : undefined }} />
               </button>

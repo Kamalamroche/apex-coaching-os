@@ -928,3 +928,12 @@ button.gy-client:hover{border-color:var(--line2)}
 .sup-item.on .sup-tick svg{animation:m-pop .35s var(--ease-out)}
 .sup-item:active{scale:.98}
 @media (prefers-reduced-motion:reduce){.rg-card,.rg-pick,.rg-pick-img,.rg-heart.on svg,.sup-item.on .sup-tick svg{animation:none}.rg-photo img{transition:none}}
+
+/* Sessions left: a coloured panel with an icon tile and a big number */
+:root .ss-balance{--tint:var(--act);border-color:color-mix(in srgb,var(--tint) 24%,var(--line));border-radius:22px;
+  background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--tint) 14%,var(--card)),transparent 70%),color-mix(in srgb,var(--tint) 5%,var(--card))}
+:root .ss-balance.owed{--tint:var(--crit)}
+:root .ss-bal-ico{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--tint);color:#fff}
+:root .ss-bal-ico svg{width:22px;height:22px}
+:root .ss-balance>b{font:300 46px/1 var(--ui);letter-spacing:-.04em;color:var(--tint);min-width:0}
+:root .ss-balance .h3{color:color-mix(in srgb,var(--tint) 70%,var(--text))}
