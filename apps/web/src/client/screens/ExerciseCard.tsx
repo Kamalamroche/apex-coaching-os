@@ -1,14 +1,30 @@
 import { muscleHighlights, type Exercise } from "@apex/core";
-import { DemoClip, Icons, MuscleMap, YoutubePlayer } from "@apex/ui";
+import { DemoClip, Icons, MuscleMap, Sheet, YoutubePlayer } from "@apex/ui";
 
-export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
+/**
+ * Anatomy, technique and notes for one exercise, in a sheet over the workout. The same card the library shows,
+ * so a client sees it wherever the exercise appears. Inside the workout player the demo already fills the top
+ * of the screen, so `video={false}` leaves it out there.
+ */
+export function ExerciseInfoSheet({ exercise, onClose, video = true }: { exercise: Exercise; onClose: () => void; video?: boolean }) {
+  return (
+    <Sheet onClose={onClose} label={`${exercise.name}: anatomy and how to do it`}>
+      <div className="ex-sheet">
+        <ExerciseCard exercise={exercise} stage={video} />
+      </div>
+      <button className="btn ghost block" onClick={onClose}>Close</button>
+    </Sheet>
+  );
+}
+
+export function ExerciseCard({ exercise: ex, stage = true }: { exercise: Exercise; /** Show the demo video or YouTube player at the top. */ stage?: boolean }) {
   const [primary, ...supporting] = ex.muscles;
   const steps = ex.steps ?? [];
   let n = 0;
   const num = () => String(++n).padStart(2, "0");
   return (
     <article className="card exc">
-      <div className="ex-stage">
+      {stage && <div className="ex-stage">
         {ex.youtubeId ? (
           <YoutubePlayer id={ex.youtubeId} title={ex.name} />
         ) : ex.video ? (
@@ -21,7 +37,7 @@ export function ExerciseCard({ exercise: ex }: { exercise: Exercise }) {
         ) : (
           <div className="video"><span className="tag label l-data">Demo video</span><Icons.figure /></div>
         )}
-      </div>
+      </div>}
 
       <div className="ex-body">
         <header>
