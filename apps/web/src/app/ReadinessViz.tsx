@@ -1,5 +1,5 @@
 import { BAND_LABEL, READINESS_QUESTIONS, readinessBand, readinessReason, type Readiness, type ReadinessAnswers, type ReadinessBand, type ReadinessPoint } from "@apex/core";
-import { Gauge, Icons, Label, MiniRing } from "@apex/ui";
+import { Gauge, Icons, Label, MiniRing, Tint } from "@apex/ui";
 import type { CSSProperties } from "react";
 
 /* Readiness graphics shared by the client check and the coach's session summary. Original HELIX styling. */
@@ -32,7 +32,7 @@ export function Contributors({ answers, size = 52 }: { answers: Partial<Readines
 /** Compact card for a finished session: gauge, the four answers, and whether the client went lighter. */
 export function ReadinessSummary({ readiness: r }: { readiness: Readiness }) {
   return (
-    <div className="card" style={{ "--band": bandColour(r.band), padding: "12px", display: "flex", flexDirection: "column", gap: 10 } as CSSProperties}>
+    <Tint tint={bandColour(r.band)} style={{ "--band": bandColour(r.band) } as CSSProperties}>
       <div className="sect" style={{ margin: 0 }}><h3 className="h3">Readiness</h3><span className="row" style={{ gap: 6 }}>{r.adjusted && <span className="chip">Went lighter</span>}<Label kind="data">Data</Label></span></div>
       <div className="rdy-sum">
         <Gauge value={r.score} size={96} stroke={9} color={bandColour(r.band)} label={`Readiness ${r.score} out of 100, ${BAND_LABEL[r.band]}`}>
@@ -41,7 +41,7 @@ export function ReadinessSummary({ readiness: r }: { readiness: Readiness }) {
         <div className="grow"><Contributors answers={r} size={38} /></div>
       </div>
       <div className="small" style={{ color: "var(--text)" }}>{readinessReason(r)}{r.adjusted ? " Chose the lighter session." : ""}</div>
-    </div>
+    </Tint>
   );
 }
 

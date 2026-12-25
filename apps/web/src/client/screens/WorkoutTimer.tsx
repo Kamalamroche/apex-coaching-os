@@ -1,6 +1,6 @@
 import { DEFAULT_SETUP, HERO_IMAGES, TIMER_HELP, TIMER_KINDS, addTime, cleanSetup, endLive, liveClock, liveView, parseTimerCommand, pauseLive, resumeLive, skipLive, startLive, statusLine, timerClock, timerCue, timerPlan, timerSummary, type Heard, type LiveState, type TimerCommand, type TimerKind, type TimerSetup } from "@apex/core";
-import { HeroBackdrop, Icons, Label, RoundTally, ScriptTitle, TimerControls, TimerDial, TimerKindArt, TimerStepper, VoiceHint, type TimerDialView } from "@apex/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { HeroBackdrop, Icons, Label, RoundTally, ScriptTitle, SwipeStart, TimerControls, TimerDial, TimerKindArt, TimerStepper, VoiceHint, type TimerDialView } from "@apex/ui";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useHandsFree, useWakeLock } from "../../app/handsFree";
 
 /* Train → Timer: a hands-free interval timer on the client's own phone. Pick a timer, press start, put the phone
@@ -9,6 +9,9 @@ import { useHandsFree, useWakeLock } from "../../app/handsFree";
    stopwatch for the session the coach set, nothing is logged or changed. */
 
 const KEY = "apex-timer-v1";
+
+/** Each timer has its own colour on the setup page, so the five read apart at a glance. */
+const KIND_TINT: Record<TimerKind, string> = { intervals: "var(--viz-1)", tabata: "var(--act)", emom: "var(--viz-2)", amrap: "var(--viz-3)", fortime: "var(--viz-4)" };
 
 interface Saved { setup: TimerSetup; voice: boolean; listen: boolean }
 
@@ -47,7 +50,7 @@ export function WorkoutTimer() {
         <div className="sect"><h2 className="h2">Pick a timer</h2></div>
         <div className="wt-kinds" role="radiogroup" aria-label="Timer type">
           {TIMER_KINDS.map((k) => (
-            <button key={k.kind} type="button" role="radio" aria-checked={setup.kind === k.kind} className="wt-kind" onClick={() => setKind(k.kind)}>
+            <button key={k.kind} type="button" role="radio" aria-checked={setup.kind === k.kind} className="wt-kind" style={{ "--tint": KIND_TINT[k.kind] } as CSSProperties} onClick={() => setKind(k.kind)}>
               <span><b>{k.label}</b><small>{k.line}</small></span>
               <TimerKindArt kind={k.kind} />
               <span className="wt-radio" aria-hidden>{setup.kind === k.kind && <Icons.check width={14} height={14} />}</span>
@@ -89,7 +92,7 @@ export function WorkoutTimer() {
           </label>
         </div>
       </section>
-      <button className="btn act block" style={{ minHeight: 56 }} onClick={() => setRunning(true)}><Icons.play width={20} height={20} /> Start {TIMER_KINDS.find((k) => k.kind === setup.kind)?.label}</button>
+      <SwipeStart solid label={`Swipe to start ${TIMER_KINDS.find((k) => k.kind === setup.kind)?.label ?? "the timer"}`} onStart={() => setRunning(true)} />
       <div className="tiny" style={{ textAlign: "center" }}><Label kind="data">Data</Label> A timer only. Your coach's plan and your log don't change.</div>
     </>
   );

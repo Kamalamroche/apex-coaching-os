@@ -1,8 +1,11 @@
 import { commentsByExercise, describeExerciseTotal, type WorkoutSummary } from "@apex/core";
-import { CommentList, Icons, Label, useUnits } from "@apex/ui";
+import { CommentList, Icons, Label, Tint, useUnits } from "@apex/ui";
+import type { CSSProperties } from "react";
 import { ReadinessSummary } from "./ReadinessViz";
 
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toLocaleString("en-GB")}`;
+/** One colour per row, from the data palette, so long lists are easy to follow. */
+const VIZ = ["var(--viz-1)", "var(--viz-2)", "var(--viz-3)", "var(--viz-4)"];
 const tone = (n: number) => (n > 0 ? "var(--good)" : n < 0 ? "var(--warn)" : "var(--text2)");
 
 /** Muscles worked, personal bests and the comparison with last time. Shared by the client and coach apps. */
@@ -10,53 +13,56 @@ export function WorkoutSummaryCard({ summary: s, compact = false }: { summary: W
   const u = useUnits();
   const top = s.muscles[0]?.sets ?? 1;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {s.asPlanned && <div className="small" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icons.check width={14} height={14} style={{ color: "var(--good)" }} /> Logged in one tap: every set done exactly as planned</div>}
       {s.readiness && <ReadinessSummary readiness={s.readiness} />}
       {s.bests.length > 0 && (
-        <div className="card" style={{ background: "var(--act-soft)", borderColor: "var(--act)", padding: "10px 12px" }}>
-          <div className="h3" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icons.trophy width={16} height={16} style={{ color: "var(--act)" }} />{s.bests.length} new personal best{s.bests.length > 1 ? "s" : ""}</div>
+        <Tint tint="var(--act)">
+          <div className="tn-head"><span className="tn-ico"><Icons.trophy /></span><h3 className="h3">{s.bests.length} new personal best{s.bests.length > 1 ? "s" : ""}</h3></div>
           {s.bests.map((b) => (
-            <div key={b.exerciseId} className="small num" style={{ marginTop: 4 }}>{b.exercise}: <b style={{ color: "var(--text)" }}>{u.fw(b.kg)}</b> (was {u.fw(b.previousKg)})</div>
+            <div key={b.exerciseId} className="small num">{b.exercise}: <b style={{ color: "var(--text)" }}>{u.fw(b.kg)}</b> (was {u.fw(b.previousKg)})</div>
           ))}
-        </div>
+        </Tint>
       )}
       {s.comments && s.comments.length > 0 && <CommentList groups={commentsByExercise(s.comments)} />}
       {s.exercises && s.exercises.length > 0 && (
-        <div className="card" style={{ padding: "10px 12px" }}>
-          <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Exercises</h3><span className="num small" style={{ fontWeight: 700, color: "var(--text)" }}>{(s.totalReps ?? 0).toLocaleString("en-GB")} reps{s.totalKg ? ` · ${u.fw(s.totalKg, 0)}` : ""} in total</span></div>
-          <div className="list">
-            {s.exercises.map((e) => (
-              <div key={e.exerciseId} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                <div className="small" style={{ color: "var(--text)" }}>{e.exercise}</div>
-                <div className="tiny num" style={{ marginTop: 2 }}>{u.kt(describeExerciseTotal(e))}</div>
+        <Tint tint="var(--viz-1)">
+          <div className="tn-head"><span className="tn-ico"><Icons.train /></span><h3 className="h3">Exercises</h3><span className="num small" style={{ fontWeight: 700, color: "var(--text)" }}>{(s.totalReps ?? 0).toLocaleString("en-GB")} reps{s.totalKg ? ` · ${u.fw(s.totalKg, 0)}` : ""}</span></div>
+          <div className="ws-ex">
+            {s.exercises.map((e, i) => (
+              <div key={e.exerciseId}>
+                <span className="ws-n" style={{ "--c": VIZ[i % VIZ.length] } as CSSProperties}>{i + 1}</span>
+                <span className="grow" style={{ minWidth: 0 }}>
+                  <span className="small" style={{ display: "block", color: "var(--text)", fontWeight: 600 }}>{e.exercise}</span>
+                  <span className="tiny num" style={{ display: "block", marginTop: 2 }}>{u.kt(describeExerciseTotal(e))}</span>
+                </span>
               </div>
             ))}
           </div>
-        </div>
+        </Tint>
       )}
       {s.muscles.length > 0 && (
-        <div className="card" style={{ padding: "10px 12px" }}>
-          <div className="sect" style={{ marginBottom: 8 }}><h3 className="h3">Muscles worked</h3><Label kind="data">Data</Label></div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {s.muscles.slice(0, compact ? 3 : 8).map((m) => (
-              <div key={m.muscle} style={{ display: "grid", gridTemplateColumns: "92px 1fr 44px", alignItems: "center", gap: 8 }}>
+        <Tint tint="var(--viz-3)">
+          <div className="tn-head"><span className="tn-ico"><Icons.figure /></span><h3 className="h3">Muscles worked</h3><Label kind="data">Data</Label></div>
+          <div className="ws-mus">
+            {s.muscles.slice(0, compact ? 3 : 8).map((m, i) => (
+              <div key={m.muscle} style={{ "--c": VIZ[i % VIZ.length] } as CSSProperties}>
                 <span className="small" style={{ color: "var(--text)" }}>{m.muscle}</span>
-                <div style={{ height: 8, background: "var(--line)", borderRadius: 4 }}><div style={{ height: "100%", width: `${(m.sets / top) * 100}%`, background: "var(--blue)", borderRadius: 4 }} /></div>
+                <div className="ws-bar"><i style={{ width: `${(m.sets / top) * 100}%`, animationDelay: `${i * 70}ms` }} /></div>
                 <span className="tiny num" style={{ textAlign: "right" }}>{m.sets} sets</span>
               </div>
             ))}
           </div>
-        </div>
+        </Tint>
       )}
       {s.vsLast && (
-        <div className="kpis">
-          <div className="kpi"><b className="num" style={{ color: tone(s.vsLast.volumeKg), fontSize: 18 }}>{signed(u.w(s.vsLast.volumeKg, 0))}</b><small>{u.weight} vs last time</small></div>
-          <div className="kpi"><b className="num" style={{ color: tone(s.vsLast.sets), fontSize: 18 }}>{signed(s.vsLast.sets)}</b><small>Sets</small></div>
-          <div className="kpi"><b className="num" style={{ fontSize: 18 }}>{signed(s.vsLast.minutes)}</b><small>Minutes</small></div>
+        <div className="tn-tiles">
+          <div style={{ "--tint": tone(s.vsLast.volumeKg) } as CSSProperties}><b>{signed(u.w(s.vsLast.volumeKg, 0))}</b><span>{u.weight} vs last time</span></div>
+          <div style={{ "--tint": tone(s.vsLast.sets) } as CSSProperties}><b>{signed(s.vsLast.sets)}</b><span>Sets</span></div>
+          <div style={{ "--tint": "var(--viz-1)" } as CSSProperties}><b>{signed(s.vsLast.minutes)}</b><span>Minutes</span></div>
         </div>
       )}
-      <div className="small" style={{ color: "var(--text)" }}>{s.fun}</div>
+      <Tint tint="var(--gold)" className="ws-fun"><span className="tn-ico"><Icons.car /></span><span className="small" style={{ color: "var(--text)" }}>{s.fun}</span></Tint>
     </div>
   );
 }

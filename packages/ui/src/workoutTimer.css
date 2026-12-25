@@ -15,6 +15,16 @@
 .wt-art .r{fill:var(--line2)}
 .wt-art .cap{fill:var(--text)}
 .wt-kind:not([aria-checked="true"]) .wt-art .w{fill:color-mix(in srgb,var(--act) 55%,var(--line2))}
+/* Coloured setup (25 Dec 2026): each timer card wears its own tint, in the home bento style. */
+:root .wt-kind[style*="--tint"]{border-radius:20px;border-color:color-mix(in srgb,var(--tint) 22%,var(--line));
+  background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--tint) 18%,var(--card)),transparent 72%),color-mix(in srgb,var(--tint) 7%,var(--card))}
+:root .wt-kind[style*="--tint"] .wt-art .w{fill:var(--tint)}
+:root .wt-kind[style*="--tint"]:not([aria-checked="true"]) .wt-art .w{fill:color-mix(in srgb,var(--tint) 60%,var(--line2))}
+:root .wt-kind[style*="--tint"] small{color:var(--text2)}
+:root .wt-kind[style*="--tint"][aria-checked="true"]{border-color:var(--tint);box-shadow:0 0 0 1.5px var(--tint) inset,0 16px 26px -20px var(--tint)}
+:root .wt-kind[style*="--tint"][aria-checked="true"] .wt-radio{background:var(--tint);border-color:var(--tint);color:#FFFFFF}
+:root .wt-steps,:root .wt-voice{border-radius:20px}
+:root .wt-ico{color:var(--act);background:color-mix(in srgb,var(--act) 13%,var(--card))}
 
 .wt-steps{display:flex;flex-direction:column;border-radius:var(--r);background:var(--card);border:1px solid var(--line);padding:2px 14px}
 .wt-step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
