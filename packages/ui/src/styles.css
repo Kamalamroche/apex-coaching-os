@@ -1635,3 +1635,29 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 /* Settings choices use the dark pill like the tabs elsewhere; they scroll sideways when long. */
 :root .chips.hm-seg.set-seg{overflow-x:auto;scrollbar-width:none}
 :root .chips.hm-seg.set-seg::-webkit-scrollbar{display:none}
+
+/* ---------- Colour for plain icon tiles across the app (Kamal, 25 Dec) ----------
+   Grey icon tiles in lists take a colour by their row, so lists read at a glance. A --tint set on the tile wins. */
+:root :is(.hb-ico,.wl-ico,.ns-hand){--tint:var(--viz-1);background:color-mix(in srgb,var(--tint) 15%,var(--card));color:color-mix(in srgb,var(--tint) 85%,var(--text));border-radius:13px}
+:root :nth-child(4n+2)>:is(.hb-ico,.wl-ico,.ns-hand):not([style*="--tint"]){--tint:var(--viz-2)}
+:root :nth-child(4n+3)>:is(.hb-ico,.wl-ico,.ns-hand):not([style*="--tint"]){--tint:var(--viz-3)}
+:root :nth-child(4n+4)>:is(.hb-ico,.wl-ico,.ns-hand):not([style*="--tint"]){--tint:var(--viz-4)}
+
+/* Library: topic headings and guide cards in the topic's colour */
+:root .res-topic{display:flex;align-items:center;gap:10px}
+:root .res-topic .h3{flex:1;color:color-mix(in srgb,var(--tint) 75%,var(--text))}
+:root .res-topic-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--tint);color:#fff}
+:root .res-topic-ico svg{width:16px;height:16px}
+:root .res-list{display:flex;flex-direction:column;gap:10px}
+:root .res-card{flex-direction:row;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;padding:14px}
+:root .res-card .res-ico{width:48px;height:48px;border-radius:16px;background:var(--tint);color:#fff}
+:root .res-card .res-ico svg{width:22px;height:22px}
+:root .res-card>.tiny:last-child{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:18px;color:var(--tint);background:color-mix(in srgb,var(--tint) 13%,var(--card))}
+
+/* Book: booked sessions with a calendar leaf */
+:root .bk-list{display:flex;flex-direction:column;gap:10px}
+:root .bk-row{flex-direction:row;align-items:center;gap:14px;padding:14px}
+:root .bk-date{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:60px;border-radius:16px;background:var(--tint);color:#fff;gap:1px}
+:root .bk-date b{font:600 22px/1 var(--ui);letter-spacing:-.02em}
+:root .bk-date small{font:700 9.5px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+:root .bk-kind{display:flex;align-items:center;gap:6px;font:600 12.5px/1.3 var(--ui);color:color-mix(in srgb,var(--tint) 75%,var(--text))}

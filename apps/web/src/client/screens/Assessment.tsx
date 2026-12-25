@@ -1,6 +1,6 @@
 import { assessmentPercent, assessmentProfile, emptyAnswer, firstName, postureMeasures, shortDate, submitProblem, testByKey, type Assessment, type AssessmentItem, type BodyPoint, type ClientAnswer, type TestKey } from "@apex/core";
 import { AssessmentProfile, CameraGuide, Icons, Label, PostureView, ScoreScale, TestDemo } from "@apex/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { loadPose } from "../../app/pose";
 import { useAssessmentStore, useAssessments } from "../../data/AssessmentContext";
@@ -63,6 +63,7 @@ export function AssessmentList() {
     <div className="card flat list">
       {list.map((a) => (
         <button key={a.id} className="li" onClick={() => setOpen(a.id)}>
+          <span className="hb-ico" style={{ "--tint": a.status === "requested" ? "var(--act)" : a.status === "submitted" ? "var(--viz-1)" : "var(--good)" } as CSSProperties} aria-hidden>{a.status === "requested" ? <Icons.target /> : a.status === "submitted" ? <Icons.clock /> : <Icons.check />}</span>
           <div className="grow"><div className="h3">{a.title}</div><div className="small">{shortDate(a.createdAt)} · {a.status === "requested" ? "To do" : a.status === "submitted" ? `With ${coachName}` : `${assessmentPercent(a.items) ?? "–"} / 100`}</div></div>
           <span className="tiny">›</span>
         </button>

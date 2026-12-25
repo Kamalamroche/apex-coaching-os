@@ -29,3 +29,16 @@
 @media (prefers-reduced-motion:reduce){.sv-item{animation:none}}
 .sv-row .ss-when{font:600 12px/1.25 var(--mono,var(--ui));color:var(--text2);width:74px;flex:none;white-space:pre-line}
 .gr-book{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+
+/* Colour per service: each card wears its own colour, the icon sits in a bold tile */
+:root .sv-item{--tint:var(--act);border-color:color-mix(in srgb,var(--tint) 22%,var(--line));border-radius:20px;
+  background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--tint) 10%,var(--card)),transparent 70%),var(--card)}
+:root .sv-item:nth-child(4n+2){--tint:var(--viz-1)}
+:root .sv-item:nth-child(4n+3){--tint:var(--viz-3)}
+:root .sv-item:nth-child(4n+4){--tint:var(--viz-4)}
+:root .sv-ico{width:42px;height:42px;border-radius:14px;background:color-mix(in srgb,var(--tint) 16%,var(--card));color:color-mix(in srgb,var(--tint) 85%,var(--text))}
+:root .sv-ico svg{width:20px;height:20px}
+:root .sv-item.on{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 9%,var(--card));box-shadow:0 0 0 1px var(--tint) inset}
+:root .sv-item.on .sv-ico,:root .sv-item.on .sv-tick{background:var(--tint);border-color:var(--tint);color:#fff}
+:root .sv-line{color:color-mix(in srgb,var(--tint) 75%,var(--text))}
+:root .sv-line.free{color:var(--good)}
