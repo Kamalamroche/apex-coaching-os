@@ -3,7 +3,7 @@ import {
   dueLabel, formatMeasure, localDate, measureProblem, measureTrend, seriesOf, shelfCover, shelfFromDay, shelfMeta, sortTasks, taskCounts, taskFromTemplate, taskProblem, taskState, tasksForToday,
   type ClientTask, type CustomMeasure, type MeasureEntry, type ShelfSession, type TaskTemplate, type Workout,
 } from "@apex/core";
-import { HeroBackdrop, Icons, Label, Sheet, Spark, EntryList } from "@apex/ui";
+import { HeroBackdrop, Icons, Label, ListCard, Sheet, Spark, EntryList } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useCoaching } from "../data/coaching";
 import { useStore } from "../data/StoreContext";
@@ -41,25 +41,29 @@ export function TodayTasks({ coachName, say }: { coachName: string; say?: (m: st
       say?.(errText(e));
     }
   };
+  const left = shown.filter((t) => !t.doneAt).length;
+  const lateCount = shown.filter((t) => taskState(t, today) === "late").length;
   return (
-    <section aria-label={`To do from ${coachName}`} className="tk-today">
-      <div className="sect"><h2 className="h2">To do from {coachName}</h2><span className="tiny num">{shown.filter((t) => !t.doneAt).length} left</span></div>
-      <div className="card flat list">
-        {shown.map((t) => {
+    <div className="tk-today">
+      <ListCard tone="sand" art="/home/todo.webp" label={`To do from ${coachName}`} kicker={`To do from ${coachName}`}
+        value={left} unit={left ? "left" : "all done"}
+        sub={!left ? "Nice work. Your coach can see it." : lateCount ? `${lateCount} running late. Tap one when it's done.` : "Tap one when it's done."}
+        steps={{ done: shown.length - left, total: shown.length }}>
+        {shown.map((t, i) => {
           const state = taskState(t, today);
           return (
-            <button key={t.id} className={`li tk-row ${t.doneAt ? "done" : ""}`} onClick={() => void tick(t)} aria-pressed={!!t.doneAt}>
-              <span className={`tk-tick ${t.doneAt ? "on" : ""}`} aria-hidden>{t.doneAt && <Icons.check width={14} height={14} />}</span>
-              <span className="grow" style={{ textAlign: "left" }}>
-                <span className="h3" style={{ display: "block" }}>{t.title}</span>
-                {t.note && <span className="tiny" style={{ display: "block" }}>{t.note}</span>}
+            <button key={t.id} className={`hm-lrow${t.doneAt ? " done" : ""}`} style={{ ["--i" as string]: i }} onClick={() => void tick(t)} aria-pressed={!!t.doneAt}>
+              <span className={`hm-ltick${t.doneAt ? " on" : ""}`} aria-hidden>{t.doneAt && <Icons.check width={14} height={14} />}</span>
+              <span className="grow">
+                <b>{t.title}</b>
+                {t.note && <small>{t.note}</small>}
               </span>
-              <span className={`tiny tk-due ${state}`}>{dueLabel(t, today)}</span>
+              <span className={`hm-ldue ${state}`}>{dueLabel(t, today)}</span>
             </button>
           );
         })}
-      </div>
-    </section>
+      </ListCard>
+    </div>
   );
 }
 
