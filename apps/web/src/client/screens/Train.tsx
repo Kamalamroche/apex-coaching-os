@@ -2,7 +2,7 @@ import { AREA_ART, HERO_IMAGES, filterLibrary, heroForWorkout, type BodyArea, ty
 import { useApexState } from "@apex/core/react";
 import { BackLink, Bento, BentoCard, EditorialTitle, HeroBackdrop, HomeSect, Icons } from "@apex/ui";
 import { useTrainingWeek } from "./Today";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useStore } from "../../data/StoreContext";
 import { Cardio } from "./Cardio";
 import { WorkoutTimer } from "./WorkoutTimer";
@@ -27,6 +27,10 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState<Exercise | null>(null);
+  /* Back from an exercise returns to the same spot in the list, not the top of the page. */
+  const listY = useRef(0);
+  const openExercise = (e: Exercise) => { listY.current = window.scrollY; setSelected(e); window.scrollTo(0, 0); };
+  const closeExercise = () => { setSelected(null); requestAnimationFrame(() => window.scrollTo(0, listY.current)); };
   const list = useMemo(() => filterLibrary({ query, area, type }), [query, area, type]);
   const refilter = (fn: () => void) => { fn(); setShown(PAGE); };
   const frequency = useDashFrequency();
@@ -44,7 +48,7 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
   if (selected) {
     return (
       <>
-        <BackLink onClick={() => setSelected(null)}>Library</BackLink>
+        <BackLink onClick={closeExercise}>Library</BackLink>
         <ExerciseCard exercise={selected} />
       </>
     );
@@ -114,7 +118,7 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
         <div className="card flat list">
           {list.length === 0 && <div className="li small">No movements match. Try another search or clear a filter.</div>}
           {list.slice(0, shown).map((e) => (
-            <button key={e.id} className="li" onClick={() => setSelected(e)}>
+            <button key={e.id} className="li" onClick={() => openExercise(e)}>
               <div className="ava" style={{ borderRadius: 8, background: "var(--bg2)", color: "var(--text3)" }}><Icons.figure width={26} height={26} /></div>
               <div className="grow"><div className="h3">{e.name}</div><div className="small">{e.muscles.length ? e.muscles.join(", ") : e.type} · {e.equipment}</div></div>
             </button>

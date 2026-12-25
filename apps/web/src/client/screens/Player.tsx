@@ -3,7 +3,7 @@ import {
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
   sessionVolume, setTargets, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
-import { BestMoment, CarsMoment, CountUp, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, useUnits } from "@apex/ui";
+import { BestMoment, CarsMoment, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
@@ -60,6 +60,10 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   useWakeLock(hf && !finishing);
   /** Where the client goes after the rest that is starting, for the rest announcement. */
   const afterRestIdx = useRef<number | null>(null);
+  /** The short pause before moving to the next station of a block. A tap on Next or Back cancels it, so the screen never jumps on its own afterwards. */
+  const advance = useRef<number | undefined>(undefined);
+  const goTo = (i: number) => { window.clearTimeout(advance.current); advance.current = undefined; setIdx(i); setShowCues(false); };
+  useEffect(() => () => window.clearTimeout(advance.current), []);
   const loadWords = (kg: number) => (kg > 0 ? `${u.w(kg)} ${u.weight === "kg" ? "kilos" : "pounds"}` : null);
   const spokenSetAt = (i: number, from: SessionSets = sets): SpokenSet | null => {
     const item = w.items[i];
@@ -136,7 +140,8 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
     const { next, restSeconds } = afterSet(w, after, at);
     afterRestIdx.current = next ?? at;
     if (restSeconds) setRest({ left: restSeconds, total: restSeconds });
-    if (next !== null) setTimeout(() => { setIdx(next); setShowCues(false); window.scrollTo(0, 0); }, 350);
+    window.clearTimeout(advance.current);
+    if (next !== null) advance.current = window.setTimeout(() => { advance.current = undefined; setIdx(next); setShowCues(false); window.scrollTo(0, 0); }, 350);
   }
 
   if (readiness === undefined) {
@@ -210,11 +215,11 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
         else say("No rest running.");
         return;
       case "next":
-        if (next) { setRest(null); setIdx(idx + 1); setShowCues(false); }
+        if (next) { setRest(null); goTo(idx + 1); }
         else say("This is the last exercise. Say finish workout when you're done.");
         return;
       case "back":
-        if (idx > 0) { setRest(null); setIdx(idx - 1); setShowCues(false); }
+        if (idx > 0) { setRest(null); goTo(idx - 1); }
         else say("This is the first exercise.");
         return;
       case "repeat": {
@@ -251,15 +256,17 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
 
   const next = w.items[idx + 1];
   const hero = HERO_IMAGES[heroForExercise(ex)];
+  // The next exercise's clip starts loading now, so moving on shows it straight away.
+  const nextClip = next ? exerciseFor(next).video?.src : undefined;
   return (
     <div className="shell">
       <main className="main" style={{ paddingBottom: rest || work ? 180 : 110 }}>
         <div className="pl-hero">
-          {ex.video ? (
-            <video src={ex.video.src} poster={ex.video.poster ?? hero.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${ex.name} demonstration`} />
-          ) : (
-            <HeroBackdrop art={hero} />
-          )}
+          {/* Keyed by exercise: each one gets its own fresh picture that fades in, never the last clip's frame or another athlete's loop. */}
+          <div className="pl-media" key={ex.id}>
+            {ex.video ? <DemoClip src={ex.video.src} poster={ex.video.poster} label={`${ex.name} demonstration`} /> : <HeroBackdrop art={hero} still />}
+          </div>
+          {nextClip && <video className="pl-preload" src={nextClip} muted playsInline preload="auto" aria-hidden="true" />}
           <div className="bar-top">
             <button className="gbtn round" onClick={onExit} aria-label="Exit workout"><Icons.close width={18} height={18} /></button>
             <span className="gpill dim num">{done}/{total} sets · {idx + 1} of {w.items.length}</span>
@@ -400,9 +407,9 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
         </div>
       )}
       <nav className="navbar" aria-label="Workout">
-        <button className="btn ghost" style={{ flex: 1 }} disabled={idx === 0} onClick={() => { setIdx(idx - 1); setShowCues(false); }}><Icons.back width={18} height={18} /> Back</button>
+        <button className="btn ghost" style={{ flex: 1 }} disabled={idx === 0} onClick={() => goTo(idx - 1)}><Icons.back width={18} height={18} /> Back</button>
         {next ? (
-          <button className={`btn ${exerciseDone ? "act" : "ghost"}`} style={{ flex: 2 }} onClick={() => { setIdx(idx + 1); setShowCues(false); window.scrollTo(0, 0); }}>Next: {exerciseFor(next).name}</button>
+          <button className={`btn ${exerciseDone ? "act" : "ghost"}`} style={{ flex: 2 }} onClick={() => { goTo(idx + 1); window.scrollTo(0, 0); }}>Next: {exerciseFor(next).name}</button>
         ) : (
           <button className="btn act" style={{ flex: 2 }} onClick={() => { setRest(null); setFinishing(true); }}>Finish workout</button>
         )}

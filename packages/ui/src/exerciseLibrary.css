@@ -116,3 +116,8 @@
 .xl-src.s-team{background:var(--good-soft);color:var(--good);border-color:transparent;text-transform:none;letter-spacing:0;font-weight:600}
 .xl-shared{display:flex !important;flex-direction:row !important;gap:10px !important;align-items:flex-start;font-weight:400 !important}
 .xl-shared input{accent-color:var(--act);width:18px;height:18px;margin-top:1px;flex-shrink:0}
+
+/* Demo clips fade in when they are really showing, never after a stand-in picture. */
+.demo-clip{opacity:0;transition:opacity .28s ease}
+.demo-clip.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.demo-clip{transition:none}}
