@@ -5,7 +5,8 @@ import "./pageLook.css";
 /* Swipes for the client app (25 Dec 2026). Every swipe is a shortcut: the same action always has a button too,
    so a mouse, a keyboard and a screen reader can still do everything. */
 
-const typing = (t: EventTarget | null) => t instanceof Element && !!t.closest("input,textarea,select,[contenteditable],[data-noswipe]");
+/** Places that own their own drag (fields, chart scrubbers, sliders, other swipe areas) never start a page swipe. */
+const typing = (t: EventTarget | null) => t instanceof Element && !!t.closest("input,textarea,select,[contenteditable],[data-noswipe],svg,[role=img],[role=slider],.swipe");
 
 /** Pointer handlers that read a finished swipe on an element (touch and pen; a mouse drag only with `mouse`).
     Sideways swipes set touch-action so the page still scrolls up and down under the finger. */

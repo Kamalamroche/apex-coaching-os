@@ -2,7 +2,7 @@ import {
   MEASURES, POSES, blockDates, changeOver, defaultPair, fortnights, measurementSeries, parseNumber, shortDate, signed,
   type Fortnight, type MeasureKey, type Measurement, type MeasurementInput, type PhotoUpload, type Pose, type ProgressState,
 } from "@apex/core";
-import { Icons, Label, MiniTrend, PhotoFrame, Sheet, Spark, useUnits, type Units } from "@apex/ui";
+import { Icons, Label, MiniTrend, PhotoFrame, Sheet, Spark, Tint, useUnits, type Units } from "@apex/ui";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { preparePhoto } from "../data/photos";
 import { useProgressError } from "./AppContext";
@@ -16,11 +16,11 @@ export function ProgressNotice() {
   const err = useProgressError();
   if (!err) return null;
   return (
-    <div className="card" style={{ borderColor: "var(--warn)", background: "var(--warn-soft)" }}>
+    <Tint tint="var(--warn)">
       <div className="h3">Check-ins aren't switched on yet</div>
       <div className="small">The database update for check-ins, measurements and photos hasn't been run. Everything else works as normal.</div>
-      <div className="tiny num" style={{ marginTop: 4 }}>{err}</div>
-    </div>
+      <div className="tiny num">{err}</div>
+    </Tint>
   );
 }
 
@@ -29,10 +29,10 @@ export function WeightTrend({ measurements }: { measurements: Measurement[] }) {
   const series = measurementSeries(measurements, "weightKg");
   if (series.length < 2) return null;
   return (
-    <div className="card">
-      <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Weight</h3><Label kind="data">Data</Label></div>
+    <Tint tint="var(--viz-1)">
+      <div className="tn-head"><span className="tn-ico"><Icons.pulse /></span><h3 className="h3">Weight</h3><Label kind="data">Data</Label></div>
       <Spark data={series.map((p) => u.w(p.value))} dates={series.map((p) => p.at)} unit={u.weight} />
-    </div>
+    </Tint>
   );
 }
 
@@ -309,11 +309,11 @@ export function ProgressHub({ progress, onDelete, extra }: { progress: Pick<Prog
       <div className="chips" role="tablist" aria-label="Progress photos view">
         {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={`chip ${view === k ? "on" : ""}`} onClick={() => setView(k)}>{l}</button>)}
       </div>
-      <div className="card">
+      <Tint tint="var(--viz-4)">
         {view === "compare" && <BeforeAfter blocks={blocks} measurements={progress.measurements} pick={pick} onPick={setPick} />}
         {view === "library" && <PhotoLibrary blocks={blocks} onDelete={onDelete} onCompare={({ pose, side, index }) => { setPick((p) => ({ ...(p.pose === pose ? p : {}), pose, [side]: index })); setView("compare"); }} />}
         {view === "blocks" && <FortnightTable blocks={blocks} />}
-      </div>
+      </Tint>
     </section>
   );
 }
@@ -403,7 +403,7 @@ export function MeasureOneByOne({ progress, initial = "weightKg" }: { progress: 
 export function MeasureCharts({ progress, onOpen }: { progress: ProgressData; onOpen: (key: MeasureKey) => void }) {
   const u = useUnits();
   const taken = MEASURES.map((m) => ({ m, s: measurementSeries(progress.measurements, m.key) })).filter((t) => t.s.length);
-  if (!taken.length) return <div className="card small">No measurements yet.</div>;
+  if (!taken.length) return <Tint tint="var(--viz-3)"><span className="small">No measurements yet.</span></Tint>;
   return (
     <div className="tc-grid-2">
       {taken.map(({ m, s }) => (
@@ -428,7 +428,7 @@ export function MeasurementHub({ progress, extra }: { progress: ProgressData; ex
         {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={`chip ${view === k ? "on" : ""}`} onClick={() => setView(k)}>{l}</button>)}
       </div>
       {view === "charts" && <MeasureCharts progress={progress} onOpen={(k) => { setOpen(k); setView("each"); }} />}
-      {view === "summary" && <div className="card flat list"><MeasurementTable measurements={progress.measurements} /></div>}
+      {view === "summary" && <Tint tint="var(--viz-3)" className="list"><MeasurementTable measurements={progress.measurements} /></Tint>}
       {view === "blocks" && <EveryTwoWeeks progress={progress} photos={false} />}
       {view === "each" && <MeasureOneByOne key={open} progress={progress} initial={open} />}
     </section>
