@@ -161,6 +161,34 @@ export function StreakCard({ art, days, best, week, onOpen }: { art?: string; da
   );
 }
 
+/**
+ * A full-width bento card that holds a short list (the coach's to-dos, the first week): the same soft tint and floating
+ * 3D object as the tiles above, a big number in the head, then each item as a frosted row inside the card.
+ */
+export function ListCard({ tone = "sand", art, kicker, value, unit, sub, steps, onClose, closeLabel, label, children }: {
+  tone?: HomeTone; art?: string; kicker: ReactNode; value?: ReactNode; unit?: string; sub?: ReactNode;
+  /** Progress as segments under the number, like the streak's dots: how many are done out of how many. */
+  steps?: { done: number; total: number }; onClose?: () => void; closeLabel?: string; label: string; children: ReactNode;
+}) {
+  return (
+    <section className={`hm-card hm-lcard t-${tone}`} aria-label={label}>
+      {art && <img className="hm-art hm-lart" src={art} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+      {onClose && <button className="hm-lclose" onClick={onClose} aria-label={closeLabel ?? "Hide"}><Icons.close width={14} height={14} /></button>}
+      <div className="hm-lhead">
+        <span className="hm-kick">{kicker}</span>
+        {value !== undefined && <span className="hm-val">{value}{unit && <small>{unit}</small>}</span>}
+        {sub && <span className="hm-sub">{sub}</span>}
+        {steps && (
+          <span className="hm-segs" aria-hidden="true">
+            {Array.from({ length: steps.total }, (_, i) => <i key={i} className={i < steps.done ? "on" : ""} style={{ ["--i" as string]: i }} />)}
+          </span>
+        )}
+      </div>
+      <div className="hm-lrows">{children}</div>
+    </section>
+  );
+}
+
 /** The grid that holds the cards: two columns, cards rise in one after another. */
 export function Bento({ children, label }: { children: ReactNode; label: string }) {
   return <section className="hm-bento" aria-label={label}>{children}</section>;
