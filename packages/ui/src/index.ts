@@ -71,6 +71,6 @@ export { DashClip, type DashThen, DashHabitTile, DashPage, DashPeek, DashPopHost
 export { dashFx, type DashFx, drinkSoundsMuted, fullSound, pickDrinkSound, pourSound, setDrinkSoundsMuted } from "./drinkSound";
 export { FormStudio } from "./formStudio";
 export { FormReportCard, formReportPage, printFormReport } from "./formReport";
-export { ExerciseThumb, SourceTag, YoutubePlayer } from "./exerciseLibrary";
+export { DemoClip, ExerciseThumb, SourceTag, YoutubePlayer } from "./exerciseLibrary";
 export { AccentPicker, BrandPreview } from "./brandStudio";
 export { LoadHero, LoadSessions, LoadTrend, trendAt, weekLabel } from "./weeklyLoad";

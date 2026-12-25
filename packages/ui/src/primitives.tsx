@@ -71,12 +71,12 @@ export function EditorialTitle({ text, caption, as: Tag = "h2", className = "" }
 }
 
 /** A campaign photo with a big poster word set behind the athlete (photo, then word, then the athlete cut-out on top). */
-export function HeroBackdrop({ art, word, focus }: { art: { src: string; cut?: string; video?: string; focus: string; word: string; ink: "light" | "act"; narrow?: { src: string; focus: string } }; word?: string | null; focus?: string }) {
+export function HeroBackdrop({ art, word, focus, still }: { /** Photo only, never its moving loop (e.g. behind an exercise that has no demo clip of its own). */ still?: boolean; art: { src: string; cut?: string; video?: string; focus: string; word: string; ink: "light" | "act"; narrow?: { src: string; focus: string } }; word?: string | null; focus?: string }) {
   const text = word === null ? "" : (word ?? art.word).toUpperCase();
   const pos = { objectPosition: focus ?? art.focus };
   if (art.narrow) return <FramedHero art={art} narrow={art.narrow} pos={pos} />;
   // The moving version only plays where no still cut-out of the athlete sits on top (it would no longer line up).
-  const loop = art.video && !(text && art.cut) ? art.video : undefined;
+  const loop = art.video && !still && !(text && art.cut) ? art.video : undefined;
   return (
     <>
       <img className="hero-img" src={art.src} alt="" style={pos} />

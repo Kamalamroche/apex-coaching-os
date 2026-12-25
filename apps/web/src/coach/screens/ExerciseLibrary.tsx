@@ -2,7 +2,7 @@ import {
   BODY_AREAS, DIFFICULTIES, EQUIPMENT, EXERCISES, PATTERNS, TRAINING_TYPES, draftFrom, exerciseById, formatBytes, formatSeconds, type DemoVideo, type UploadedVideo, exerciseDraftProblem, emptyDraft, exerciseNameFromTitle, filterExercises, lines,
   folderCounts, inFolder, ownExercises, sourceOf, type FolderPick, youtubeId, youtubeStart, youtubeThumb, type Exercise, type ExerciseDraft, type ExerciseFilter, type YoutubeInfo,
 } from "@apex/core";
-import { BackLink, ExerciseThumb, Icons, SourceTag, YoutubePlayer } from "@apex/ui";
+import { BackLink, DemoClip, ExerciseThumb, Icons, SourceTag, YoutubePlayer } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { youtubeInfo } from "../../data/exerciseLibrary";
 import { useExerciseLibrary, useExercisesVersion } from "../exerciseLibraryContext";
@@ -275,7 +275,7 @@ function ExerciseDetail({ exercise: e, onBack, onUse, onEdit, onDuplicate, onArc
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <BackLink onClick={onBack}>All exercises</BackLink>
         {e.youtubeId ? <YoutubePlayer id={e.youtubeId} title={e.name} />
-          : e.video ? <video className="xl-yt" style={{ objectFit: "cover" }} src={e.video.src} poster={e.video.poster} autoPlay muted loop playsInline controls preload="metadata" aria-label={`${e.name} demonstration`} />
+          : e.video ? <DemoClip className="xl-yt" style={{ objectFit: "cover" }} src={e.video.src} poster={e.video.poster} controls label={`${e.name} demonstration`} />
           : <div className="xl-novideo"><Icons.video width={22} height={22} /><span className="small">No video yet</span>{!apex && !e.teamFrom && <button className="link small" onClick={() => onEdit(e)}>Add a video</button>}</div>}
         {e.upload && e.video && <p className="xl-note" style={{ margin: 0 }}>Your own clip · {formatSeconds(e.upload.seconds)} · {formatBytes(e.upload.bytes)} · <a href={e.video.src} target="_blank" rel="noreferrer" download>Download</a></p>}
         {e.youtubeId && <p className="xl-note" style={{ margin: 0 }}>Plays in YouTube's own player. If the owner removes it, the exercise stays and the video shows as unavailable.</p>}

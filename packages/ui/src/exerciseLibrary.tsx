@@ -1,4 +1,5 @@
-import { HERO_IMAGES, hasDemo, heroForExercise, sourceOf, youtubeEmbedUrl, youtubeThumb, type Exercise } from "@apex/core";
+import { hasDemo, sourceOf, youtubeEmbedUrl, youtubeThumb, type Exercise } from "@apex/core";
+import { useState, type CSSProperties } from "react";
 import { Icons } from "./icons";
 import "./exerciseLibrary.css";
 
@@ -17,10 +18,33 @@ export function ExerciseThumb({ exercise: e, size = "sm" }: { exercise: Exercise
   return (
     <span className={`xl-thumb ${size}`} aria-hidden>
       {e.youtubeId ? <img src={youtubeThumb(e.youtubeId)} alt="" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-        : e.video ? <video src={`${e.video.src}#t=0.6`} poster={e.video.poster ?? HERO_IMAGES[heroForExercise(e)].src} muted playsInline preload="metadata" />
         : <b>{initials}</b>}
+      {!e.youtubeId && e.video && <ThumbFrame key={e.video.src} src={e.video.src} poster={e.video.poster} />}
       {hasDemo(e) && <i className="xl-play"><Icons.play width={size === "lg" ? 14 : 9} height={size === "lg" ? 14 : 9} /></i>}
     </span>
+  );
+}
+
+/* The clip's own first frame, faded in over the initials once it has loaded. Never a stand-in photo of another
+   athlete, so a row never shows one picture and then swaps to another. */
+function ThumbFrame({ src, poster }: { src: string; poster?: string }) {
+  const [on, setOn] = useState(false);
+  return <video className={`demo-clip${on ? " on" : ""}`} src={`${src}#t=0.6`} poster={poster} muted playsInline preload="metadata" onLoadedData={() => setOn(true)} />;
+}
+
+/**
+ * An exercise's own demo clip. A new exercise always gets a new player (no frame of the last clip left behind),
+ * and the clip fades in once it is actually showing, over a plain background rather than an unrelated photo.
+ */
+export function DemoClip({ src, poster, label, className = "", style, controls }: { src: string; poster?: string | null; label: string; className?: string; style?: CSSProperties; controls?: boolean }) {
+  return <ClipPlayer key={src} src={src} poster={poster ?? undefined} label={label} className={className} style={style} controls={controls} />;
+}
+
+function ClipPlayer({ src, poster, label, className, style, controls }: { src: string; poster?: string; label: string; className: string; style?: CSSProperties; controls?: boolean }) {
+  const [on, setOn] = useState(false);
+  return (
+    <video className={`demo-clip${on ? " on" : ""} ${className}`.trim()} style={style} src={src} poster={poster} autoPlay muted loop playsInline controls={controls}
+      preload="auto" aria-label={label} onLoadedData={() => setOn(true)} onPlaying={() => setOn(true)} />
   );
 }
 
