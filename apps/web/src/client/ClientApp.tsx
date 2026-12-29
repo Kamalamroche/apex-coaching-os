@@ -1,6 +1,6 @@
 import { useApexState } from "@apex/core/react";
 import { Celebrate, DashPopHost, Shell, dashPop, useT, useToast, type TabDef } from "@apex/ui";
-import { dashWin, type Workout } from "@apex/core";
+import { dashWin, type QuickLogId, type Workout } from "@apex/core";
 import { useFeatures } from "../data/features";
 import { useDashReminders } from "../app/DashParts";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -18,6 +18,7 @@ import { Today } from "./screens/Today";
 import { SignRequired, useClientAgreements } from "./screens/Agreements";
 import { Train } from "./screens/Train";
 import { Onboarding, useOnboarding } from "./Onboarding";
+import { QuickButton, QuickLogSheet } from "./QuickLog";
 
 /* Demo: the brand the coach side of the demo saved. Cached so the snapshot stays the same object between reads. */
 let demoCache: { raw: string | null | undefined; brand: ReturnType<typeof demoShownBrand> } = { raw: undefined, brand: null };
@@ -56,6 +57,8 @@ export function ClientApp({ notice }: { notice?: string | null }) {
   const [intaking, setIntaking] = useState(false);
   // Opens More straight on a screen, e.g. Team from Today.
   const [moreStart, setMoreStart] = useState<{ view: MoreView; n: number } | null>(null);
+  const [quick, setQuick] = useState(false);
+  const [progressOpen, setProgressOpen] = useState<{ sheet: "measure" | "photos"; n: number } | null>(null);
   const [toast, say] = useToast();
   const agreements = useClientAgreements();
   const welcome = useOnboarding(agreements);
@@ -73,6 +76,17 @@ export function ClientApp({ notice }: { notice?: string | null }) {
   const start = () => setPlaying(true);
   const openCheckIn = () => { setCheckingIn(true); window.scrollTo(0, 0); };
   const openIntake = () => { setIntaking(true); window.scrollTo(0, 0); };
+  const openMoreView = (view: MoreView) => { setCheckingIn(false); setIntaking(false); setMoreStart((p) => ({ view, n: (p?.n ?? 0) + 1 })); setTab("more"); window.scrollTo(0, 0); };
+  const quickPick = (id: QuickLogId) => {
+    setQuick(false);
+    if (id === "workout") { start(); return; }
+    if (id === "checkin") { openCheckIn(); return; }
+    if (id === "food") { openMoreView("food"); return; }
+    if (id === "water") { openMoreView("habits"); return; }
+    if (id === "message") { setCheckingIn(false); setIntaking(false); setTab("chat"); window.scrollTo(0, 0); return; }
+    setCheckingIn(false); setIntaking(false); setTab("progress"); window.scrollTo(0, 0);
+    setProgressOpen((p) => ({ sheet: id === "photo" ? "photos" : "measure", n: (p?.n ?? 0) + 1 }));
+  };
   useEffect(() => {
     if (!notice) return;
     say(notice);
@@ -82,7 +96,7 @@ export function ClientApp({ notice }: { notice?: string | null }) {
     return <Player workout={extra ?? undefined} onExit={() => { setPlaying(false); setExtra(null); }} onDone={() => { setPlaying(false); setExtra(null); setTab("today"); say(`Session saved · ${coachName} can see it`); }} />;
   }
   return (
-    <Shell side="Client" switchHref="/start/" brand={brand} tabs={tabs} tab={tab} setTab={(t) => { setCheckingIn(false); setIntaking(false); setMoreStart(null); setTab(t); }} actions={signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}>
+    <Shell side="Client" switchHref="/start/" brand={brand} tabs={tabs} tab={tab} quick={!inWelcome && agreements.required.length === 0 && tab !== "chat" ? <QuickButton open={quick} onClick={() => setQuick((q) => !q)} /> : undefined} setTab={(t) => { setCheckingIn(false); setIntaking(false); setMoreStart(null); setTab(t); }} actions={signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}>
       <OfflineBanner />
       {welcome === null ? <div className="card"><div className="small">Loading…</div></div> : inWelcome ? <Onboarding steps={welcome} agreements={agreements} onFinish={() => { setWelcomed(true); setTab("today"); }} say={say} /> : agreements.required.length > 0 ? <SignRequired list={agreements.required} onSigned={agreements.reload} say={say} /> : <>
       {checkingIn && !intaking && <CheckIn onExit={() => setCheckingIn(false)} onDone={() => { setCheckingIn(false); setTab("today"); window.scrollTo(0, 0); setParty((n) => n + 1); say(`Check-in sent · ${coachName} can see it`); if (dashOn) { const w = dashWin("checkin", coachName); dashPop(w.clip, w.line); } }} />}
@@ -94,10 +108,11 @@ export function ClientApp({ notice }: { notice?: string | null }) {
         else { setTab(id === "hello" ? "chat" : "train"); window.scrollTo(0, 0); }
       }} />}
       {!checkingIn && !intaking && tab === "train" && <Train start={start} startExtra={(w) => { setExtra(w); setPlaying(true); window.scrollTo(0, 0); }} say={say} />}
-      {!checkingIn && !intaking && tab === "progress" && <Progress say={say} openCheckIn={openCheckIn} />}
+      {!checkingIn && !intaking && tab === "progress" && <Progress say={say} openCheckIn={openCheckIn} open={progressOpen} />}
       {!checkingIn && !intaking && tab === "chat" && <Chat say={say} />}
       {!checkingIn && !intaking && tab === "more" && <More key={moreStart?.n ?? 0} say={say} start={moreStart?.view ?? null} goTrain={() => { setTab("train"); window.scrollTo(0, 0); }} />}
       </>}
+      {quick && <QuickLogSheet onPick={quickPick} onClose={() => setQuick(false)} />}
       <DashPopHost on={dashOn} />
       {toast}
     </Shell>
