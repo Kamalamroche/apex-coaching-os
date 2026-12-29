@@ -10,6 +10,7 @@ import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
 import { useStore } from "../../data/StoreContext";
 import { FormCheckSheet } from "./FormCheck";
 import { ExerciseCommentSheet } from "./ExerciseComment";
+import { ExerciseInfoSheet } from "./ExerciseCard";
 import { PlateCalculator } from "./PlateCalculator";
 import { ReadinessCheck } from "./Readiness";
 import { ShareWorkout } from "./ShareWorkout";
@@ -40,6 +41,8 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   /** Work countdown for a timed station ("40s"): the set ticks itself off when it reaches zero. */
   const [work, setWork] = useState<{ key: string; set: number; left: number; total: number } | null>(null);
   const [showCues, setShowCues] = useState(false);
+  /** Anatomy, technique and notes for the exercise on screen. */
+  const [about, setAbout] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [plates, setPlates] = useState(false);
   const [filming, setFilming] = useState(false);
@@ -62,7 +65,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   const afterRestIdx = useRef<number | null>(null);
   /** The short pause before moving to the next station of a block. A tap on Next or Back cancels it, so the screen never jumps on its own afterwards. */
   const advance = useRef<number | undefined>(undefined);
-  const goTo = (i: number) => { window.clearTimeout(advance.current); advance.current = undefined; setIdx(i); setShowCues(false); };
+  const goTo = (i: number) => { window.clearTimeout(advance.current); advance.current = undefined; setIdx(i); setShowCues(false); setAbout(false); };
   useEffect(() => () => window.clearTimeout(advance.current), []);
   /** Swipe the exercise photo left for the next exercise, right to go back, like turning pages. */
   const heroSwipe = useSwipe({
@@ -308,6 +311,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
             </div>
           )}
           <div className="pl-chips">
+            <button className="pl-chip" style={{ "--tint": "var(--viz-2)" } as CSSProperties} onClick={() => setAbout(true)}><Icons.figure />Anatomy and how-to</button>
             <button className={`pl-chip ${showCues ? "on" : ""}`} aria-pressed={showCues} style={{ "--tint": "var(--viz-1)" } as CSSProperties} onClick={() => setShowCues(!showCues)}><Icons.info />{showCues ? "Hide cues" : "Cues"}</button>
             {usesPlates(ex) && it.kg > 0 && <button className="pl-chip" style={{ "--tint": "var(--viz-3)" } as CSSProperties} onClick={() => setPlates(true)}><Icons.plates />Plate calculator</button>}
             <button className="pl-chip" style={{ "--tint": "var(--act)" } as CSSProperties} onClick={() => setFilming(true)}><Icons.video />{filmed[ex.id] ? "Video sent · film another" : "Film my form"}</button>
@@ -372,6 +376,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
           <button className="btn ghost block" onClick={() => setWatching(false)}>Back to my set</button>
         </Sheet>
       )}
+      {about && <ExerciseInfoSheet exercise={ex} video={false} onClose={() => setAbout(false)} />}
       {filming && <FormCheckSheet exerciseId={ex.id} exercise={ex.name} onClose={() => setFilming(false)} onSent={() => { setFilming(false); setFilmed((f) => ({ ...f, [ex.id]: true })); }} />}
       {plates && (
         <PlateCalculator exercise={ex} kg={plateKg} barKg={barKg[ex.id] ?? defaultBarFor(ex)} setBarKg={(kg) => setBarKg((b) => ({ ...b, [ex.id]: kg }))} onClose={() => setPlates(false)} />
