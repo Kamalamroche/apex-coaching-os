@@ -150,10 +150,10 @@ export function WaveCard({ pct, level, kicker, value, unit, sub, onOpen, tall, l
 }
 
 /** The streak: a flame, the run in days, and the last seven days as dots (filled when a ring was closed). */
-export function StreakCard({ art, days, best, week, onOpen }: { art?: string; days: number; best: number; week: { label: string; closed: boolean; today: boolean }[]; onOpen?: () => void }) {
+export function StreakCard({ art, days, best, week, onOpen, shields = 0 }: { art?: string; days: number; best: number; week: { label: string; closed: boolean; today: boolean }[]; onOpen?: () => void; shields?: number }) {
   return (
     <BentoCard tone="act" art={art} wide className="hm-streak" onOpen={onOpen} label={`${days} day streak, best ${best}`}
-      kicker="Streak" value={<CountUp value={days} />} unit={days === 1 ? "day" : "days"} sub={best > days ? `Best ${best} days` : days ? "Your best run yet" : "Close a ring to start one"}>
+      kicker="Streak" value={<CountUp value={days} />} unit={days === 1 ? "day" : "days"} sub={<>{best > days ? `Best ${best} days` : days ? "Your best run yet" : "Close a ring to start one"}{shields > 0 && <span className="hm-shield" title="A shield saves your streak on a missed day. Earn one every 7 days."><Icons.shield /> {shields}</span>}</>}>
       <span className="hm-dots" aria-hidden="true">
         {week.map((d, i) => <span key={i} className={`${d.closed ? "on" : ""}${d.today ? " today" : ""}`} style={{ ["--i" as string]: i }}><i />{d.label}</span>)}
       </span>

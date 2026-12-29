@@ -1,4 +1,4 @@
-import { HERO_IMAGES, WEEKDAY_NAMES, checkInDue, dashChatter, dashQuest, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
+import { HERO_IMAGES, WEEKDAY_NAMES, addDays, nextSession, shieldStreak, whenLabelFor, checkInDue, dashChatter, dashQuest, greeting, homeDay, dayRings, localDate, ringNudge, ringStreak, ringWeek, type RingInput, exerciseFor, heroForWorkout, newestFirst, shortDate, trainingWeek } from "@apex/core";
 import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
@@ -51,7 +51,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
   const store = useStore();
   const { clientName, coachName } = useAppInfo();
   const { status } = useStoreStatus();
-  const { workout: w, log, progress, history } = useApexState(store);
+  const { workout: w, log, progress, history, program } = useApexState(store);
   const { activities } = useActivitiesIfAny();
   const [mood, setMood] = useState<number | null>(null);
   const [story, setStory] = useState(false);
@@ -71,7 +71,10 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
   const rings = useMemo(() => {
     const input: RingInput = { sessions: history.sessions ?? [], activities, habits: life.habits, ticks: life.ticks, water: life.water, food: life.food, targets: life.targets };
     const today = dayRings(input, day);
-    const streak = ringStreak(input, day);
+    const plain = ringStreak(input, day);
+    // Shields: every 7 days earns one, a missed day spends one, so a long run survives a bad day.
+    const sh = shieldStreak(Array.from({ length: 121 }, (_, n) => dayRings(input, addDays(day, n - 120)).some((r) => r.closed)));
+    const streak = { ...plain, days: Math.max(plain.days, sh.days), best: Math.max(plain.best, sh.days), shields: sh.shields, atRisk: sh.atRisk };
     return { today, streak, week: ringWeek(input, day), nudge: ringNudge(today, streak.days) };
   }, [history.sessions, activities, life.habits, life.ticks, life.water, life.food, life.targets, day]);
   const home = useMemo(() => homeDay({ habits: life.habits, ticks: life.ticks, water: life.water, food: life.food, targets: life.targets }, day), [life.habits, life.ticks, life.water, life.food, life.targets, day]);
@@ -161,6 +164,8 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         </>
       )}
 
+      {(log || status === "no-program" || w.items.length === 0) && <NextUp program={program.days} week={w.week} coachName={coachName} streak={on("rings") ? rings.streak.days : 0} />}
+
       <HomeSect title="Your day" link={openMore ? "Habits" : undefined} onLink={openMore ? () => openMore("habits") : undefined} />
       <Bento label="Your day">
         <WaveCard tall art="/home/water.webp" pct={home.water.pct} level={home.water.level} kicker="Water" value={home.water.ml} unit="ml" sub={`of ${litres(home.water.goal)} L today`} onOpen={openMore && on("habits") ? () => openMore("habits") : undefined} label={`Water: ${home.water.ml} of ${home.water.goal} ml. Open`} />
@@ -171,7 +176,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
         {on("habits") && <BentoCard tone="sage" art="/home/habits.webp" kicker="Habits" label="Habits today. Open habits"
           value={home.habits.due ? `${home.habits.done}/${home.habits.due}` : "–"} sub={!home.habits.due ? "Nothing due today" : home.habits.done === home.habits.due ? "All done today" : `${home.habits.due - home.habits.done} to tick today`}
           onOpen={openMore ? () => openMore("habits") : undefined} />}
-        {on("rings") && <StreakCard art="/home/flame.webp" days={rings.streak.days} best={rings.streak.best} week={rings.week.map((d, i) => ({ label: ringLabels[i] === "Today" ? "T" : ringLabels[i]!, closed: d.closed > 0, today: d.day === day }))} />}
+        {on("rings") && <StreakCard art="/home/flame.webp" days={rings.streak.days} best={rings.streak.best} shields={rings.streak.shields} week={rings.week.map((d, i) => ({ label: ringLabels[i] === "Today" ? "T" : ringLabels[i]!, closed: d.closed > 0, today: d.day === day }))} />}
         {due.due && <BentoCard wide tone="sky" art="/home/checkin.webp" kicker={`Weekly check-in · ${due.daysLate === 0 ? "due today" : due.daysLate === 1 ? "due yesterday" : `due ${WEEKDAY_NAMES[progress.checkInDay]}`}`}
           value={<span className="hm-title">Tell {coachName} how your week went</span>} sub="Weight, photos, sleep and a few words. Two minutes." onOpen={openCheckIn} label="Start your weekly check-in" />}
       </Bento>
@@ -244,5 +249,28 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
       {!(go && firstWeek.visible) && <PushPrompt say={say ?? (() => {})} />}
       <HappinessPrompt say={say} fallback={<ReviewPrompt say={say} />} />
     </>
+  );
+}
+
+/**
+ * After today's session (or on a rest day): what the coach has planned next, so there's a reason to open the app again.
+ * Only the coach's own plan; nothing here is made up.
+ */
+function NextUp({ program, week, coachName, streak }: { program: { dayIndex: number; week: number; name: string; minutes: number }[]; week: number; coachName: string; streak: number }) {
+  const todayIndex = (new Date().getDay() + 6) % 7;
+  const next = nextSession(program, todayIndex, week);
+  if (!next) return null;
+  const when = whenLabelFor(next.inDays, next.dayIndex);
+  return (
+    <Tint as="section" tint="var(--viz-1)" aria-label="Next session" className="nx-card">
+      <div className="tn-head">
+        <span className="tn-ico"><Icons.calendar /></span>
+        <div style={{ minWidth: 0 }}>
+          <div className="tn-kick">{when} · set by {coachName}</div>
+          <h2 className="h2" style={{ margin: "2px 0 0" }}>{next.name}</h2>
+          <div className="small num">{next.minutes} min{streak > 0 ? ` · keeps your streak going to ${streak + next.inDays} days` : ""}</div>
+        </div>
+      </div>
+    </Tint>
   );
 }
