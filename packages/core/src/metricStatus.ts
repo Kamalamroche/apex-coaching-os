@@ -29,3 +29,10 @@ export function adherenceStatus(pct: number): MetricStatus {
   if (pct >= 60) return { tone: "mixed", label: "Mixed" };
   return { tone: "behind", label: "Behind" };
 }
+
+/** A change against last time: up is good, down is behind, none is the same. */
+export function changeStatus(delta: number): MetricStatus {
+  if (delta > 0) return { tone: "good", label: "Up" };
+  if (delta < 0) return { tone: "behind", label: "Down" };
+  return { tone: "neutral", label: "Same" };
+}

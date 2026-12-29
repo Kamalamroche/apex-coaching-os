@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adherenceStatus, countStatus, rateStatus, weekMarks } from "./metricStatus";
+import { adherenceStatus, changeStatus, countStatus, rateStatus, weekMarks } from "./metricStatus";
 
 describe("metric status", () => {
   it("reads days out of a week", () => {
@@ -20,5 +20,10 @@ describe("metric status", () => {
     expect(adherenceStatus(94).label).toBe("On track");
     expect(adherenceStatus(65).label).toBe("Mixed");
     expect(adherenceStatus(42).label).toBe("Behind");
+  });
+  it("reads a change", () => {
+    expect(changeStatus(120).label).toBe("Up");
+    expect(changeStatus(-2).label).toBe("Down");
+    expect(changeStatus(0).label).toBe("Same");
   });
 });

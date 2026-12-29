@@ -1,5 +1,5 @@
 import { WEARABLE_ORDER, WEARABLES, type WearableProvider } from "@apex/core";
-import { Icons, Label, SwipeRow, SwipeTip, Tint } from "@apex/ui";
+import { Icons, Label, MetricRow, MetricRows, SwipeRow, SwipeTip, Tint } from "@apex/ui";
 import { useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useActivities, useActivityContext } from "../../data/ActivityContext";
@@ -68,11 +68,11 @@ export function ConnectedApps({ say }: { say: (m: string) => void }) {
   return (
     <>
       <PageBanner pic="connected" title="Apps" caption="Your watch and apps" />
-      <div className="tn-tiles">
-        <div style={{ "--tint": "var(--good)" } as CSSProperties}><b>{linked}</b><span>Connected</span></div>
-        <div style={{ "--tint": "var(--act)" } as CSSProperties}><b>{ready}</b><span>Ready to add</span></div>
-        <div style={{ "--tint": "var(--viz-1)" } as CSSProperties}><b>{LATER.length}</b><span>With the phone app</span></div>
-      </div>
+      <MetricRows>
+        <MetricRow icon="check" tint="var(--good)" value={linked} label="Connected" status={linked > 0 ? { tone: "good", label: "Syncing" } : { tone: "neutral", label: "None yet" }} />
+        <MetricRow icon="plus" tint="var(--act)" value={ready} label="Ready to add" status={ready > 0 ? { tone: "mixed", label: "Add below" } : undefined} />
+        <MetricRow icon="phone" tint="var(--viz-1)" value={LATER.length} label="Coming with the phone app" status={{ tone: "neutral", label: "Later" }} />
+      </MetricRows>
       <Tint tint="var(--viz-1)" className="cx-note">
         <span className="tn-ico"><Icons.shield /></span>
         <span>What you connect shows up in Cardio, and {coachName} sees it on your profile. APEX only reads, with one exception: a workout goes to your Strava when you tap Send to Strava after a session. Nothing else is ever posted or changed.</span>
