@@ -202,3 +202,7 @@
 :root .hm-lgo{flex:none;color:var(--text3)}
 [data-theme="dark"] .hm-lrow,[data-theme="dark"] .hm-lclose{border-color:rgba(255,255,255,.08)}
 @media (prefers-reduced-motion: reduce){:root .hm-lcard,:root .hm-lrow,:root .hm-segs i{animation:none}}
+
+/* Streak shield chip: earned every 7 days, saves the streak on a missed day */
+:root .hm-shield{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--viz-1) 16%,transparent);color:var(--viz-1);font-weight:700;font-size:12px;vertical-align:1px}
+:root .hm-shield svg{width:13px;height:13px;stroke-width:2.4}
