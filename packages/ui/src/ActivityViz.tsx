@@ -67,26 +67,30 @@ export function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] 
   return [ref, w];
 }
 
+const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
+const MAPBOX = ENV.VITE_MAPBOX_TOKEN || "";
 /**
- * Map tiles. Defaults to CARTO's OpenStreetMap basemaps (light and dark), which are free for light use
- * with attribution; set VITE_MAP_TILES to another provider's template ({s}, {z}, {x}, {y}, {theme}) for
- * production volumes.
+ * Map tiles. With a Mapbox token (already set for satellite) the plain map uses Mapbox Light and Dark too,
+ * so both views come from the same account. Without one it falls back to CARTO's free OpenStreetMap
+ * basemaps. VITE_MAP_TILES overrides both ({s}, {z}, {x}, {y}, {theme}).
+ * Why: CARTO's free tiles came back blank on the live app (29 Dec 2026) while Mapbox satellite loaded.
  */
-const TILE_URL: string = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_MAP_TILES
-  || "https://{s}.basemaps.cartocdn.com/{theme}/{z}/{x}/{y}@2x.png";
-export const TILE_CREDIT = "© OpenStreetMap contributors © CARTO";
+const TILE_URL: string = ENV.VITE_MAP_TILES
+  || (MAPBOX ? `https://api.mapbox.com/styles/v1/mapbox/{theme}/tiles/256/{z}/{x}/{y}@2x?access_token=${MAPBOX}` : "https://{s}.basemaps.cartocdn.com/{theme}/{z}/{x}/{y}@2x.png");
+const USES_MAPBOX = !ENV.VITE_MAP_TILES && !!MAPBOX;
+export const TILE_CREDIT = USES_MAPBOX ? "© Mapbox © OpenStreetMap" : "© OpenStreetMap contributors © CARTO";
 /**
  * Satellite tiles (with roads and place names), like the satellite view in running apps. Off until a provider is set:
  * VITE_MAPBOX_TOKEN (a Mapbox public token, free tier) gives Mapbox Satellite Streets, or VITE_SATELLITE_TILES
  * takes any {z}/{x}/{y} template.
  */
-const ENV = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
 const SAT_URL: string | null = ENV.VITE_SATELLITE_TILES
-  || (ENV.VITE_MAPBOX_TOKEN ? `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token=${ENV.VITE_MAPBOX_TOKEN}` : null);
+  || (MAPBOX ? `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}@2x?access_token=${MAPBOX}` : null);
 export const SATELLITE_ON = !!SAT_URL;
 export const SAT_CREDIT = "© Mapbox © OpenStreetMap © Maxar";
+const theme = (dark: boolean) => (USES_MAPBOX ? (dark ? "dark-v11" : "light-v11") : dark ? "dark_all" : "light_all");
 export const tileSrc = (t: TileRef, dark: boolean, satellite = false) =>
-  (satellite && SAT_URL ? SAT_URL : TILE_URL).replace("{s}", "abcd"[(t.x + t.y) % 4]!).replace("{theme}", dark ? "dark_all" : "light_all").replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
+  (satellite && SAT_URL ? SAT_URL : TILE_URL).replace("{s}", "abcd"[(t.x + t.y) % 4]!).replace("{theme}", theme(dark)).replace("{z}", String(t.z)).replace("{x}", String(t.x)).replace("{y}", String(t.y));
 
 /** The athlete's choice of map or satellite, kept on this phone. */
 export function useSatellite(): [boolean, (on: boolean) => void] {
