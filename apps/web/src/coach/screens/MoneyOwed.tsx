@@ -2,7 +2,7 @@ import {
   COVER_CHOICES, FEE_PAID_LABEL, addMonthKey, coverPayments, feeMonth, feeReminder, firstName, formatPrice, monthKey, monthName, packTitle, packsToPay, paidUntil, paidUntilText, parsePounds, pounds,
   type BizClient, type FeePaidVia, type FeePayment,
 } from "@apex/core";
-import { Avatar, Label } from "@apex/ui";
+import { Avatar, Icons, Label, Tint } from "@apex/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useBookings } from "../../app/BookingParts";
@@ -62,8 +62,8 @@ export function MoneyOwed({ clients, live, say }: { clients: BizClient[]; live?:
   const totalOwed = m.toCollectPence + owedPacks.totalPence;
 
   return (
-    <section className="card full" aria-label="Money to collect">
-      <div className="sect"><h3 className="h3">Money to collect</h3><Label kind="dec">Coach decision</Label></div>
+    <Tint as="section" tint="var(--good)" className="full" aria-label="Money to collect">
+      <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.money /></span><h3 className="h3">Money to collect</h3><Label kind="dec">Coach decision</Label></div>
       <p className="tiny" style={{ margin: "0 0 6px" }}>
         {totalOwed ? `${pounds(totalOwed)} still to come in. ` : "Everyone has paid. "}
         For money paid outside the app: bank transfer, direct debit, cash or a card machine. Tick it off when it lands, or record a membership paid for several months.
@@ -114,7 +114,7 @@ export function MoneyOwed({ clients, live, say }: { clients: BizClient[]; live?:
           })}
         </>
       )}
-    </section>
+    </Tint>
   );
 }
 

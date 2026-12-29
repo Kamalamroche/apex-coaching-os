@@ -166,3 +166,6 @@
 :root .pf-prog .ex:nth-child(4n+3) .grp{--c:var(--viz-3)}
 :root .pf-prog .ex:nth-child(4n+4) .grp{--c:var(--viz-4)}
 :root .cl-phone .swr+.swr{border-top:1px solid var(--line)}
+
+/* Icons in coloured headings are solid, so they stand out (Kamal, 29 Dec) */
+:root .tn-ico{background:var(--tint);color:#fff;border-radius:12px;box-shadow:0 6px 14px -8px color-mix(in srgb,var(--tint) 70%,transparent)}

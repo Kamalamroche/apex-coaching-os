@@ -1,6 +1,6 @@
 import { REVIEW_MAX, reviewDue, reviewProblem, shortName, type GrowOffer, type Review } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { Icons, ReviewQuote, StarPicker } from "@apex/ui";
+import { Icons, ReviewQuote, StarPicker, Tint } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useAppInfo } from "../app/AppContext";
 import { GROW_NEEDS_UPDATE, useGrowApi } from "../data/grow";
@@ -64,8 +64,9 @@ export function MyReview({ say }: { say: (m: string) => void }) {
   if (!state) return <div className="card small">Loading…</div>;
   const r = state.review;
   return (
-    <section className="card stack" style={{ gap: 12 }}>
-      <h2 className="h2" style={{ margin: 0 }}>Review {coachName}</h2>
+    <Tint as="section" tint="var(--gold)" className="stack" style={{ gap: 12 }}>
+      <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.star /></span><h2 className="h2" style={{ margin: 0 }}>Review {coachName}</h2></div>
+      {!r && !done && <div className="small">Tap the stars to rate your coaching. It takes less than a minute.</div>}
       {done ? (
         <Thanks offer={state.offer} coachName={coachName} review={r} onClose={() => setDone(false)} say={say} />
       ) : r && !editing ? (
@@ -81,7 +82,7 @@ export function MyReview({ say }: { say: (m: string) => void }) {
       ) : (
         <ReviewForm existing={r} onSaved={async () => { await reload(); setEditing(false); setDone(true); }} />
       )}
-    </section>
+    </Tint>
   );
 }
 
