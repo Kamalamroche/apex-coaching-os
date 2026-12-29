@@ -158,6 +158,8 @@ export interface NutritionScore {
   days: number;
   /** What to talk about first. */
   focus: "logging" | "protein" | "calories" | "praise";
+  /** Each day of the week, oldest first, for a day-by-day strip. */
+  daily: { day: string; logged: boolean; onCalories: boolean; onProtein: boolean }[];
 }
 
 /**
@@ -168,19 +170,23 @@ export interface NutritionScore {
 export function nutritionScore(food: FoodEntryLike[], targetFor: (day: string) => DayTargets, today: string, days = 7): NutritionScore {
   const list = Array.from({ length: days }, (_, i) => shiftDay(today, -(i + 1)));
   let logged = 0, onCalories = 0, onProtein = 0;
-  for (const d of list) {
+  const daily: NutritionScore["daily"] = [];
+  for (const d of [...list].reverse()) {
     const eaten = food.filter((f) => f.day === d);
-    if (!eaten.length) continue;
+    if (!eaten.length) { daily.push({ day: d, logged: false, onCalories: false, onProtein: false }); continue; }
     logged++;
     const kcal = eaten.reduce((a, f) => a + f.kcal, 0);
     const protein = eaten.reduce((a, f) => a + f.proteinG, 0);
     const t = targetFor(d);
-    if (t.kcal && Math.abs(kcal - t.kcal) <= t.kcal * 0.1) onCalories++;
-    if (t.proteinG && protein >= t.proteinG * 0.9) onProtein++;
+    const cal = !!t.kcal && Math.abs(kcal - t.kcal) <= t.kcal * 0.1;
+    const pro = !!t.proteinG && protein >= t.proteinG * 0.9;
+    if (cal) onCalories++;
+    if (pro) onProtein++;
+    daily.push({ day: d, logged: true, onCalories: cal, onProtein: pro });
   }
   const score = Math.round(100 * (0.3 * logged + 0.35 * onCalories + 0.35 * onProtein) / days);
   const focus = logged < Math.ceil(days * 0.6) ? "logging" : onProtein <= onCalories && onProtein < logged ? "protein" : onCalories < logged ? "calories" : "praise";
-  return { score, band: score >= 75 ? "on" : score >= 45 ? "mixed" : "slipping", logged, onCalories, onProtein, days, focus };
+  return { score, band: score >= 75 ? "on" : score >= 45 ? "mixed" : "slipping", logged, onCalories, onProtein, days, focus, daily };
 }
 
 /** A short, friendly message the coach can send as it is or edit. UK English, no pressure. */
