@@ -108,7 +108,7 @@ export function PlateCalculator({ exercise, kg, barKg, setBarKg, onClose }: {
         {load.perSide.length > 0 && (
           <div className="ps-plates" style={{ marginTop: 8 }}>
             {plateCounts(load.perSide).map((c) => <PlatePill key={c.kg} kg={c.kg} n={c.n} unit={unit} />)}
-            <span className="tiny">on each side, heaviest first, then {bar} {unit} bar = <b className="num">{load.totalKg} {unit}</b></span>
+            <span className="tiny">each side, heaviest first. With the {bar} {unit} bar that makes <b className="num">{load.totalKg} {unit}</b>.</span>
           </div>
         )}
         {t > 0 && t < bar && <div className="small" style={{ marginTop: 6, color: "var(--warn)" }}>The bar alone weighs {bar} {unit}.</div>}
