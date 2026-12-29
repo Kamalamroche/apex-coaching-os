@@ -119,6 +119,7 @@ export * from "./programSync";
 export * from "./runway";
 export * from "./sessionPrep";
 export * from "./profileTabs";
+export * from "./metricStatus";
 export * from "./clientFeatures";
 export * from "./nutritionStyle";
 export * from "./supplements";

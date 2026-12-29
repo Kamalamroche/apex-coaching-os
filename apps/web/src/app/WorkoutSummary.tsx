@@ -1,12 +1,11 @@
-import { commentsByExercise, describeExerciseTotal, type WorkoutSummary } from "@apex/core";
-import { CommentList, Icons, Label, Tint, useUnits } from "@apex/ui";
+import { changeStatus, commentsByExercise, describeExerciseTotal, type WorkoutSummary } from "@apex/core";
+import { CommentList, Icons, Label, MetricRow, MetricRows, Tint, useUnits } from "@apex/ui";
 import type { CSSProperties } from "react";
 import { ReadinessSummary } from "./ReadinessViz";
 
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toLocaleString("en-GB")}`;
 /** One colour per row, from the data palette, so long lists are easy to follow. */
 const VIZ = ["var(--viz-1)", "var(--viz-2)", "var(--viz-3)", "var(--viz-4)"];
-const tone = (n: number) => (n > 0 ? "var(--good)" : n < 0 ? "var(--warn)" : "var(--text2)");
 
 /** Muscles worked, personal bests and the comparison with last time. Shared by the client and coach apps. */
 export function WorkoutSummaryCard({ summary: s, compact = false }: { summary: WorkoutSummary; compact?: boolean }) {
@@ -56,11 +55,11 @@ export function WorkoutSummaryCard({ summary: s, compact = false }: { summary: W
         </Tint>
       )}
       {s.vsLast && (
-        <div className="tn-tiles">
-          <div style={{ "--tint": tone(s.vsLast.volumeKg) } as CSSProperties}><b>{signed(u.w(s.vsLast.volumeKg, 0))}</b><span>{u.weight} vs last time</span></div>
-          <div style={{ "--tint": tone(s.vsLast.sets) } as CSSProperties}><b>{signed(s.vsLast.sets)}</b><span>Sets</span></div>
-          <div style={{ "--tint": "var(--viz-1)" } as CSSProperties}><b>{signed(s.vsLast.minutes)}</b><span>Minutes</span></div>
-        </div>
+        <MetricRows title="Against last time">
+          <MetricRow icon="plates" tint="var(--viz-2)" value={signed(u.w(s.vsLast.volumeKg, 0))} unit={` ${u.weight}`} label="Weight lifted" status={changeStatus(s.vsLast.volumeKg)} />
+          <MetricRow icon="check" tint="var(--viz-3)" value={signed(s.vsLast.sets)} label="Sets" status={changeStatus(s.vsLast.sets)} />
+          <MetricRow icon="clock" tint="var(--viz-1)" value={signed(s.vsLast.minutes)} unit=" min" label="Time" status={{ tone: "neutral", label: s.vsLast.minutes === 0 ? "Same" : s.vsLast.minutes > 0 ? "Longer" : "Shorter" }} />
+        </MetricRows>
       )}
       <Tint tint="var(--gold)" className="ws-fun"><span className="tn-ico"><Icons.car /></span><span className="small" style={{ color: "var(--text)" }}>{s.fun}</span></Tint>
     </div>

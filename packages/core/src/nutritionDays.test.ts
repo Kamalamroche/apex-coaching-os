@@ -94,6 +94,10 @@ describe("weekly nutrition score", () => {
     const s = nutritionScore([day("2026-11-09", 2000, 150), day("2026-11-08", 2000, 150)], flat, "2026-11-09");
     expect(s.logged).toBe(1);
     expect(s.focus).toBe("logging");
+    expect(s.daily).toHaveLength(7);
+    expect(s.daily[0]!.day).toBe("2026-11-02");
+    expect(s.daily[6]).toEqual({ day: "2026-11-08", logged: true, onCalories: true, onProtein: true });
+    expect(s.daily.filter((d) => d.logged)).toHaveLength(1);
     expect(s.band).toBe("slipping");
   });
   it("points at protein when that's the weak spot", () => {

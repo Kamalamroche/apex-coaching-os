@@ -1,5 +1,5 @@
-import { savedMealFrom, FOODS, RECIPES, HERO_IMAGES, dashBody, dashFood, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal, applyFinder, dedupeRows, rowFromEntry, rowFromFood, trayLine, type FinderFilter, type FinderRow, type FinderSort } from "@apex/core";
-import { FuelHero, Icons, Sheet, dashPop, MacroTable, MicroStrip, WeekFuel, useUnits } from "@apex/ui";
+import { countStatus, savedMealFrom, FOODS, RECIPES, HERO_IMAGES, dashBody, dashFood, dashWin, MEALS, addDays, parseMeal, dayTotals, lastMeal, localDate, loggingStreak, macroSplit, parseNumber, recentFoods, scalePortion, searchFoods, weekNutrition, weekDaysOf, targetsFor, workoutOn, type Food, type FoodEntry, type Meal, type MealItem, type Recipe, planItemFromRecipe, foodAmount, foodAmountToMetric, microTotals, scaleMicros, styleShows, portionsForTargets, type SavedMeal, applyFinder, dedupeRows, rowFromEntry, rowFromFood, trayLine, type FinderFilter, type FinderRow, type FinderSort } from "@apex/core";
+import { FuelHero, Icons, MetricRow, MetricRows, Sheet, dashPop, MacroTable, MicroStrip, WeekFuel, useUnits } from "@apex/ui";
 import { useRef, useState } from "react";
 import { useApexState } from "@apex/core/react";
 import { ClientPlan, RecipeSheet, RecipeShelf, WorkoutFuelCard } from "../../app/MealPlanParts";
@@ -18,7 +18,7 @@ import { FitsWhatsLeft } from "../../app/MealPlanParts";
 import { useShopping } from "../../data/shopping";
 import { useCoachFoods } from "../../data/coachRecipes";
 import { FinishDay, WindowTimer } from "../../app/NutritionRound2Parts";
-import { NutBanner, NutTile } from "../../app/NutritionLookParts";
+import { NutBanner } from "../../app/NutritionLookParts";
 import { FinderBar, FinderRowView, FinderTiles, FinderTray, type FinderSource } from "../../app/FoodFinderParts";
 
 type NutView = "today" | "plan" | "recipes" | "list" | "week";
@@ -366,11 +366,12 @@ export function ClientNutrition({ say }: { say?: (m: string) => void } = {}) {
       {view === "week" && <>
       <NutBanner src="/food-banners/week.webp" title="Your week" caption={`${week.loggedDays} of 7 days logged`} />
       {look.numbers && week.loggedDays > 0 && (
-        <div className="nt-row">
-          <NutTile icon={<Icons.flame width={17} height={17} />} tone="var(--act)" value={week.avg.kcal.toLocaleString("en-GB")} label={t ? `kcal a day · goal ${t.kcal.toLocaleString("en-GB")}` : "kcal a day"} ring={t ? week.avg.kcal / t.kcal : null} />
-          <NutTile icon={<Icons.protein width={17} height={17} />} tone="var(--viz-1)" value={t ? `${proteinDays}` : `${Math.round(week.avg.proteinG)}`} unit={t ? "/7" : " g"} label={t ? "days protein hit" : "protein a day"} ring={t ? proteinDays / 7 : null} />
-          <NutTile icon={<Icons.check width={17} height={17} />} tone="var(--good)" value={`${week.loggedDays}`} unit="/7" label={streak > 1 ? `logged · ${streak}-day streak` : "days logged"} ring={week.loggedDays / 7} />
-        </div>
+        <MetricRows>
+          <MetricRow icon="flame" tint="var(--act)" value={week.avg.kcal.toLocaleString("en-GB")} unit=" kcal" label={t ? `a day on average · goal ${t.kcal.toLocaleString("en-GB")}` : "a day on average"} chart={{ kind: "bars", values: week.days.map((d) => (d.logged ? d.totals.kcal : 0)) }} status={t ? (Math.abs(week.avg.kcal - t.kcal) <= t.kcal * 0.1 ? { tone: "good", label: "On target" } : week.avg.kcal < t.kcal ? { tone: "mixed", label: "Under" } : { tone: "mixed", label: "Over" }) : undefined} />
+          {t ? <MetricRow icon="protein" tint="var(--viz-1)" value={proteinDays} unit="/7" label="days protein hit" chart={{ kind: "week", marks: week.days.map((d) => d.logged && d.totals.proteinG >= t.proteinG * 0.95) }} status={countStatus(proteinDays, 7)} />
+            : <MetricRow icon="protein" tint="var(--viz-1)" value={Math.round(week.avg.proteinG)} unit=" g" label="protein a day" chart={{ kind: "bars", values: week.days.map((d) => (d.logged ? d.totals.proteinG : 0)) }} />}
+          <MetricRow icon="calendar" tint="var(--viz-3)" value={week.loggedDays} unit="/7" label={streak > 1 ? `days logged · ${streak}-day streak` : "days logged"} chart={{ kind: "week", marks: week.days.map((d) => d.logged) }} status={countStatus(week.loggedDays, 7)} />
+        </MetricRows>
       )}
       {week.loggedDays > 0 && look.numbers && (
         <section>

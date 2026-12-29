@@ -4,8 +4,8 @@ import { ProfileSwipe, ProfileTabs } from "./ProfileTabs";
 import { AskAi } from "./AskAi";
 import { CLIENTS, DEMO_CLIENT_ID, exerciseFor, firstName, formatRest, type TrainingMode } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Icons, Label, Spark, SwipeRow, Tint, riskColor, useUnits } from "@apex/ui";
-import { useState, lazy, type CSSProperties } from "react";
+import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Icons, Label, MetricRow, MetricRows, Spark, SwipeRow, Tint, riskColor, useUnits } from "@apex/ui";
+import { useState, lazy } from "react";
 import { useViewScroll } from "../../app/useViewScroll";
 import { useStore } from "../../data/StoreContext";
 import { ClientCheckIns } from "./CheckIns";
@@ -24,7 +24,7 @@ import { CoachCardio, CoachRecovery } from "./CoachCardio";
 import { InviteShare } from "./InviteShare";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
-import { clientAsks, loadSpike } from "@apex/core";
+import { adherenceStatus, clientAsks, loadSpike } from "@apex/core";
 
 const DEMO_FEATURES = demoFeatures();
 
@@ -153,11 +153,11 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
 
       {tab === "Overview" && (
         <>
-          <div className="tn-tiles">
-            <div style={{ "--tint": riskColor(c.risk) } as CSSProperties}><b>{c.adherence}<small>%</small></b><span>Adherence, 4 wks</span></div>
-            <div><b>{u.w(c.weightKg)}<small>{u.weight}</small></b><span>Weight</span></div>
-            <div><b>{c.streak}</b><span>Day streak</span></div>
-          </div>
+          <MetricRows>
+            <MetricRow icon="check" tint={riskColor(c.risk)} value={c.adherence} unit="%" label="Adherence, last 4 weeks" chart={{ kind: "ring", pct: c.adherence }} status={adherenceStatus(c.adherence)} onOpen={() => setTab("Load")} />
+            <MetricRow icon="pulse" tint="var(--viz-1)" value={u.w(c.weightKg)} unit={` ${u.weight}`} label="Body weight" onOpen={(profileTabs(c.id) as readonly string[]).includes("Measures") ? () => setTab("Measures" as ProfileTab) : undefined} />
+            <MetricRow icon="flame" tint="var(--viz-2)" value={c.streak} unit=" days" label="Training streak" status={c.streak >= 7 ? { tone: "good", label: "Hot" } : c.streak > 0 ? { tone: "mixed", label: "Building" } : { tone: "behind", label: "Stopped" }} />
+          </MetricRows>
           {health && <ClientHealthPanel health={health.health} trend={health.trend} />}
           <Tint tint="var(--viz-3)">
             <div className="tn-head"><span className="tn-ico"><Icons.trophy /></span><h3 className="h3">Squat e1RM, 8 weeks</h3><Label kind="data">Data</Label></div>
