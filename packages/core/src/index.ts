@@ -122,6 +122,7 @@ export * from "./profileTabs";
 export * from "./metricStatus";
 export * from "./sheetDrag";
 export * from "./quickLog";
+export * from "./streakShields";
 export * from "./clientFeatures";
 export * from "./nutritionStyle";
 export * from "./supplements";
