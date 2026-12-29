@@ -1,5 +1,5 @@
 import { IMPERIAL, LANGS, METRIC, type UnitPrefs } from "@apex/core";
-import { Icons, setPrefs, usePrefs, useT, useUnits } from "@apex/ui";
+import { Icons, Tint, setPrefs, usePrefs, useT, useUnits } from "@apex/ui";
 import { useAppInfo } from "./AppContext";
 
 type Choice<K extends keyof UnitPrefs> = { key: K; label: string; options: [UnitPrefs[K], string][] };
@@ -23,8 +23,8 @@ export function UnitsAndLanguage({ heading = true }: { heading?: boolean }) {
     <>
       {heading && <div className="full"><div className="eyebrow">{t("Settings")}</div><h1 className="h1">{t("Units and language")}</h1></div>}
 
-      <section className="card stack full" style={{ gap: 14 }}>
-        <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">{t("Units")}</h3><span className="tiny">{t(mode === "live" ? "Saved to your account" : "Saved on this device")}</span></div>
+      <Tint as="section" tint="var(--viz-1)" className="stack full" style={{ gap: 14 }}>
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.filters /></span><h3 className="h3">{t("Units")}</h3><span className="tiny">{t(mode === "live" ? "Saved to your account" : "Saved on this device")}</span></div>
         <div className="chips hm-seg sm set-seg" role="radiogroup" aria-label={t("Units")}>
           {([[METRIC, "Metric"], [IMPERIAL, "US / imperial"]] as const).map(([p, label]) => (
             <button key={label} type="button" role="radio" aria-checked={same(units, p)} className={`chip${same(units, p) ? " on" : ""}`} onClick={() => setPrefs({ units: p })}>{t(label)}</button>
@@ -42,10 +42,10 @@ export function UnitsAndLanguage({ heading = true }: { heading?: boolean }) {
         ))}
         <div className="small">{t("Example: {weight} · {height} · {distance}", { weight: u.fw(100), height: u.height(180), distance: u.dist(5000, "run") })}</div>
         <div className="tiny">{t("Everything is stored in kg and cm, so you can switch any time without losing anything.")}</div>
-      </section>
+      </Tint>
 
-      <section className="card stack full" style={{ gap: 10 }}>
-        <h3 className="h3">{t("Language")}</h3>
+      <Tint as="section" tint="var(--viz-3)" className="stack full" style={{ gap: 10 }}>
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.globe /></span><h3 className="h3">{t("Language")}</h3></div>
         <div className="card flat list" role="radiogroup" aria-label={t("Language")}>
           {LANGS.map((l) => (
             <button key={l.id} className="li" role="radio" aria-checked={lang === l.id} lang={l.id} onClick={() => setPrefs({ lang: l.id })}>
@@ -55,7 +55,7 @@ export function UnitsAndLanguage({ heading = true }: { heading?: boolean }) {
           ))}
         </div>
         {lang !== "en" && <div className="tiny">{t("More of the app is being translated. Anything not yet translated shows in English.")}</div>}
-      </section>
+      </Tint>
     </>
   );
 }

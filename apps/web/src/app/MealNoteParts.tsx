@@ -1,5 +1,5 @@
 import { MEALS, MEAL_NOTE_QUICK, addDays, mealNoteProblem, notesOn, type FoodEntry, type Meal } from "@apex/core";
-import { Icons } from "@apex/ui";
+import { Icons, Tint } from "@apex/ui";
 import { useState } from "react";
 import { useLifestyle, useLifestyleStore } from "../data/LifestyleContext";
 import { MealPhoto } from "./NutritionStyleParts";
@@ -42,8 +42,8 @@ export function CoachMealLog({ name, today }: { name: string; today: string }) {
     setText(""); setOpen(null);
   };
   return (
-    <section className="card stack coach-meals" aria-label={`${name}'s food log`}>
-      <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Food log</h3><span className="tiny">Tap a meal to comment</span></div>
+    <Tint as="section" tint="var(--viz-2)" className="stack coach-meals" aria-label={`${name}'s food log`}>
+      <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.food /></span><h3 className="h3">Food log</h3><span className="tiny">Tap a meal to comment</span></div>
       <div className="chips cm-days" role="tablist" aria-label="Day">
         {days.map((d) => {
           const n = s.food.filter((f) => f.day === d).length;
@@ -89,6 +89,6 @@ export function CoachMealLog({ name, today }: { name: string; today: string }) {
         );
       })}
       {!s.mealNotesReady && <div className="tiny">Comments on meals need the latest database update: supabase/migrations/20261211090000_meal_notes.sql.</div>}
-    </section>
+    </Tint>
   );
 }

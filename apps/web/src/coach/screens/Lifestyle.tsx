@@ -7,7 +7,7 @@ import {
 import { useApexState } from "@apex/core/react";
 import { useStore } from "../../data/StoreContext";
 import { CoachFoodsCard, EatingWindowCard } from "../../app/NutritionRound2Parts";
-import { HabitDays, Icons, Label, LiquidTank, MacroBars, MacroTable, MicroStrip, NumberField, WeekFuel, useUnits, useConvertedText } from "@apex/ui";
+import { HabitDays, Icons, Label, Tint, LiquidTank, MacroBars, MacroTable, MicroStrip, NumberField, WeekFuel, useUnits, useConvertedText } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
 import { CoachPlanEditor } from "../../app/MealPlanParts";
@@ -157,8 +157,8 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
       {t && s.style !== "photos" && s.style !== "portions" && <ProteinSpread food={s.food} day={today} proteinG={t.proteinG} name={name} />}
       {t && <NutritionScoreCard name={name} targets={t} food={s.food} today={today} />}
       {weekView.loggedDays > 0 && (
-        <div className="card stack">
-          <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">This week · {weekView.loggedDays} of 7 days logged</h3><Label kind="data">Data</Label></div>
+        <Tint as="div" tint="var(--viz-1)" className="stack">
+          <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.calendar /></span><h3 className="h3">This week · {weekView.loggedDays} of 7 days logged</h3><Label kind="data">Data</Label></div>
           <WeekFuel days={weekView.days.map((d) => ({ day: d.day, kcal: d.totals.kcal, logged: d.logged }))} goal={t?.kcal ?? null} selected={today} />
           <div className="wf-stats">
             <div><span className="tiny">Average a day</span><b>{weekView.avg.kcal.toLocaleString("en-GB")}</b></div>
@@ -167,7 +167,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
           </div>
           <MacroTable avg={weekView.avg} total={weekView.total} goal={t} />
           <MicroStrip totals={microTotals(todays)} caption={`Today: from ${microTotals(todays).withData} of ${todays.length} foods that list fibre, sugar and salt.`} />
-        </div>
+        </Tint>
       )}
       {(s.food.length > 0 || s.mealNotes.length > 0) && <CoachMealLog name={name} today={today} />}
       <MealPhotoGallery name={name} say={say} />

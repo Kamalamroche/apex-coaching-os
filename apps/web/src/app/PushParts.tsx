@@ -1,5 +1,5 @@
 import { parseTimeOfDay, pushPromptDue, timeOfDay, unblockHelp, type PushSupport, type ReminderPrefs } from "@apex/core";
-import { Icons } from "@apex/ui";
+import { Icons, Tint } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { usePrivacyApi, type PrivacyApi } from "../data/privacy";
 import { browserPushSupport, pushIsOn, pushNotReady, sendTestPush, turnOffPush, turnOnPush } from "../data/push";
@@ -80,8 +80,8 @@ export function NotificationsCard({ api, say }: { api: PrivacyApi; say: (m: stri
     setTesting(false);
   };
   return (
-    <section className="card stack full" aria-label="Notifications">
-      <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Notifications</h3>{p.on && <span className="tiny" style={{ color: "var(--good)" }}>On for this {api.live ? "device" : "demo"}</span>}</div>
+    <Tint as="section" tint="var(--gold)" className="stack full" aria-label="Notifications">
+      <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.bell /></span><h3 className="h3">Notifications</h3>{p.on && <span className="tiny" style={{ color: "var(--good)" }}>On for this {api.live ? "device" : "demo"}</span>}</div>
       {p.support === "unsupported" && <div className="small">This browser can't show notifications. On a phone, open APEX in Chrome (Android) or Safari (iPhone).</div>}
       {p.support === "ios-install" && (
         <>
@@ -102,7 +102,7 @@ export function NotificationsCard({ api, say }: { api: PrivacyApi; say: (m: stri
       {p.on && <ReminderSettings api={api} />}
       {p.on && <button className="btn ghost sm" style={{ alignSelf: "flex-start" }} disabled={testing} onClick={() => void test()}><Icons.bell width={15} height={15} /> {testing ? "Sending…" : "Send a test"}</button>}
       {p.error && <div className="small" role="alert">{p.error}</div>}
-    </section>
+    </Tint>
   );
 }
 

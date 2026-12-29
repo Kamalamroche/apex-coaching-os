@@ -3,7 +3,7 @@ import {
   savedMealFrom, savedMealProblem, savedMealTotals, suggestMealName, sumPortions, proteinByMeal, MEALS,
   type Food, type FoodEntry, type FoodWeek, type Macros, type Meal, type PortionKind, type Portions, type SavedMeal, type TrackingStyle,
 } from "@apex/core";
-import { Icons, Label } from "@apex/ui";
+import { Icons, Label, Tint } from "@apex/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLifestyle, useLifestyleStore } from "../data/LifestyleContext";
 import { shrinkPhoto } from "../data/photos";
@@ -351,8 +351,8 @@ export function ProteinSpread({ food, day, proteinG, name }: { food: FoodEntry[]
   if (!r.meals.some((m) => m.proteinG > 0)) return null;
   const top = Math.max(r.goal * 1.25, ...r.meals.map((m) => m.proteinG));
   return (
-    <section className="card stack ps-card" aria-label="Protein through the day">
-      <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Protein through the day</h3>{name ? <Label kind="insight">Insight</Label> : <span className="tiny">About {r.goal} g a meal</span>}</div>
+    <Tint as="section" tint="var(--viz-2)" className="stack ps-card" aria-label="Protein through the day">
+      <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.protein /></span><h3 className="h3">Protein through the day</h3>{name ? <Label kind="insight">Insight</Label> : <span className="tiny">About {r.goal} g a meal</span>}</div>
       <div className="ps-bars" role="list">
         {r.meals.map((m) => (
           <div key={m.meal} role="listitem" className={`ps-col${m.hit ? " ok" : ""}`} aria-label={`${mealLabel(m.meal)}: ${m.proteinG} g`}>
@@ -363,7 +363,7 @@ export function ProteinSpread({ food, day, proteinG, name }: { food: FoodEntry[]
         ))}
       </div>
       {r.tip && <p className="small" style={{ margin: 0 }}>{name ? r.tip.replace(/^Breakfast|^Lunch|^Dinner/, (w) => `${name}'s ${w.toLowerCase()}`) : r.tip}</p>}
-    </section>
+    </Tint>
   );
 }
 
