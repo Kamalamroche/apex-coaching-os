@@ -120,6 +120,8 @@ export * from "./runway";
 export * from "./sessionPrep";
 export * from "./profileTabs";
 export * from "./metricStatus";
+export * from "./sheetDrag";
+export * from "./quickLog";
 export * from "./clientFeatures";
 export * from "./nutritionStyle";
 export * from "./supplements";

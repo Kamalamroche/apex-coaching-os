@@ -2,7 +2,7 @@ import { PagePeek } from "../../app/DashParts";
 import { HERO_IMAGES, bestPerDay, headlineLift, changeOver, formatSleep, measurementSeries, newestFirst, shortDate, signed, type MeasureKey, type PhotoUpload } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { BackLink, CountUp, EditorialTitle, HeroBackdrop, Icons, Sheet, Spark, SwipeTip, Tint, useSwipe, useT, useUnits } from "@apex/ui";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { MeasureInputs, MeasurementHub, PoseSlots, ProgressHub, ProgressNotice, WeightTrend, blankMeasures, parseMeasures } from "../../app/ProgressParts";
 import { useActivities } from "../../data/ActivityContext";
@@ -18,7 +18,7 @@ import { ProgressMeasures } from "../../app/CoachingParts";
 
 const WEEK_MS = 7 * 86400000;
 
-export function Progress({ say, openCheckIn }: { say: (m: string) => void; openCheckIn: () => void }) {
+export function Progress({ say, openCheckIn, open }: { say: (m: string) => void; openCheckIn: () => void; open?: { sheet: "measure" | "photos"; n: number } | null }) {
   const store = useStore();
   const { coachName, mode: appMode } = useAppInfo();
   const u = useUnits();
@@ -27,6 +27,8 @@ export function Progress({ say, openCheckIn }: { say: (m: string) => void; openC
   const lift = headlineLift(history.trend);
   const [sheet, setSheet] = useState<"measure" | "photos" | "share" | "week" | null>(null);
   const [mode, setMode] = useState<"body" | "load" | "recovery" | "apps">("body");
+  // The quick "+" can open the log sheets straight away.
+  useEffect(() => { if (open) { setMode("body"); setSheet(open.sheet); } }, [open]);
   const { recovery } = useActivities();
   const last = bestPerDay(recovery)[0];
   const { measurements } = progress;
