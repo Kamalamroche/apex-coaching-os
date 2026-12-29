@@ -121,3 +121,6 @@
 .demo-clip{opacity:0;transition:opacity .28s ease}
 .demo-clip.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.demo-clip{transition:none}}
+/* Big library tiles: show the whole athlete, centred, on the studio-light fill (clips are portrait, the tile is wide). */
+:root .xl-thumb.lg:has(video){background:radial-gradient(ellipse at 50% 45%,var(--site-card) 0%,var(--site-paper2) 100%)}
+:root .xl-thumb.lg video{object-fit:contain;object-position:50% 50%}

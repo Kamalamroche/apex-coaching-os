@@ -100,6 +100,12 @@ input,select{font-family:inherit}
 .ex-stage .target{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);font:700 12px/1 var(--ui)}
 .ex-stage .target i{width:7px;height:7px;border-radius:50%;background:var(--act);box-shadow:0 0 0 3px var(--act-soft)}
 .ex-body{padding:18px 16px 20px;display:flex;flex-direction:column}
+.td-ex{width:100%;gap:8px;padding:4px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.td-ex:hover .td-ex-i,.td-ex:focus-visible .td-ex-i{color:var(--act)}
+.td-ex-i{flex:none;color:var(--text3)}
+.ex-sheet{margin:-4px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0}
+.ex-sheet .exc{border:0;box-shadow:none;background:transparent}
+.ex-sheet .video.clip{height:min(46vh,420px)}
 .ex-over{font:600 10.5px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
 .ex-sect{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
 .ex-sect>.ex-over{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -1707,3 +1713,23 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 :root .fold-b{padding:0 16px 16px}
 :root .fold.plain{border:0;background:none}
 :root .fold.plain>summary,:root .fold.plain .fold-b{padding-left:0;padding-right:0}
+
+/* Workout player: the demo clip shows the whole athlete, centred, on a studio-light fill (clips are filmed in a white studio). */
+:root .pl-media.clip{background:radial-gradient(ellipse at 50% 45%,var(--site-card) 0%,var(--site-paper2) 100%)}
+:root .pl-media.clip>video{object-fit:contain;object-position:50% 50%}
+:root .pl-hero.has-clip::after{background:linear-gradient(180deg,rgba(13,15,19,.28) 0%,rgba(13,15,19,0) 22%)}
+/* About the exercise, under the video */
+:root .pl-about{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:22px;background:var(--card)}
+:root .pl-about-top{display:flex;gap:12px;align-items:center}
+:root .pl-about-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+:root .pl-about-name{margin:0}
+:root .pl-about-map{flex:none;width:112px}
+:root .pl-musc{display:flex;flex-wrap:wrap;gap:6px}
+:root .pl-m{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--text2);background:var(--bg2)}
+:root .pl-m.on{color:var(--act-ink);background:var(--act)}
+:root .pl-m.on i{width:6px;height:6px;border-radius:50%;background:currentColor}
+:root .pl-about-desc{margin:0;color:var(--text2)}
+:root .pl-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+:root .pl-steps li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--text)}
+:root .pl-steps b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:color-mix(in srgb,var(--viz-1) 16%,var(--card));color:var(--viz-1)}
+:root .pl-about-more{align-self:flex-start}
