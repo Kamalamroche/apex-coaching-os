@@ -1,7 +1,7 @@
 import { PagePeek } from "../../app/DashParts";
 import { HERO_IMAGES, bestPerDay, headlineLift, changeOver, formatSleep, measurementSeries, newestFirst, shortDate, signed, type MeasureKey, type PhotoUpload } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { BackLink, CountUp, EditorialTitle, HeroBackdrop, Icons, Sheet, Spark, SwipeTip, Tint, useSwipe, useT, useUnits } from "@apex/ui";
+import { BackLink, CountUp, EditorialTitle, Fold, HeroBackdrop, Icons, Sheet, Spark, SwipeTip, Tint, useSwipe, useT, useUnits } from "@apex/ui";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { MeasureInputs, MeasurementHub, PoseSlots, ProgressHub, ProgressNotice, WeightTrend, blankMeasures, parseMeasures } from "../../app/ProgressParts";
@@ -55,6 +55,26 @@ export function Progress({ say, openCheckIn, open }: { say: (m: string) => void;
   if (mode === "apps") return <>{modes}<BackLink onClick={() => setMode("recovery")}>Recovery</BackLink><ConnectedApps say={say} /></>;
   if (mode === "load") return <>{modes}<div className="pg-swipe" {...pageSwipe}><WeeklyLoadView /></div></>;
   if (mode === "recovery") return <>{modes}<div className="pg-swipe" {...pageSwipe}><Recovery say={say} openApps={() => setMode("apps")} /></div></>;
+  const checkInCard = (c: (typeof checkIns)[number]) => (
+            <Tint key={c.id} tint={c.coachReply ? "var(--viz-4)" : c.reviewedAt ? "var(--viz-1)" : "var(--gold)"}>
+              <div className="tn-head">
+                <span className="tn-ico"><Icons.calendar /></span>
+                <h3 className="h3">{shortDate(c.submittedAt)}{c.weightKg !== null && <> · <span className="num">{u.fw(c.weightKg)}</span></>}</h3>
+                <span className={`cx-state ${c.reviewedAt || c.coachReply ? "on" : ""}`} style={{ marginTop: 0 }}>{c.coachReply ? "Replied" : c.reviewedAt ? "Seen" : "Waiting"}</span>
+              </div>
+              <div className="pl-target">
+                {c.energy ? <span>Energy <b>{c.energy}/5</b></span> : null}
+                {c.sleepHours !== null ? <span>Sleep <b>{c.sleepHours} h</b></span> : null}
+                {c.training ? <span>Training <b>{c.training}/5</b></span> : null}
+                {!c.energy && c.sleepHours === null && !c.training && <span>No ratings</span>}
+              </div>
+              {c.coachReply ? (
+                <div className="pg-reply small"><b>{coachName}:</b> {c.coachReply}</div>
+              ) : (
+                <div className="tiny">{c.reviewedAt ? `Seen by ${coachName}` : `Waiting for ${coachName}`}</div>
+              )}
+            </Tint>
+  );
   return (
     <>
       {modes}
@@ -86,26 +106,8 @@ export function Progress({ say, openCheckIn, open }: { say: (m: string) => void;
         <div className="sect"><h2 className="h2">Check-ins</h2><button className="link" onClick={openCheckIn}>+ New check-in</button></div>
         <div className="cx-list">
           {checkIns.length === 0 && <Tint tint="var(--viz-4)"><span className="small">Your weekly check-ins and {coachName}'s replies appear here.</span></Tint>}
-          {checkIns.slice(0, 6).map((c) => (
-            <Tint key={c.id} tint={c.coachReply ? "var(--viz-4)" : c.reviewedAt ? "var(--viz-1)" : "var(--gold)"}>
-              <div className="tn-head">
-                <span className="tn-ico"><Icons.calendar /></span>
-                <h3 className="h3">{shortDate(c.submittedAt)}{c.weightKg !== null && <> · <span className="num">{u.fw(c.weightKg)}</span></>}</h3>
-                <span className={`cx-state ${c.reviewedAt || c.coachReply ? "on" : ""}`} style={{ marginTop: 0 }}>{c.coachReply ? "Replied" : c.reviewedAt ? "Seen" : "Waiting"}</span>
-              </div>
-              <div className="pl-target">
-                {c.energy ? <span>Energy <b>{c.energy}/5</b></span> : null}
-                {c.sleepHours !== null ? <span>Sleep <b>{c.sleepHours} h</b></span> : null}
-                {c.training ? <span>Training <b>{c.training}/5</b></span> : null}
-                {!c.energy && c.sleepHours === null && !c.training && <span>No ratings</span>}
-              </div>
-              {c.coachReply ? (
-                <div className="pg-reply small"><b>{coachName}:</b> {c.coachReply}</div>
-              ) : (
-                <div className="tiny">{c.reviewedAt ? `Seen by ${coachName}` : `Waiting for ${coachName}`}</div>
-              )}
-            </Tint>
-          ))}
+          {checkIns.slice(0, 2).map(checkInCard)}
+          {checkIns.length > 2 && <Fold className="plain" title="Older check-ins" meta={`${Math.min(checkIns.length, 6) - 2} more`}><div className="cx-list">{checkIns.slice(2, 6).map(checkInCard)}</div></Fold>}
         </div>
       </section>
 
