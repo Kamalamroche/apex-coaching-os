@@ -66,5 +66,15 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>APEX uses the camera to film your form for your coach, count reps, scan food barcodes and take progress photos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>APEX uses the microphone for voice notes to your coach and hands-free commands during a workout.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>APEX lets you choose progress and meal photos from your library. Only you and your coach see them.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>APEX uses your location only while you record a run, walk or ride, to draw your route and measure distance.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>APEX uses motion to make some screens react as you tilt your phone. Nothing is recorded.</string>
 </dict>
 </plist>

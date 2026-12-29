@@ -43,6 +43,23 @@ After any change to the web app, `npm run sync -w @apex/mobile` copies the lates
   signed-in coaching tool, which usually passes. Adding native push
   notifications (below) makes it safer.
 
+## Store readiness check (29 Dec 2026)
+
+Done in the code:
+- Phone permission texts: camera (form check, rep count, barcode, photos), microphone (voice notes),
+  photo library, location (route recording) and motion, in `ios/App/App/Info.plist` and `AndroidManifest.xml`.
+  Without them iOS closes the app the first time the camera or microphone opens.
+- In-app account deletion (More → Account), privacy controls, no crashes or sideways scrolling on any client page.
+
+Still needed before upload:
+1. Apple Developer (£79/yr) and Google Play (£20) accounts.
+2. **Sign in with Apple** must be switched on, because the app offers Google sign-in (Apple guideline 4.8).
+   The button is built and hidden; it needs the Apple account and the Apple provider set up in Supabase.
+3. Legal details (business name, address, support email) on the privacy page, plus a support URL.
+4. Final app name before the first upload (the app ID is permanent).
+5. A reviewer sign-in (a test client account with sample data) for App Review.
+6. Custom email sending (Resend on your domain): Supabase's free email limit blocks sign-ups at volume.
+
 ## Known gaps (next steps)
 
 - **Notifications:** web push doesn't run inside a store app on iPhone. The app hides the web
