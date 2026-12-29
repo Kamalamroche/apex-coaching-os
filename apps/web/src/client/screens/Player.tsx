@@ -1,9 +1,9 @@
 import {
-  EXERCISES, bestMoment, carsLifted, topSet,
+  EXERCISES, bestMoment, carsLifted, topSet, muscleHighlights,
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
   sessionVolume, setTargets, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
-import { BestMoment, CarsMoment, MetricRow, MetricRows, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
+import { BestMoment, CarsMoment, MuscleMap, MetricRow, MetricRows, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
@@ -269,9 +269,9 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   return (
     <div className="shell">
       <main className="main" style={{ paddingBottom: rest || work ? 180 : 110 }}>
-        <div className="pl-hero" {...heroSwipe}>
+        <div className={`pl-hero${ex.video ? " has-clip" : ""}`} {...heroSwipe}>
           {/* Keyed by exercise: each one gets its own fresh picture that fades in, never the last clip's frame or another athlete's loop. */}
-          <div className="pl-media" key={ex.id}>
+          <div className={`pl-media${ex.video ? " clip" : ""}`} key={ex.id}>
             {ex.video ? <DemoClip src={ex.video.src} poster={ex.video.poster} label={`${ex.name} demonstration`} /> : <HeroBackdrop art={hero} still />}
           </div>
           {nextClip && <video className="pl-preload" src={nextClip} muted playsInline preload="auto" aria-hidden="true" />}
@@ -281,11 +281,13 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
             {voice.supported.speak && <button className={`gbtn round${hf ? " on" : ""}`} onClick={() => (hf ? setLocked(true) : startHandsFree())} aria-label={hf ? "Hands-free on: lock for pocket" : "Start hands-free"}><Icons.headphones width={18} height={18} /></button>}
             <span className="gpill dim">{inBlock ? `${blockLabel(block.items)} · ${it.group}` : `Block ${it.group}`}</span>
           </div>
-          <div className="bar-bot">
-            <div className="eyebrow">{ex.muscles.join(" · ")}</div>
-            <h1 className="h1">{ex.name}</h1>
-            {ex.youtubeId && !ex.video && <button className="gpill" style={{ marginTop: 8, alignSelf: "flex-start" }} onClick={() => setWatching(true)}><Icons.play width={13} height={13} /> Watch demo</button>}
-          </div>
+          {/* With a demo clip the video stays clean and whole; name and muscles sit in the card below. */}
+          {!ex.video && (
+            <div className="bar-bot">
+              <h1 className="h1">{ex.name}</h1>
+              {ex.youtubeId && <button className="gpill" style={{ marginTop: 8, alignSelf: "flex-start" }} onClick={() => setWatching(true)}><Icons.play width={13} height={13} /> Watch demo</button>}
+            </div>
+          )}
           <div className="pl-prog"><div style={{ width: `${(done / total) * 100}%` }} /></div>
         </div>
         {hf && !locked && (
@@ -295,6 +297,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
             <button className="link" onClick={() => { setHf(false); voice.say("Hands-free off.", { interrupt: true }); }}>Turn off</button>
           </div>
         )}
+        <ExerciseAbout ex={ex} showName={!!ex.video} onMore={() => setAbout(true)} />
         <div className="tiles tn-tiles mid">
           <div className="tile mid"><b>{Math.min(itemSets.filter((x) => x.done).length + 1, it.sets)}<small> / {it.sets}</small></b><span>{circuit ? "Round" : "Set"}</span></div>
           <div className="tile mid"><b>{workSecs ? `${workSecs}s` : (nextSet?.reps || it.reps)}</b><span>{workSecs ? "Work" : distanceMetres(it.reps) ? "Metres" : "Reps"}</span></div>
@@ -528,5 +531,37 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, extra
       {posting && <PostToTeam draft={workoutDraft({ workoutName: w.name, sets: count, minutes: mins, prs })} onClose={() => setPosting(false)} />}
       {shareSheet}
     </div>
+  );
+}
+
+/**
+ * Under the video in the workout: the exercise name, the muscles it works (target first, on a small body map)
+ * and the first steps of how to do it. "Full how-to" opens the whole exercise card.
+ */
+function ExerciseAbout({ ex, showName, onMore }: { ex: ReturnType<typeof exerciseFor>; showName: boolean; onMore: () => void }) {
+  const [primary, ...also] = ex.muscles;
+  const steps = (ex.steps?.length ? ex.steps : ex.cues).slice(0, 3);
+  return (
+    <section className="pl-about" aria-label={`About ${ex.name}`}>
+      <div className="pl-about-top">
+        <div className="pl-about-txt">
+          {showName && <h1 className="h1 pl-about-name">{ex.name}</h1>}
+          {primary && (
+            <div className="pl-musc">
+              <span className="pl-m on"><i />{primary}</span>
+              {also.map((m) => <span key={m} className="pl-m">{m}</span>)}
+            </div>
+          )}
+        </div>
+        {primary && <div className="pl-about-map" aria-hidden="true"><MuscleMap lit={muscleHighlights(ex.muscles)} /></div>}
+      </div>
+      {ex.description && <p className="small pl-about-desc">{ex.description}</p>}
+      {steps.length > 0 && (
+        <ol className="pl-steps">
+          {steps.map((st, i) => <li key={st}><b>{i + 1}</b><span>{st}</span></li>)}
+        </ol>
+      )}
+      <button className="link pl-about-more" onClick={onMore}>Full how-to and anatomy</button>
+    </section>
   );
 }
