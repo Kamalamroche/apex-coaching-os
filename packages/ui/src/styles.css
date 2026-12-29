@@ -1695,3 +1695,15 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 :root .ql-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
 :root .ql-txt b{font-size:14.5px;line-height:1.2}
 :root .ql-txt span{font-size:12px;color:var(--text2);line-height:1.25}
+
+/* Fold: a long list behind one tappable row */
+:root .fold{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+:root .fold>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:root .fold>summary::-webkit-details-marker{display:none}
+:root .fold-t{font-weight:700;font-size:15px;color:var(--text);flex:1;min-width:0}
+:root .fold-m{font-size:12.5px;color:var(--text2)}
+:root .fold-c{width:9px;height:9px;border-right:2px solid var(--text3);border-bottom:2px solid var(--text3);rotate:45deg;translate:0 -2px;transition:rotate .2s}
+:root .fold[open] .fold-c{rotate:225deg;translate:0 2px}
+:root .fold-b{padding:0 16px 16px}
+:root .fold.plain{border:0;background:none}
+:root .fold.plain>summary,:root .fold.plain .fold-b{padding-left:0;padding-right:0}
