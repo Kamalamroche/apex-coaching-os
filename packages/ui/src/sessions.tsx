@@ -1,6 +1,7 @@
 import { COACH_BANNERS } from "./coachArt";
 import { type Credits, type SessionMonth } from "@apex/core";
 import { CountUp } from "./motion";
+import { Icons } from "./icons";
 import { EditorialTitle, HeroBackdrop, Label } from "./primitives";
 
 /* 1:1 sessions in the poster language of Report and Gym: a studio photo with a Roman-caps title,
@@ -38,11 +39,12 @@ export function CreditBalance({ credits, caption }: { credits: Credits; caption:
   const n = owed ? credits.owed : credits.left;
   return (
     <div className={`ss-balance${owed ? " owed" : ""}`}>
-      <b className="num"><CountUp value={n} /></b>
+      <span className="ss-bal-ico" aria-hidden><Icons.train /></span>
       <div className="grow">
         <div className="h3">{owed ? `Session${n === 1 ? "" : "s"} to pay for` : `Session${n === 1 ? "" : "s"} left`}</div>
         <div className="tiny">{caption}</div>
       </div>
+      <b className="num"><CountUp value={n} /></b>
     </div>
   );
 }

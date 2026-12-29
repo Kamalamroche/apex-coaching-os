@@ -1,6 +1,7 @@
-import { storyLines, type IncomePlan, type StoryKey, type StoryNumbers } from "@apex/core";
+import { rateStatus, storyLines, type IncomePlan, type StoryKey, type StoryNumbers } from "@apex/core";
 import type { ReactNode } from "react";
 import { Icons } from "./icons";
+import { MetricRow, MetricRows } from "./metricRows";
 import "./stories.css";
 
 /** One client success story: a headline, the real numbers, the client's words. Children: buttons (coach side). */
@@ -51,11 +52,11 @@ export function GoalMeter({ plan }: { plan: IncomePlan }) {
       <div className="sg-meter-top"><b className="num">{money(plan.nowPence)}</b><span>of {money(plan.goalPence)} a month</span><em className="num">{pct}%</em></div>
       <div className="sg-bar"><i style={{ width: `${pct}%` }} className={plan.reached ? "done" : ""} /></div>
       {!plan.reached && plan.feePence !== null && (
-        <div className="sg-meter-facts">
-          <div><b className="num">{plan.clientsNeeded}</b><span>more client{plan.clientsNeeded === 1 ? "" : "s"}</span></div>
-          <div><b className="num">{plan.leadsPerWeek}</b><span>enquir{plan.leadsPerWeek === 1 ? "y" : "ies"} a week</span></div>
-          <div><b className="num">{plan.winPct}%</b><span>{plan.winAssumed ? "win rate (a guess)" : "your win rate"}</span></div>
-        </div>
+        <MetricRows>
+          <MetricRow icon="clients" tint="var(--viz-4)" value={plan.clientsNeeded} label={`more client${plan.clientsNeeded === 1 ? "" : "s"} to reach your goal`} status={{ tone: "neutral", label: "To go" }} />
+          <MetricRow icon="mail" tint="var(--gold)" value={plan.leadsPerWeek} label={`enquir${plan.leadsPerWeek === 1 ? "y" : "ies"} a week needed`} status={{ tone: "neutral", label: "Target" }} />
+          <MetricRow icon="trophy" tint="var(--act)" value={plan.winPct} unit="%" label={plan.winAssumed ? "win rate (a guess)" : "your win rate"} chart={{ kind: "ring", pct: plan.winPct }} status={plan.winAssumed ? { tone: "neutral", label: "Guess" } : rateStatus(plan.winPct)} />
+        </MetricRows>
       )}
     </div>
   );

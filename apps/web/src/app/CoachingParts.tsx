@@ -3,7 +3,7 @@ import {
   dueLabel, formatMeasure, localDate, measureProblem, measureTrend, seriesOf, shelfCover, shelfFromDay, shelfMeta, sortTasks, taskCounts, taskFromTemplate, taskProblem, taskState, tasksForToday,
   type ClientTask, type CustomMeasure, type MeasureEntry, type ShelfSession, type TaskTemplate, type Workout,
 } from "@apex/core";
-import { HeroBackdrop, Icons, Label, ListCard, Sheet, Spark, EntryList } from "@apex/ui";
+import { HeroBackdrop, Icons, Label, ListCard, MetricRow, MetricRows, Sheet, Spark, EntryList, type IconName } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useCoaching } from "../data/coaching";
 import { useStore } from "../data/StoreContext";
@@ -169,35 +169,60 @@ function MeasureLine({ m, entries }: { m: CustomMeasure; entries: MeasureEntry[]
   );
 }
 
-/** Client Progress: the measures the coach chose, with a box to log today's value. Hidden when there are none. */
+const MEASURE_TINTS = ["var(--viz-1)", "var(--viz-2)", "var(--viz-3)", "var(--viz-4)", "var(--act)", "var(--gold)"];
+const MEASURE_ICON = (name: string): IconName => /heart|hr|pulse/i.test(name) ? "heart" : /run|km|mile|row|swim|bike/i.test(name) ? "run" : /sleep/i.test(name) ? "sleep" : /step/i.test(name) ? "walk" : "pulse";
+
+/**
+ * Client Progress: the measures the coach chose, as one status row each (latest value, little line, better or worse).
+ * Tapping a row opens its full chart, entries and the box to log today's value. Hidden when there are none.
+ */
 export function ProgressMeasures({ coachName, say }: { coachName: string; say?: (m: string) => void }) {
   const { api, data, setData } = useMeasures("me");
-  const [vals, setVals] = useState<Record<string, string>>({});
+  const [val, setVal] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
   if (!api || !data || !data.measures.length) return null;
   const today = localDate(new Date());
+  const opened = data.measures.find((m) => m.id === openId) ?? null;
   const log = async (m: CustomMeasure) => {
-    const value = Number((vals[m.id] ?? "").replace(",", "."));
+    const value = Number(val.replace(",", "."));
     try {
       await api.measures.log("me", { measureId: m.id, day: today, value });
       setData({ ...data, entries: [...data.entries.filter((e) => !(e.measureId === m.id && e.day === today)), { measureId: m.id, day: today, value }] });
-      setVals({ ...vals, [m.id]: "" });
+      setVal("");
       say?.(`Logged · ${coachName} can see it`);
     } catch (e) { say?.(errText(e)); }
   };
   return (
     <section aria-label="Your measures">
-      <div className="sect"><h2 className="h2">Your measures</h2><span className="tiny">Set by {coachName}</span></div>
-      <div className="stack">
-        {data.measures.map((m) => (
-          <div key={m.id} className="card stack ms-card">
-            <MeasureLine m={m} entries={data.entries} />
-            <div className="row" style={{ gap: 8 }}>
-              <input className="field num grow" inputMode="decimal" placeholder={`Today's ${m.name.toLowerCase()}${m.unit ? ` (${m.unit})` : ""}`} aria-label={`Log ${m.name}`} value={vals[m.id] ?? ""} onChange={(e) => setVals({ ...vals, [m.id]: e.target.value })} />
-              <button className="btn act" disabled={!(vals[m.id] ?? "").trim()} onClick={() => void log(m)}>Log</button>
-            </div>
+      <MetricRows title="Your measures" aside={<span className="tiny">Set by {coachName} · tap to log</span>}>
+        {data.measures.map((m, i) => {
+          const t = measureTrend(m, data.entries);
+          const s = seriesOf(data.entries, m.id);
+          const ch = t?.change;
+          return (
+            <MetricRow
+              key={m.id}
+              icon={MEASURE_ICON(m.name)}
+              tint={MEASURE_TINTS[i % MEASURE_TINTS.length]!}
+              value={t ? String(Math.round(t.latest.value * 10) / 10) : "–"}
+              unit={m.unit ? ` ${m.unit}` : undefined}
+              label={m.name}
+              chart={s.length > 1 ? { kind: "line", values: s.slice(-8).map((e) => e.value) } : undefined}
+              status={!t ? { tone: "neutral", label: "Log first" } : ch == null || ch === 0 ? { tone: "neutral", label: "Steady" } : { tone: t.good ? "good" : "behind", label: `${ch > 0 ? "+" : ""}${ch}` }}
+              onOpen={() => { setVal(""); setOpenId(m.id); }}
+            />
+          );
+        })}
+      </MetricRows>
+      {opened && (
+        <Sheet onClose={() => setOpenId(null)} label={opened.name}>
+          <MeasureLine m={opened} entries={data.entries} />
+          <div className="row" style={{ gap: 8 }}>
+            <input className="field num grow" inputMode="decimal" placeholder={`Today's ${opened.name.toLowerCase()}${opened.unit ? ` (${opened.unit})` : ""}`} aria-label={`Log ${opened.name}`} value={val} onChange={(e) => setVal(e.target.value)} />
+            <button className="btn act" disabled={!val.trim()} onClick={() => void log(opened)}>Log</button>
           </div>
-        ))}
-      </div>
+        </Sheet>
+      )}
     </section>
   );
 }

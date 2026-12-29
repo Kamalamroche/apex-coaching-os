@@ -1,6 +1,6 @@
-import { linkHost, linkKind, safeUrl, shortDate, type Resource } from "@apex/core";
+import { linkHost, linkKind, safeUrl, shortDate, type Resource, type ResourceCategory } from "@apex/core";
 import { Icons } from "@apex/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { RESOURCES_NEED_UPDATE, type ResourceApi } from "../data/resources";
 
 export interface ResourceData {
@@ -35,9 +35,25 @@ export function ResourceStatus({ data }: { data: ResourceData }) {
 const KIND_ICON = { video: "play", pdf: "file", link: "link" } as const;
 const KIND_WORD = { video: "Watch the video", pdf: "Open the PDF", link: "Open the link" } as const;
 
+/** Each topic's colour and icon, so a guide is easy to spot by topic. */
+export const RESOURCE_LOOK: Record<ResourceCategory, { tint: string; icon: keyof typeof Icons }> = {
+  Training: { tint: "var(--viz-1)", icon: "train" },
+  Nutrition: { tint: "var(--viz-2)", icon: "food" },
+  Recovery: { tint: "var(--viz-4)", icon: "sleep" },
+  Mindset: { tint: "var(--viz-3)", icon: "spark" },
+  "Getting started": { tint: "var(--act)", icon: "target" },
+};
+export const resourceTint = (c: ResourceCategory) => ({ "--tint": RESOURCE_LOOK[c]?.tint ?? "var(--viz-1)" }) as CSSProperties;
+
+/** The topic as a coloured heading with its icon. */
+export function ResourceTopic({ category, count }: { category: ResourceCategory; count?: number }) {
+  const I = Icons[RESOURCE_LOOK[category]?.icon ?? "note"];
+  return <div className="sect res-topic" style={resourceTint(category)}><span className="res-topic-ico" aria-hidden><I /></span><h2 className="h3">{category}</h2>{count !== undefined && <span className="tiny">{count}</span>}</div>;
+}
+
 export function ResourceIcon({ r }: { r: Resource }) {
-  const I = r.url ? Icons[KIND_ICON[linkKind(r.url)]] : Icons.note;
-  return <span className="hb-ico" aria-hidden><I /></span>;
+  const I = r.url ? Icons[KIND_ICON[linkKind(r.url)]] : Icons[RESOURCE_LOOK[r.category]?.icon ?? "note"];
+  return <span className="hb-ico res-ico" style={resourceTint(r.category)} aria-hidden><I /></span>;
 }
 
 /** What it is in a few words: "Video · youtube.com", "Guide". */

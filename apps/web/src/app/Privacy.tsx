@@ -2,7 +2,7 @@ import {
   CONSENT_TEXT, DELETE_WORD, LEGAL_VERSION, deleteConfirmed, deletionEffects, exportFileName, healthWithdrawn, legalDateLabel, localDate, missingConsents, requiredConsents,
   type ConsentKind, type ConsentRecord,
 } from "@apex/core";
-import { ApexLogo, Icons } from "@apex/ui";
+import { ApexLogo, Icons, Tint } from "@apex/ui";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { PRIVACY_NEEDS_UPDATE, usePrivacyApi, type PrivacyApi } from "../data/privacy";
 import { useAppInfo } from "./AppContext";
@@ -153,8 +153,8 @@ function EmailAlerts({ api }: { api: PrivacyApi }) {
     }
   };
   return (
-    <section className="card stack full">
-      <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Emails</h3></div>
+    <Tint as="section" tint="var(--viz-1)" className="stack full">
+      <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.mail /></span><h3 className="h3">Emails</h3></div>
       <label className="row" style={{ gap: 12, alignItems: "flex-start", cursor: "pointer" }}>
         <div className="grow">
           <div className="h3">New message emails</div>
@@ -163,7 +163,7 @@ function EmailAlerts({ api }: { api: PrivacyApi }) {
         <input type="checkbox" role="switch" aria-label="New message emails" checked={!!on} disabled={state !== "ready"} onChange={(e) => void change(e.target.checked)} style={{ width: 22, height: 22, accentColor: "var(--act)", flex: "none", marginTop: 4 }} />
       </label>
       {error && <div className="small" role="alert">{error}</div>}
-    </section>
+    </Tint>
   );
 }
 
@@ -212,8 +212,8 @@ export function AccountScreen({ say }: { say: (m: string) => void }) {
         <div className="li"><div className="grow"><div className="h3">{api.name}</div><div className="small">{api.email} · {api.role === "coach" ? "Coach" : "Client"} account{api.live ? "" : " · demo"}</div></div></div>
       </section>
 
-      <section className="card stack full">
-        <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">What you agreed to</h3><span className="tiny">Version {legalDateLabel()}</span></div>
+      <Tint as="section" tint="var(--viz-3)" className="stack full">
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.shield /></span><h3 className="h3">What you agreed to</h3><span className="tiny">Version {legalDateLabel()}</span></div>
         {s.status === "needs-update" && <div className="small">Agreements switch on once the privacy SQL is run in Supabase.</div>}
         {s.status === "error" && <div className="small" role="alert">{s.error} <button className="link" onClick={() => void reload()}>Try again</button></div>}
         {s.status === "ready" && (
@@ -243,21 +243,21 @@ export function AccountScreen({ say }: { say: (m: string) => void }) {
           <a className="link" href={LEGAL.privacy} target="_blank" rel="noopener">Privacy policy</a>
           <a className="link" href={LEGAL.terms} target="_blank" rel="noopener">Terms of use</a>
         </div>
-      </section>
+      </Tint>
 
       <NotificationsCard api={api} say={say} />
       <EmailAlerts api={api} />
 
-      <section className="card stack full">
-        <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Your data</h3></div>
+      <Tint as="section" tint="var(--viz-4)" className="stack full">
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.download /></span><h3 className="h3">Your data</h3></div>
         <div className="small">Download a copy of everything stored about you{api.role === "client" ? ": workouts, check-ins, measurements, messages and more" : ": your programmes, client list, messages and more"}, as a file you can keep or take elsewhere.{api.role === "client" ? " Photos and videos stay in the app; ask us if you want copies." : ""}</div>
         <button className="btn ghost block" disabled={busy === "export"} onClick={() => void exportData()}><Icons.file width={15} height={15} /> {busy === "export" ? "Preparing…" : "Download my data"}</button>
-      </section>
+      </Tint>
 
       {error && <div className="small full" role="alert" style={{ color: "var(--crit)" }}>{error}</div>}
 
-      <section className="card stack full">
-        <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Delete your account</h3></div>
+      <Tint as="section" tint="var(--crit)" className="stack full">
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.trash /></span><h3 className="h3">Delete your account</h3></div>
         {!deleting ? (
           <>
             <div className="small">Removes your account and everything in it, for good.</div>
@@ -266,7 +266,7 @@ export function AccountScreen({ say }: { say: (m: string) => void }) {
         ) : (
           <DeleteAccount api={api} coachName={coachName} onCancel={() => setDeleting(false)} />
         )}
-      </section>
+      </Tint>
     </>
   );
 }

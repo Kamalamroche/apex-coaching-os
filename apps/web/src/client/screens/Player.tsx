@@ -3,7 +3,7 @@ import {
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
   sessionVolume, setTargets, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
-import { BestMoment, CarsMoment, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
+import { BestMoment, CarsMoment, MetricRow, MetricRows, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
@@ -498,11 +498,11 @@ function Finish({ workout: w, sets, history, readiness, comments, minutes, extra
         <div className="eyebrow" style={{ color: "var(--good)" }}>Workout complete{prs > 0 ? ` · ${prs} personal best${prs > 1 ? "s" : ""}` : ""}</div>
         <h1 className="h1">Nice work, {clientName.split(" ")[0]}.</h1>
         {dashOn && <div className="dash-done"><DashClip clip={prs > 0 ? "cheer" : "flex"} label={prs > 0 ? "Dash jumps for your new best" : "Dash flexes: workout done"} /><span>{prs > 0 ? "Dash saw that new best." : "Dash and you, done for today."}</span></div>}
-        <div className="tn-tiles">
-          <div><b><CountUp value={count} /></b><span>Sets · {summary.totalReps ?? 0} reps</span></div>
-          <div><b><CountUp value={u.w(volume, 0)} duration={1400} /></b><span>{u.weight} lifted</span></div>
-          <div><b><CountUp value={mins} /></b><span>Minutes</span></div>
-        </div>
+        <MetricRows>
+          <MetricRow icon="check" tint="var(--viz-3)" value={<CountUp value={count} />} label={`Sets · ${summary.totalReps ?? 0} reps`} />
+          <MetricRow icon="plates" tint="var(--viz-2)" value={<CountUp value={u.w(volume, 0)} duration={1400} />} unit={` ${u.weight}`} label="Lifted" status={prs > 0 ? { tone: "good", label: `${prs} PB${prs > 1 ? "s" : ""}` } : undefined} />
+          <MetricRow icon="clock" tint="var(--viz-1)" value={<CountUp value={mins} />} unit=" min" label="Time" />
+        </MetricRows>
         <WorkoutSummaryCard summary={summary} />
         <button className="btn ghost block" style={{ minHeight: 48 }} onClick={() => setSharing(true)}><Icons.camera width={18} height={18} /> Share with a photo</button>
         {team && <button className="btn ghost block" style={{ minHeight: 48 }} onClick={() => setPosting(true)}><Icons.five width={18} height={18} /> Post to your team</button>}

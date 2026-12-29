@@ -1,6 +1,6 @@
 import { callLink, canBookSession, menuFor, serviceCard, type Service, canMove, cancelWarning, credits, expiryText, kindTitle, newBooking, policyOf, policyText, timeLabel, upcomingBookings, weeklyStarts, whenLabel, type BookingKind } from "@apex/core";
 import { CreditBalance, Icons, ServiceMenu } from "@apex/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { AddToCalendar, BookingStatus, JoinCall, KindChips, MovePicker, RepeatChips, SlotPicker, useBookings, type BookingData } from "../../app/BookingParts";
 import { useBookingApi } from "../../data/bookings";
@@ -100,11 +100,11 @@ export function Book({ say }: { say: (m: string) => void }) {
       {mine.length > 0 && (
         <section>
           <div className="sect"><h2 className="h2">Booked</h2></div>
-          <div className="card flat list">
+          <div className="bk-list">
             {mine.map((b) => (
-              <div key={b.id} className="li" style={{ flexWrap: "wrap" }}>
-                <span className="hb-ico" aria-hidden>{b.kind === "call" ? <Icons.chat /> : <Icons.train />}</span>
-                <div className="grow"><div className="h3">{whenLabel(b.startsAt)}</div><div className="tiny">{kindTitle(b.kind)} · until {timeLabel(b.endsAt)}{b.note ? ` · ${b.note}` : ""}</div></div>
+              <div key={b.id} className="li tn bk-row" style={{ flexWrap: "wrap", "--tint": b.kind === "call" ? "var(--viz-1)" : "var(--act)" } as CSSProperties}>
+                <DateTile at={b.startsAt} />
+                <div className="grow"><div className="h3">{whenLabel(b.startsAt)}</div><div className="bk-kind">{b.kind === "call" ? <Icons.video width={13} height={13} /> : <Icons.train width={13} height={13} />}{kindTitle(b.kind)} · until {timeLabel(b.endsAt)}</div>{b.note && <div className="tiny">{b.note}</div>}</div>
                 <div className="row" style={{ gap: 6, flex: "1 0 100%", justifyContent: "flex-end" }}>
                   <JoinCall booking={b} settings={settings} />
                   <AddToCalendar booking={b} settings={settings} withName={coachName} />
@@ -156,5 +156,17 @@ function BookForm({ data, kind, setKind, slot, setSlot, menu, service, onService
       {(!withMenu || service) && <SlotPicker key={service?.id ?? "any"} settings={data.settings} busy={data.busy} value={slot} onChange={setSlot} lengthMin={service?.minutes} />}
       {children}
     </section>
+  );
+}
+
+/** A small calendar leaf: weekday, day number and month, in the booking's colour. */
+function DateTile({ at }: { at: string }) {
+  const d = new Date(at);
+  return (
+    <span className="bk-date" aria-hidden>
+      <small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small>
+      <b className="num">{d.getDate()}</b>
+      <small>{d.toLocaleDateString("en-GB", { month: "short" })}</small>
+    </span>
   );
 }

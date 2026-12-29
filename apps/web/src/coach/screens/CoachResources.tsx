@@ -1,7 +1,7 @@
 import { CLIENTS, RESOURCE_CATEGORIES, blankResource, groupResources, resourceProblem, type Resource } from "@apex/core";
 import { BackLink, Icons } from "@apex/ui";
 import { useState } from "react";
-import { ResourceIcon, ResourceStatus, resourceMeta, useResources } from "../../app/ResourceParts";
+import { ResourceIcon, ResourceStatus, ResourceTopic, resourceTint, resourceMeta, useResources } from "../../app/ResourceParts";
 import { useResourceApi } from "../../data/resources";
 import type { CoachLiveProps } from "../CoachApp";
 
@@ -28,10 +28,10 @@ export function CoachResources({ live, onBack, say }: { live?: CoachLiveProps; o
       {data.status === "ready" && <button className="btn act block" onClick={() => setEdit(blankResource())}><Icons.plus width={15} height={15} /> Add a guide or link</button>}
       {groupResources(data.list).map((g) => (
         <section key={g.category}>
-          <div className="sect"><h2 className="h3">{g.category}</h2><span className="tiny">{g.items.length}</span></div>
-          <div className="card flat list">
+          <ResourceTopic category={g.category} count={g.items.length} />
+          <div className="res-list">
             {g.items.map((r) => (
-              <button key={r.id} className="li" onClick={() => setEdit(r)}>
+              <button key={r.id} className="li tn res-card" style={resourceTint(r.category)} onClick={() => setEdit(r)}>
                 <ResourceIcon r={r} />
                 <div className="grow"><div className="h3">{r.title}</div><div className="tiny">{resourceMeta(r)} · {nameOf(r.clientId) ?? "Everyone"}</div></div>
                 <span className="tiny">Edit</span>

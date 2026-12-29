@@ -3,6 +3,9 @@ import "./extras.css";
 
 const dayOf = (iso: string) => new Date(iso);
 
+/** Each class card takes the next data colour, so a week of classes reads at a glance. */
+const CLASS_TINTS = ["var(--act)", "var(--viz-1)", "var(--viz-3)", "var(--viz-4)"];
+
 /** One group class: date block, time and place, and a strip with a mark for each place (filled = booked). */
 export function ClassCard({ title, startsAt, minutes, place, capacity, booked, waiting, cancelled, line, i = 0, children }: {
   title: string; startsAt: string; minutes: number; place: string; capacity: number; booked: number; waiting: number; cancelled: boolean; line: string; i?: number; children?: ReactNode;
@@ -13,7 +16,7 @@ export function ClassCard({ title, startsAt, minutes, place, capacity, booked, w
   const filled = Math.round((Math.min(booked, capacity) / capacity) * marks);
   const full = booked >= capacity;
   return (
-    <div className={`xc-card ${cancelled ? "off" : ""}`} style={{ ["--i" as string]: i }}>
+    <div className={`xc-card ${cancelled ? "off" : ""}`} style={{ ["--i" as string]: i, ["--tint" as string]: CLASS_TINTS[i % CLASS_TINTS.length] }}>
       <div className="xc-date" aria-hidden><small>{d.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-GB", { month: "short" })}</small></div>
       <div className="xc-body">
         <div className="xc-title">{title}</div>

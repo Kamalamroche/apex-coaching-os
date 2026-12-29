@@ -3,7 +3,7 @@ import { StoryAsk } from "./StoryAsk";
 import { LiveFollow, LiveNowBanner } from "../../app/LiveParts";
 import { AssessmentBanner } from "./Assessment";
 import { useApexState } from "@apex/core/react";
-import { Bento, BentoCard, DailyRings, EditorialTitle, HomeHeader, HomeSect, Icons, LevelRow, RingWeek, StreakCard, SwipeStart, Tint, HeroBackdrop, WaveCard, WeekPills, useUnits } from "@apex/ui";
+import { Bento, BentoCard, Fold, MetricRow, MetricRows, DailyRings, EditorialTitle, HomeHeader, HomeSect, Icons, LevelRow, RingWeek, StreakCard, SwipeStart, Tint, HeroBackdrop, WaveCard, WeekPills, useUnits } from "@apex/ui";
 import type { MoreView } from "./More";
 import { useMemo, useState } from "react";
 import { useActivitiesIfAny } from "../../data/ActivityContext";
@@ -132,8 +132,8 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
               <SwipeStart label="Swipe to start" onStart={start} disabled={w.items.length === 0} />
             </div>
           </div>}
-          <div className="card">
-            <div className="sect" style={{ marginBottom: 10 }}><h3 className="h3">In this session</h3><span className="tiny">Tap one for anatomy and how-to</span></div>
+          <Fold title="In this session" meta={`${w.items.length} exercises · ${totalSets} sets`}>
+            <div className="tiny" style={{ marginBottom: 8 }}>Tap one for anatomy and how-to</div>
             <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
             {w.items.map((it) => (
               <li key={it.key}>
@@ -147,7 +147,7 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
             ))}
             </ul>
             {w.items.length > 0 && <button className="link ap-open" onClick={() => setAsPlanned(true)}>Already trained? Log it as planned</button>}
-          </div>
+          </Fold>
           {about && <ExerciseInfoSheet exercise={about} onClose={() => setAbout(null)} />}
           {asPlanned && <AsPlannedSheet onClose={() => setAsPlanned(false)} onDone={() => { setAsPlanned(false); window.scrollTo(0, 0); say?.(`Session logged · ${coachName} can see it`); }} />}
         </>
@@ -158,11 +158,11 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
               <span className="tn-ico"><Icons.check strokeWidth={2.4} /></span>
               <div style={{ minWidth: 0 }}><div className="tn-kick">Done for today</div><h2 className="h2" style={{ margin: "2px 0 0" }}>{log.workoutName}</h2></div>
             </div>
-            <div className="tn-tiles mid">
-              <div><b>{log.sets}</b><span>Sets{log.summary?.totalReps ? ` · ${log.summary.totalReps} reps` : ""}</span></div>
-              <div><b>{u.w(log.volumeKg, 0).toLocaleString("en-GB")}<small>{u.weight}</small></b><span>Lifted</span></div>
-              <div><b>{log.minutes}<small>min</small></b><span>RPE {log.rpe}{log.prs ? ` · ${log.prs} PR` : ""}</span></div>
-            </div>
+            <MetricRows>
+              <MetricRow icon="check" tint="var(--viz-3)" value={log.sets} label={`Sets${log.summary?.totalReps ? ` · ${log.summary.totalReps} reps` : ""}`} />
+              <MetricRow icon="plates" tint="var(--viz-2)" value={u.w(log.volumeKg, 0).toLocaleString("en-GB")} unit={` ${u.weight}`} label="Lifted" />
+              <MetricRow icon="clock" tint="var(--viz-1)" value={log.minutes} unit=" min" label={`RPE ${log.rpe}`} status={log.prs ? { tone: "good", label: `${log.prs} PR${log.prs > 1 ? "s" : ""}` } : undefined} />
+            </MetricRows>
           </Tint>
           {log.summary && <WorkoutSummaryCard summary={log.summary} compact />}
         </>
@@ -197,10 +197,9 @@ export function Today({ start, checkedIn, onCheckIn, openCheckIn, openIntake, op
       )}
 
       {on("habits") && life.habits.length > 0 && (
-        <section>
-          <div className="sect"><h2 className="h2">Today's habits</h2></div>
+        <Fold title="Today's habits" meta={home.habits.due ? `${home.habits.done} of ${home.habits.due} done` : undefined}>
           <HabitList compact />
-        </section>
+        </Fold>
       )}
 
       {due.due ? null : freshReply ? (

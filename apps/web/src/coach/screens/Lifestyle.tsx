@@ -7,7 +7,7 @@ import {
 import { useApexState } from "@apex/core/react";
 import { useStore } from "../../data/StoreContext";
 import { CoachFoodsCard, EatingWindowCard } from "../../app/NutritionRound2Parts";
-import { HabitDays, Icons, Label, LiquidTank, MacroBars, MacroTable, MicroStrip, NumberField, WeekFuel, useUnits, useConvertedText } from "@apex/ui";
+import { HabitDays, Icons, Label, MetricRow, MetricRows, Tint, LiquidTank, MacroBars, MacroTable, MicroStrip, NumberField, WeekFuel, useUnits, useConvertedText } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { HabitIcon, LifestyleStatus, daysText } from "../../app/LifestyleParts";
 import { CoachPlanEditor } from "../../app/MealPlanParts";
@@ -15,7 +15,7 @@ import { CoachSupplements } from "../../app/SupplementParts";
 import { CoachMealLog } from "../../app/MealNoteParts";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
 import { MealPhotoGallery, ProteinSpread, TrackingStyleCard } from "../../app/NutritionStyleParts";
-import { addDays, targetsChangeMessage } from "@apex/core";
+import { addDays, countStatus, targetsChangeMessage } from "@apex/core";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -157,8 +157,8 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
       {t && s.style !== "photos" && s.style !== "portions" && <ProteinSpread food={s.food} day={today} proteinG={t.proteinG} name={name} />}
       {t && <NutritionScoreCard name={name} targets={t} food={s.food} today={today} />}
       {weekView.loggedDays > 0 && (
-        <div className="card stack">
-          <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">This week · {weekView.loggedDays} of 7 days logged</h3><Label kind="data">Data</Label></div>
+        <Tint as="div" tint="var(--viz-1)" className="stack">
+          <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.calendar /></span><h3 className="h3">This week · {weekView.loggedDays} of 7 days logged</h3><Label kind="data">Data</Label></div>
           <WeekFuel days={weekView.days.map((d) => ({ day: d.day, kcal: d.totals.kcal, logged: d.logged }))} goal={t?.kcal ?? null} selected={today} />
           <div className="wf-stats">
             <div><span className="tiny">Average a day</span><b>{weekView.avg.kcal.toLocaleString("en-GB")}</b></div>
@@ -167,7 +167,7 @@ export function CoachNutritionPanel({ clientName, say }: { clientName: string; s
           </div>
           <MacroTable avg={weekView.avg} total={weekView.total} goal={t} />
           <MicroStrip totals={microTotals(todays)} caption={`Today: from ${microTotals(todays).withData} of ${todays.length} foods that list fibre, sugar and salt.`} />
-        </div>
+        </Tint>
       )}
       {(s.food.length > 0 || s.mealNotes.length > 0) && <CoachMealLog name={name} today={today} />}
       <MealPhotoGallery name={name} say={say} />
@@ -367,7 +367,6 @@ function NutritionScoreCard({ name, targets, food, today }: { name: string; targ
   const [sent, setSent] = useState(false);
   useEffect(() => { setText(suggested); setSent(false); }, [suggested]);
   const word = score.band === "on" ? "On track" : score.band === "mixed" ? "Mixed week" : "Slipping";
-  const stat = (label: string, v: number) => <div><b className="num">{v}<span className="of">/{score.days}</span></b><span className="tiny">{label}</span></div>;
   return (
     <section className={`card stack nscore ${score.band}`}>
       <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Last 7 days</h3><Label kind="data">Data</Label></div>
@@ -375,7 +374,11 @@ function NutritionScoreCard({ name, targets, food, today }: { name: string; targ
         <div className="nscore-ring" style={{ ["--p" as string]: `${score.score}%` }}><b className="num">{score.score}</b></div>
         <div className="grow"><div className="nscore-word">{word}</div><div className="tiny">Days logged, calories within 10% and protein hit, against each day's targets.</div></div>
       </div>
-      <div className="nscore-stats">{stat("Days logged", score.logged)}{stat("Calories on target", score.onCalories)}{stat("Protein hit", score.onProtein)}</div>
+      <MetricRows>
+        <MetricRow icon="calendar" tint="var(--viz-1)" value={score.logged} unit={`/${score.days}`} label="Days logged" chart={{ kind: "week", marks: score.daily.map((d) => d.logged) }} status={countStatus(score.logged, score.days)} />
+        <MetricRow icon="flame" tint="var(--viz-2)" value={score.onCalories} unit={`/${score.days}`} label="Calories on target" chart={{ kind: "week", marks: score.daily.map((d) => d.onCalories) }} status={countStatus(score.onCalories, score.days)} />
+        <MetricRow icon="protein" tint="var(--viz-3)" value={score.onProtein} unit={`/${score.days}`} label="Protein hit" chart={{ kind: "week", marks: score.daily.map((d) => d.onProtein) }} status={countStatus(score.onProtein, score.days)} />
+      </MetricRows>
       <div className="nscore-msg stack" style={{ gap: 8 }}>
         <div className="row" style={{ justifyContent: "space-between" }}><span className="h3">Message for {name}</span><Label kind="ai">AI suggestion</Label></div>
         <textarea id="nscore-text" className="field" rows={4} maxLength={600} value={text} onChange={(e) => { setText(e.target.value); setSent(false); }} />

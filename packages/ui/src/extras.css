@@ -40,3 +40,11 @@
 .xt-msg p{margin:0;font-size:14px;line-height:1.45;white-space:pre-line}
 .xt-msg .at{font-size:10.5px;opacity:.7;margin-top:3px;text-align:right}
 @media (prefers-reduced-motion:reduce){.xc-card,.xq-hit{animation:none}}
+
+/* Group classes: each class wears a colour, its date sits on a bold calendar leaf */
+:root .xc-card{--tint:var(--act);border-radius:20px;border-color:color-mix(in srgb,var(--tint) 22%,var(--line));
+  background:radial-gradient(120% 100% at 100% 0%,color-mix(in srgb,var(--tint) 11%,var(--card)),transparent 70%),var(--card)}
+:root .xc-date{width:54px;border-radius:16px;background:var(--tint);color:#fff}
+:root .xc-date b{color:#fff;font:600 22px/1 var(--ui)}
+:root .xc-date small{opacity:.9}
+:root .xc-fill i.on{background:var(--tint)}

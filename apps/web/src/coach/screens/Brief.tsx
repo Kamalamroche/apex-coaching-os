@@ -1,8 +1,8 @@
 import { CLIENTS, DEMO_CLIENT_ID, HERO_IMAGES, exerciseFor, progressWorkout, type RosterRow, businessGlance, businessSummary, firstName, heroForWorkout, newestFirst, sampleBusiness, sampleHealth, weeklyReport, type Client, type GlanceTile, type WeeklyReport } from "@apex/core";
 import { useApexState } from "@apex/core/react";
 import { SetupCard } from "./SetupCard";
-import { Avatar, BusinessGlance, COACH_BANNERS, WeeklyReportCard, CountUp, Icons, Label, Sheet, EditorialTitle, HeroBackdrop, useUnits } from "@apex/ui";
-import { useEffect, useMemo, useState } from "react";
+import { Avatar, BusinessGlance, COACH_BANNERS, WeeklyReportCard, CountUp, Icons, Label, Sheet, EditorialTitle, HeroBackdrop, SwipeRow, SwipeTip, useUnits } from "@apex/ui";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { loadBusiness } from "../../data/business";
 import { useAppInfo } from "../../app/AppContext";
 import { WorkoutSummaryCard } from "../../app/WorkoutSummary";
@@ -133,14 +133,16 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
       </button>
       <section>
         <div className="sect"><h2 className="h2">Needs you today</h2><span className="tiny">Ranked by urgency</span></div>
+        {(mode === "live" ? liveNeed.length : pending.length) > 0 && <SwipeTip id="brief">Swipe a card right to open the client, left to dismiss it for today.</SwipeTip>}
         {mode === "live" ? (
-          <div className="card flat list">
+          <div className="cx-list">
             {health === null && <div className="li"><div className="small">Working out who needs you…</div></div>}
             {health !== null && liveNeed.length === 0 && (
               <div className="li"><div className="grow"><div className="h3">All clear</div><div className="small">Clients show here when their health score drops below 50: missed sessions, no check-in, gone quiet.</div></div></div>
             )}
             {liveNeed.map((r) => (
-              <div key={r.client.id} className="tri">
+              <SwipeRow key={r.client.id} right={{ label: "Open client", tone: "var(--act)", icon: <Icons.forward />, onAct: () => openLiveClient?.(r.client.id) }} left={{ label: "Dismiss", tone: "var(--text3)", icon: <Icons.close />, onAct: () => { handle(r.client.id); say("Dismissed for today"); } }}>
+              <div className="tri br-tri" style={{ "--tint": "var(--crit)" } as CSSProperties}>
                 <div className="stripe" style={{ background: "var(--crit)" }} />
                 <div>
                   <div className="row" style={{ gap: 10 }}><Avatar initials={r.client.name.split(" ").map((x) => x[0]).join("").slice(0, 2).toUpperCase()} size={32} tone="var(--crit)" /><div className="grow"><div className="h3">{r.client.name} needs you</div></div></div>
@@ -154,10 +156,11 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
                   </div>
                 </div>
               </div>
+              </SwipeRow>
             ))}
           </div>
         ) : (
-        <div className="card flat list">
+        <div className="cx-list">
           {pending.length === 0 && (
             <div className="li"><div className="grow"><div className="h3">All clear</div><div className="small">New flags appear here as clients log, skip or check in.</div></div></div>
           )}
@@ -165,7 +168,8 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
             const c = clientById(it.clientId);
             const tone = it.severity === "crit" ? "var(--crit)" : "var(--warn)";
             return (
-              <div key={it.id} className="tri">
+              <SwipeRow key={it.id} right={{ label: "Open client", tone: "var(--act)", icon: <Icons.forward />, onAct: () => openClient(it.clientId) }} left={{ label: "Dismiss", tone: "var(--text3)", icon: <Icons.close />, onAct: () => { handle(it.id); say("Dismissed for today"); } }}>
+              <div className="tri br-tri" style={{ "--tint": tone } as CSSProperties}>
                 <div className="stripe" style={{ background: tone }} />
                 <div>
                   <div className="row" style={{ gap: 10 }}><Avatar initials={c.initials} size={32} tone={tone} /><div className="grow"><div className="h3">{it.title}</div></div></div>
@@ -180,6 +184,7 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
                   </div>
                 </div>
               </div>
+              </SwipeRow>
             );
           })}
         </div>

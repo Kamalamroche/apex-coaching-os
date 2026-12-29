@@ -1,10 +1,10 @@
 import { FeatureSwitches } from "./FeatureSwitches";
 import { DEMO_FEATURES_CLIENT, demoFeatures } from "../../data/features";
-import { ProfileTabs } from "./ProfileTabs";
+import { ProfileSwipe, ProfileTabs } from "./ProfileTabs";
 import { AskAi } from "./AskAi";
 import { CLIENTS, DEMO_CLIENT_ID, exerciseFor, firstName, formatRest, type TrainingMode } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Label, Spark, riskColor, useUnits } from "@apex/ui";
+import { AreaHeader, Avatar, BackLink, Bar, ClientTable, Icons, Label, MetricRow, MetricRows, Spark, SwipeRow, Tint, riskColor, useUnits } from "@apex/ui";
 import { useState, lazy } from "react";
 import { useViewScroll } from "../../app/useViewScroll";
 import { useStore } from "../../data/StoreContext";
@@ -24,7 +24,7 @@ import { CoachCardio, CoachRecovery } from "./CoachCardio";
 import { InviteShare } from "./InviteShare";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
-import { clientAsks, loadSpike } from "@apex/core";
+import { adherenceStatus, clientAsks, loadSpike } from "@apex/core";
 
 const DEMO_FEATURES = demoFeatures();
 
@@ -94,7 +94,8 @@ export function Clients({ id, setId, say, goBuild, startTab }: Props) {
       <div className="card flat list cl-phone">
         {list.length === 0 && <div className="li"><div className="small">No clients match. Clear the search or pick another segment.</div></div>}
         {list.map((x) => (
-          <button key={x.id} className="li" onClick={() => setId(x.id)}>
+          <SwipeRow key={x.id} right={{ label: "Message", tone: "var(--act)", icon: <Icons.chat />, onAct: () => say(`Message thread opened with ${firstName(x.name)}`) }}>
+          <button className="li" onClick={() => setId(x.id)}>
             <Avatar initials={x.initials} tone={riskColor(x.risk)} />
             <div className="grow">
               <div className="h3">{x.name}</div>
@@ -107,6 +108,7 @@ export function Clients({ id, setId, say, goBuild, startTab }: Props) {
               <div className="tiny">{x.lastSeen}</div>
             </div>
           </button>
+          </SwipeRow>
         ))}
       </div>
       <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
@@ -139,25 +141,28 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
   return (
     <>
       <BackLink onClick={onBack}>All clients</BackLink>
-      <div className="row">
-        <Avatar initials={c.initials} size={56} tone={riskColor(c.risk)} />
-        <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{c.name}</h1><div className="small">{c.plan} · {c.mode} · last seen {c.lastSeen.toLowerCase()}</div></div>
-        <AskAi asks={(d) => clientAsks(c.name, d)} about={c.name} say={say} compact />
-      </div>
+      <Tint tint={riskColor(c.risk)} className="pf-head">
+        <div className="row">
+          <Avatar initials={c.initials} size={56} tone={riskColor(c.risk)} />
+          <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{c.name}</h1><div className="small">{c.plan} · {c.mode} · last seen {c.lastSeen.toLowerCase()}</div></div>
+          <AskAi asks={(d) => clientAsks(c.name, d)} about={c.name} say={say} compact />
+        </div>
+      </Tint>
       <ProfileTabs tabs={profileTabs(c.id)} tab={tab} setTab={setTab} badge={(t) => (t === "Load" && c.id === DEMO_CLIENT_ID && spike ? "Spike" : null)} />
+      <ProfileSwipe tabs={profileTabs(c.id)} tab={tab} setTab={setTab}>
 
       {tab === "Overview" && (
         <>
-          <div className="kpis">
-            <div className="kpi"><b style={{ color: riskColor(c.risk) }}>{c.adherence}%</b><small>Adherence, 4 wks</small></div>
-            <div className="kpi"><b>{u.w(c.weightKg)}</b><small>Weight, {u.weight}</small></div>
-            <div className="kpi"><b>{c.streak}</b><small>Day streak</small></div>
-          </div>
+          <MetricRows>
+            <MetricRow icon="check" tint={riskColor(c.risk)} value={c.adherence} unit="%" label="Adherence, last 4 weeks" chart={{ kind: "ring", pct: c.adherence }} status={adherenceStatus(c.adherence)} onOpen={() => setTab("Load")} />
+            <MetricRow icon="pulse" tint="var(--viz-1)" value={u.w(c.weightKg)} unit={` ${u.weight}`} label="Body weight" onOpen={(profileTabs(c.id) as readonly string[]).includes("Measures") ? () => setTab("Measures" as ProfileTab) : undefined} />
+            <MetricRow icon="flame" tint="var(--viz-2)" value={c.streak} unit=" days" label="Training streak" status={c.streak >= 7 ? { tone: "good", label: "Hot" } : c.streak > 0 ? { tone: "mixed", label: "Building" } : { tone: "behind", label: "Stopped" }} />
+          </MetricRows>
           {health && <ClientHealthPanel health={health.health} trend={health.trend} />}
-          <div className="card">
-            <div className="sect" style={{ marginBottom: 6 }}><h3 className="h3">Squat e1RM, 8 weeks</h3><Label kind="data">Data</Label></div>
+          <Tint tint="var(--viz-3)">
+            <div className="tn-head"><span className="tn-ico"><Icons.trophy /></span><h3 className="h3">Squat e1RM, 8 weeks</h3><Label kind="data">Data</Label></div>
             <Spark data={[88, 90, 91, 94, 94, 97, 99, 101].map((kg) => u.w(kg))} unit={u.weight} better="up" pbFlags />
-          </div>
+          </Tint>
           <div className="row" style={{ flexWrap: "wrap" }}>
             <button className="btn act" style={{ flex: 1 }} onClick={() => say(`Message thread opened with ${firstName(c.name)}`)}>Message</button>
             <button className="btn ghost" style={{ flex: 1 }} onClick={goBuild}>Edit programme</button>
@@ -166,7 +171,7 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
       )}
 
       {tab === "Programme" && (
-        <div className="card flat list">
+        <div className="card flat list pf-prog">
           {workout.items.map((it) => (
             <div key={it.key} className="ex">
               <span className="grp">{it.group}</span>
@@ -205,6 +210,7 @@ function ClientProfile({ clientId, startTab, onBack, say, goBuild }: { clientId:
           </div>
         </div>
       )}
+      </ProfileSwipe>
     </>
   );
 }

@@ -1,12 +1,12 @@
 import { FeatureSwitches } from "./FeatureSwitches";
 import { liveFeatures } from "../../data/features";
-import { ProfileTabs } from "./ProfileTabs";
+import { ProfileSwipe, ProfileTabs } from "./ProfileTabs";
 import { AskAi } from "./AskAi";
 import { BulkActions } from "./BulkActions";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { exerciseFor, formatRest } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { Avatar, BackLink, ClientTable, useUnits } from "@apex/ui";
+import { Avatar, BackLink, ClientTable, Tint, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useState, lazy } from "react";
 import { useViewScroll } from "../../app/useViewScroll";
 import { clientTableRows, type SortDir, type TableSortKey } from "@apex/core";
@@ -152,12 +152,15 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
   return (
     <>
       <BackLink onClick={onBack}>All clients</BackLink>
-      <div className="row">
-        <Avatar initials={initials(name)} size={56} tone="var(--act)" />
-        <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{name}</h1><div className="small">{mode} · {ago(lastSession).toLowerCase()}</div></div>
-        <AskAi live={live} asks={(d) => clientAsks(name, d)} about={name} say={say} compact />
-      </div>
+      <Tint tint="var(--act)" className="pf-head">
+        <div className="row">
+          <Avatar initials={initials(name)} size={56} tone="var(--act)" />
+          <div className="grow"><h1 className="h1" style={{ fontSize: 22 }}>{name}</h1><div className="small">{mode} · {ago(lastSession).toLowerCase()}</div></div>
+          <AskAi live={live} asks={(d) => clientAsks(name, d)} about={name} say={say} compact />
+        </div>
+      </Tint>
       <ProfileTabs tabs={LIVE_TABS} tab={tab} setTab={setTab} badge={(t) => (t === "Load" && spike ? "Spike" : t === "Check-ins" && unreviewed ? `${unreviewed} new` : t === "About" && flags ? `${flags} health` : t === "Form checks" && newVideos ? `${newVideos} new` : t === "Assessment" && newAssess ? `${newAssess} new` : null)} />
+      <ProfileSwipe tabs={LIVE_TABS} tab={tab} setTab={setTab}>
       {tab === "Health" && (health ? <ClientHealthPanel health={health.health} trend={health.trend} /> : <div className="card small">Working out {name.split(" ")[0]}'s health score…</div>)}
       {tab === "Report" && <ClientReport clientName={name} say={say} />}
       {tab === "Check-ins" && <ClientCheckIns clientName={name} say={say} />}
@@ -178,7 +181,7 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
       <section>
         <div className="sect"><h2 className="h2">Programme</h2></div>
         {status === "ready" ? (
-          <div className="card flat list">
+          <div className="card flat list pf-prog">
             {workout.items.map((it) => (
               <div key={it.key} className="ex">
                 <span className="grp">{it.group}</span>
@@ -193,6 +196,7 @@ function LiveProfile({ live, startTab, health, clientId, name, mode, lastSession
       </section>
       <button className="btn act block" onClick={() => { if (status === "no-program") void (store as { createProgram?: () => Promise<void> }).createProgram?.(); goBuild(); }}>{status === "no-program" ? "Create programme" : "Edit programme"}</button>
       </>}
+      </ProfileSwipe>
     </>
   );
 }
