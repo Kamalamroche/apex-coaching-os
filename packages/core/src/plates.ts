@@ -18,11 +18,26 @@ export const BARS: BarOption[] = [
 ];
 
 /** Exercises loaded with plates. Dumbbells, cables and machines have their own stacks. */
-export const usesPlates = (exercise: Pick<Exercise, "equipment">): boolean =>
-  exercise.equipment === "Barbell" || exercise.equipment === "Trap bar";
+export const usesPlates = (exercise: Pick<Exercise, "equipment"> & { name?: string }): boolean =>
+  /^barbell$/i.test(exercise.equipment ?? "") || isTrapBar(exercise);
+
+/** Trap (hex) bar movements, whatever case or wording the library or a trainer used. */
+export const isTrapBar = (exercise: Pick<Exercise, "equipment"> & { name?: string }): boolean =>
+  /trap|hex/i.test(exercise.equipment ?? "") || /\b(trap|hex) bar\b/i.test(exercise.name ?? "");
 
 /** Trap bars are usually heavier than an Olympic bar; everything else starts at 20 kg. */
-export const defaultBarFor = (exercise: Pick<Exercise, "equipment">): number => (exercise.equipment === "Trap bar" ? 25 : 20);
+export const defaultBarFor = (exercise: Pick<Exercise, "equipment"> & { name?: string }): number => (isTrapBar(exercise) ? 25 : 20);
+
+/** Plates for one side grouped by weight, heaviest first: [{ kg: 20, n: 1 }, { kg: 2.5, n: 1 }]. */
+export function plateCounts(perSide: number[]): { kg: number; n: number }[] {
+  const out: { kg: number; n: number }[] = [];
+  for (const kg of [...perSide].sort((a, b) => b - a)) {
+    const last = out.at(-1);
+    if (last && last.kg === kg) last.n++;
+    else out.push({ kg, n: 1 });
+  }
+  return out;
+}
 
 export interface PlateLoad {
   /** Plates for one side, heaviest first (the order they go on). */
