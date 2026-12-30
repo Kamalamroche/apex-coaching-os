@@ -13,6 +13,10 @@ export function SourceTag({ exercise }: { exercise: Exercise }) {
 }
 
 /** A small picture for a library row or card: the demo clip's first frame, YouTube's thumbnail, or the initials. */
+/** One colour per movement pattern, from the data palette, so a list of moves reads by type at a glance. */
+const PATTERN_TINT: Record<string, string> = { Squat: "var(--viz-1)", Hinge: "var(--viz-2)", Push: "var(--viz-3)", Pull: "var(--viz-4)", Core: "var(--good)", Carry: "var(--warn)", Power: "var(--act)", Mobility: "var(--viz-3)", Isolation: "var(--viz-4)" };
+export function patternTint(pattern: string | undefined): string { return (pattern && PATTERN_TINT[pattern]) || "var(--act)"; }
+
 export function ExerciseThumb({ exercise: e, size = "sm" }: { exercise: Exercise; size?: "sm" | "lg" }) {
   const initials = e.name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return (

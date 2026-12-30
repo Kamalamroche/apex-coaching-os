@@ -1,5 +1,5 @@
 import { CLIENTS, dayTotals, filterMenu, goalProgress, habitsOn, isDone, localDate } from "@apex/core";
-import { Avatar, BackLink, Bento, BentoCard, HomeSect, Icons, SwipeTip, type IconName, useSwipe, useT, useUnits, withTransition } from "@apex/ui";
+import { Avatar, BackLink, Bento, BentoCard, HomeSect, Icons, SwipeTip, Tint, type IconName, useSwipe, useT, useUnits, withTransition } from "@apex/ui";
 import { useState } from "react";
 import { PagePeek } from "../../app/DashParts";
 import { SampleNote } from "../../app/AppContext";
@@ -200,8 +200,10 @@ function Community() {
   const board = [...CLIENTS].sort((a, b) => b.adherence - a.adherence).slice(0, 4);
   return (
     <>
-      <div><div className="eyebrow">Community</div><h1 className="h1">This week</h1></div>
-      <div className="card flat list">
+      <PageBanner pic="community" title="Community" caption="This week" />
+      <Tint tint="var(--gold)" className="stack" style={{ gap: 4 }}>
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.trophy /></span><h3 className="h3">Most consistent</h3><span className="tiny">Sessions done as planned</span></div>
+      <div className="list">
         {board.map((c, i) => {
           const [first, last = ""] = c.name.split(" ");
           return (
@@ -214,12 +216,13 @@ function Community() {
           );
         })}
       </div>
+      </Tint>
       {POSTS.map((p, i) => (
-        <div key={p.user} className="card">
-          <div className="h3">{p.user}</div>
+        <Tint key={p.user} tint={`var(--viz-${(i % 4) + 1})`}>
+          <div className="row" style={{ gap: 10 }}><Avatar initials={p.user.split(" ").map((w) => w[0]).join("").slice(0, 2)} size={30} /><div className="h3">{p.user}</div></div>
           <p className="small" style={{ margin: "6px 0 10px", color: "var(--text)" }}>{u.kt(p.text)}</p>
-          <button className="chip" onClick={() => setLiked((s) => ({ ...s, [i]: !s[i] }))} style={liked[i] ? { borderColor: "var(--act)", color: "var(--act)" } : undefined} aria-pressed={!!liked[i]}><Icons.heart width={13} height={13} fill={liked[i] ? "currentColor" : "none"} /> {p.likes + (liked[i] ? 1 : 0)}</button>
-        </div>
+          <button className="chip" onClick={() => setLiked((s) => ({ ...s, [i]: !s[i] }))} style={{ alignSelf: "flex-start", ...(liked[i] ? { borderColor: "var(--act)", color: "var(--act)" } : {}) }} aria-pressed={!!liked[i]}><Icons.heart width={13} height={13} fill={liked[i] ? "currentColor" : "none"} /> {p.likes + (liked[i] ? 1 : 0)}</button>
+        </Tint>
       ))}
     </>
   );

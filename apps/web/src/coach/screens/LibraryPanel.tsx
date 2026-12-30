@@ -1,9 +1,10 @@
 import { allExercises, filterExercises, inFolder, sourceOf, type Exercise, type ExerciseFilter } from "@apex/core";
-import { ExerciseThumb, Icons, SourceTag } from "@apex/ui";
+import { ExerciseThumb, Icons, SourceTag, patternTint } from "@apex/ui";
 import { useMemo, useState } from "react";
 import { useExerciseLibrary, useExercisesVersion } from "../exerciseLibraryContext";
 import { ExerciseFilters } from "./ExerciseFilters";
 
+/** Rows drawn at a time. A long library (1,000+ moves) grows in steps, so the panel never mounts every clip thumb at once. */
 const SHOWN = 80;
 /** Search term every hybrid-race station carries as an alias, so one chip lists them all. */
 const RACE = "race station";
@@ -16,7 +17,7 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
   const lib = useExerciseLibrary();
   const v = useExercisesVersion();
   const [filter, setFilter] = useState<ExerciseFilter>({ area: "All" });
-  const [more, setMore] = useState(false);
+  const [limit, setLimit] = useState(SHOWN);
   /* One of the trainer's folders, or none. */
   const [folder, setFolder] = useState<string | null>(null);
   const list = useMemo(() => allExercises(), [v]);
@@ -25,17 +26,17 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
     const rows = filterExercises(list, { ...filter, saved: lib.saved });
     return inUse ? inFolder(rows, lib.filed, inUse) : rows;
   }, [list, filter, lib.saved, lib.filed, inUse]);
-  const rows = more ? all : all.slice(0, SHOWN);
-  const set = (f: ExerciseFilter) => { setFilter(f); setMore(false); };
+  const rows = all.slice(0, limit);
+  const left = all.length - rows.length;
+  const set = (f: ExerciseFilter) => { setFilter(f); setLimit(SHOWN); };
   const race = filter.query === RACE;
 
   return (
     <div className={`bld-lib ${inSheet ? "in-sheet" : ""}`}>
       <div className="bld-lib-head">
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <div className="eyebrow">Exercise library</div>
+          <div className="bld-lib-title"><span className="bld-lib-ico" aria-hidden><Icons.library /></span><div><div className="eyebrow">Exercise library</div><div className="tiny num">{all.length === list.length ? `${list.length} moves` : `${all.length} of ${list.length}`}</div></div></div>
           <span className="row" style={{ gap: 10 }}>
-            <span className="tiny num">{all.length} / {list.length}</span>
             {onOpenLibrary && <button className="link tiny" onClick={onOpenLibrary}>Open library</button>}
           </span>
         </div>
@@ -43,7 +44,7 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
           <>
             <button className={`chip ${race ? "on" : ""}`} onClick={() => set({ ...filter, query: race ? "" : RACE, area: "All" })}>Race stations</button>
             {lib.folders?.map((f) => (
-              <button key={f.id} className={`chip ${inUse === f.id ? "on" : ""}`} aria-pressed={inUse === f.id} onClick={() => { setFolder(inUse === f.id ? null : f.id); setMore(false); }}>
+              <button key={f.id} className={`chip ${inUse === f.id ? "on" : ""}`} aria-pressed={inUse === f.id} onClick={() => { setFolder(inUse === f.id ? null : f.id); setLimit(SHOWN); }}>
                 <Icons.folder width={12} height={12} /> {f.name}
               </button>
             ))}
@@ -59,6 +60,7 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
               key={e.id}
               role="listitem"
               className="bld-src"
+              style={{ ["--pc" as string]: patternTint(e.pattern) }}
               draggable={!inSheet}
               onDragStart={(ev) => {
                 ev.dataTransfer.setData(EXERCISE_MIME, String(e.id));
@@ -81,8 +83,8 @@ export function LibraryPanel({ onAdd, inSheet, onOpenLibrary }: { onAdd: (ex: Ex
             </div>
           );
         })}
-        {!more && all.length > SHOWN && (
-          <button className="link" style={{ padding: 14 }} onClick={() => setMore(true)}>Show all {all.length}</button>
+        {left > 0 && (
+          <button className="bld-more" onClick={() => setLimit((n) => n + SHOWN)}>Show {Math.min(SHOWN, left)} more <span className="tiny num">{left} left</span></button>
         )}
       </div>
     </div>
