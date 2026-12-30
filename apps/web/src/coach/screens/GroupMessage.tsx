@@ -1,5 +1,5 @@
 import { CLIENTS, PLACEHOLDERS, fillMessage, firstName } from "@apex/core";
-import { BackLink } from "@apex/ui";
+import { AreaHeader, BackLink } from "@apex/ui";
 import { useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useStore } from "../../data/StoreContext";
@@ -42,7 +42,7 @@ export function GroupMessage({ live, onBack, say }: { live?: CoachLiveProps; onB
   return (
     <>
       <BackLink onClick={onBack}>Messages</BackLink>
-      <div><div className="eyebrow">Group message</div><h1 className="h1">Message everyone</h1></div>
+      <AreaHeader icon="send" eyebrow="Group message" title="Message everyone" small />
       <section className="card stack">
         <div className="small">Goes to each of your {people.length} client{people.length === 1 ? "" : "s"} in their own chat with you, so replies stay private.</div>
         <textarea className="field" rows={5} maxLength={4000} aria-label="Message" placeholder="e.g. Hi {first_name}, the gym is closed on Monday. Swap Monday's session for a 30-minute walk." value={body} onChange={(e) => { setBody(e.target.value); setSure(false); }} />

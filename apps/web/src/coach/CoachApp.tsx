@@ -19,7 +19,7 @@ import { acceptGymInvite, gymInviteNote, useGymApi } from "../data/gym";
 import { AccountScreen } from "../app/Privacy";
 import { UnitsAndLanguage } from "../app/Settings";
 import { useOpenFromNotification } from "../app/PushParts";
-import { BackLink } from "@apex/ui";
+import { AreaHeader, BackLink } from "@apex/ui";
 import { coachQuickFind } from "./quickFindItems";
 import type { MessagesStart } from "./screens/Messages";
 import type { BusinessStart } from "./screens/Business";
@@ -98,7 +98,7 @@ export function CoachApp({ live }: { live?: CoachLiveProps }) {
     <ExerciseLibraryProvider live={live}>
     <Shell side="Coach" switchHref="/start/" tabs={tabs} tab={tab} setTab={changeTab} wide={tab === "brief" || (tab === "money" && !gym) || tab === "build" || (tab === "clients" && !account)} actions={<><button className="iconbtn ib" onClick={openFind} aria-label={t("Find")} title={`${t("Find")} (/ or ⌘K)`}><Icons.search width={16} height={16} aria-hidden="true" /><span>{t("Find")}</span></button><button className="iconbtn ib" aria-pressed={account} aria-label={t("Account")} title={t("Account")} onClick={() => setAccount((a) => !a)}><Icons.account width={16} height={16} aria-hidden="true" /><span>{t("Account")}</span></button>{signOut && <button className="iconbtn" onClick={signOut}>{t("Sign out")}</button>}</>}>
       <Suspense fallback={<div className="card"><div className="small">Loading…</div></div>}>
-      {account && <><div className="full"><BackLink onClick={() => setAccount(false)}>{t("Back")}</BackLink></div><UnitsAndLanguage /><AccountScreen say={say} /></>}
+      {account && <><div className="full"><BackLink onClick={() => setAccount(false)}>{t("Back")}</BackLink></div><div className="full"><AreaHeader icon="account" eyebrow={t("Account")} title={t("Settings and account")} small /></div><UnitsAndLanguage heading={false} /><AccountScreen say={say} heading={false} /></>}
       {!account && tab === "brief" && <Brief planBlock={(id) => { if (live) live.setActiveClientId(id); changeTab("build"); setSub({ tab: "build", to: "block", nonce: Date.now() }); }} key={subFor("brief")?.nonce} start={subFor("brief")?.to as "calendar" | "twin" | "review" | undefined} openClient={openClient} openLiveClient={openLiveClient} openClients={() => changeTab("clients")} openBusiness={() => changeTab("money")} openBuilder={() => changeTab("build")} openPage={() => { changeTab("money"); setSub({ tab: "money", to: "grow", nonce: Date.now() }); }} say={say} clientCount={live?.clients?.length} clients={live?.clients} live={live} />}
       {!account && tab === "clients" && (live ? <LiveClients key={`${liveOpen ?? ""}:${openNonce}`} live={live} say={say} goBuild={goBuild} initialOpen={liveOpen} startTab={startTab} /> : <Clients key={openNonce} id={clientId} setId={(id) => { setStartTab(undefined); setClientId(id); }} say={say} goBuild={goBuild} startTab={startTab} />)}
       {!account && tab === "chat" && <Messages key={subFor("chat")?.nonce} start={subFor("chat")?.to as MessagesStart | undefined} live={live} say={say} />}

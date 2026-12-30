@@ -1,5 +1,5 @@
 import { CHALLENGE_PRESETS, challengeFromPreset, challengePhase, challengeProblem, localDate, parseNumber, type Challenge } from "@apex/core";
-import { BackLink, Icons, Label, NumberField } from "@apex/ui";
+import { AreaHeader, BackLink, Icons, Label, NumberField } from "@apex/ui";
 import { useState } from "react";
 import { ChallengeCard, ChallengeStatus, useChallenges } from "../../app/ChallengeParts";
 import { useChallengeApi } from "../../data/challenges";
@@ -26,7 +26,7 @@ export function CoachChallenges({ onBack, say }: { onBack: () => void; say: (m: 
   return (
     <>
       <BackLink onClick={onBack}>Messages</BackLink>
-      <div><div className="eyebrow">Challenges</div><h1 className="h1">Get everyone moving</h1></div>
+      <AreaHeader icon="trophy" eyebrow="Challenges" title="Get everyone moving" small />
       <ChallengeStatus data={data} />
       {data.status === "ready" && (
         <section className="card stack">

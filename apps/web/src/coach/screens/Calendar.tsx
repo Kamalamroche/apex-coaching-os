@@ -2,7 +2,7 @@ import {
   CANCEL_CHOICES, DEMO_BOOKING_NAMES, NOTICE_CHOICES, SLOT_CHOICES, hoursText, policyText, weeklyStarts, byLocalDay, callOpen, videoLinkProblem, dayLabel, firstName, hoursProblem, kindTitle, minutesLabel, newBooking, safeZone, timeLabel, upcomingBookings, whenLabel,
   guestQueue, type BookingKind, type BookingSettings, type GuestBooking, type HoursWindow,
 } from "@apex/core";
-import { Avatar, BackLink, Icons, Label } from "@apex/ui";
+import { AreaHeader, Avatar, BackLink, Icons, Label } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { AddToCalendar, BookingStatus, JoinCall, KindChips, MovePicker, RepeatChips, SlotPicker, useBookings, type BookingData } from "../../app/BookingParts";
 import { useBookingApi } from "../../data/bookings";
@@ -88,7 +88,7 @@ export function Calendar({ clients, live, onBack, say, startMode = "list", backL
   return (
     <>
       <div className="full"><BackLink onClick={onBack}>{backLabel}</BackLink></div>
-      <div className="full"><div className="eyebrow">Calendar</div><h1 className="h1">Bookings</h1></div>
+      <div className="full"><AreaHeader icon="calendar" eyebrow="Calendar" title="Bookings" small /></div>
       <div className="chips full" role="tablist">
         <button role="tab" aria-selected={mode === "list"} className={`chip ${mode === "list" ? "on" : ""}`} onClick={() => setMode("list")}>Upcoming</button>
         <button role="tab" aria-selected={mode === "sessions"} className={`chip ${mode === "sessions" ? "on" : ""}`} onClick={() => setMode("sessions")}>Sessions and packs</button>

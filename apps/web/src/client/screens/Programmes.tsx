@@ -6,6 +6,7 @@ import { useAppInfo } from "../../app/AppContext";
 import { ProgrammeStatus, posterOf, useProgrammes, useProgrammesApi } from "../../app/ProgrammeParts";
 import { useStore } from "../../data/StoreContext";
 import { useViewScroll } from "../../app/useViewScroll";
+import { PageBanner } from "../../app/PageBanner";
 
 /** Client: the coach's ready-made programmes. Free ones start at once; paid ones are unlocked by the coach. */
 export function Programmes({ say, onTrain }: { say: (m: string) => void; onTrain?: () => void }) {
@@ -21,10 +22,9 @@ export function Programmes({ say, onTrain }: { say: (m: string) => void; onTrain
   const mine = new Map(data.enrolments.filter((e) => e.status !== "declined").map((e) => [e.listingId, e]));
   return (
     <>
+      <PageBanner pic="programmes" title="Programmes" caption="On demand" />
       <div>
-        <div className="eyebrow">On demand</div>
-        <h1 className="h1">Programmes</h1>
-        <p className="sub" style={{ margin: "4px 0 0" }}>Ready-made plans from {coachName}. Start any time and train at your own pace.</p>
+        <p className="sub" style={{ margin: 0 }}>Ready-made plans from {coachName}. Start any time and train at your own pace.</p>
       </div>
       <ProgrammeStatus data={data} side="client" />
       {data.status === "ready" && list.length === 0 && <div className="card small">No programmes yet. When {coachName} publishes one, it shows up here.</div>}

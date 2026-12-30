@@ -1,6 +1,6 @@
 import { DEMO_CLIENT_ID, HEALTH_BANDS, awaitingReview, draftReviewReply, firstName, newestFirst, reviewMinutes, reviewQueue, type Health, type ReviewEntry, type ReviewInput } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { BackLink, Bar, Label } from "@apex/ui";
+import { AreaHeader, BackLink, Bar, Label } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useAppInfo, useStoreStatus } from "../../app/AppContext";
 import { useFormChecks } from "../../data/FormCheckContext";
@@ -47,7 +47,7 @@ export function ReviewMode({ live, say, onBack, openTwin }: { live?: CoachLivePr
     return (
       <div className="full stack rv" style={{ gap: 16 }}>
         <BackLink onClick={onBack}>Brief</BackLink>
-        <div><div className="eyebrow">Weekly review</div><h1 className="h1">{queue.entries.length ? `${queue.entries.length} client${queue.entries.length === 1 ? "" : "s"} · about ${reviewMinutes(queue.entries)} min` : "Nobody needs you"}</h1></div>
+        <AreaHeader icon="check" eyebrow="Weekly review" title={queue.entries.length ? `${queue.entries.length} client${queue.entries.length === 1 ? "" : "s"} · about ${reviewMinutes(queue.entries)} min` : "Nobody needs you"} small />
         <p className="small">One client at a time: their week, their check-in, any form videos and a drafted reply. You edit and send, then go to the next. Clients on track with nothing waiting are left out.</p>
         {queue.entries.length > 0 && (
           <div className="card flat list">

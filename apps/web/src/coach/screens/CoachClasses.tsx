@@ -1,5 +1,5 @@
-import { CLASS_TITLE_MAX, classAvailability, classProblem, classRoster, type ClassSpot, type ClassView } from "@apex/core";
-import { BackLink, ClassCard, Icons, Sheet } from "@apex/ui";
+import { CLASS_TITLE_MAX, classAvailability, classProblem, classRoster, classesSummary, type ClassSpot, type ClassView } from "@apex/core";
+import { AreaHeader, BackLink, ClassCard, Icons, Sheet } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useExtras, type ClassInput } from "../../data/extras";
 
@@ -51,11 +51,12 @@ export function CoachClasses({ onBack, say }: { onBack: () => void; say: (m: str
     setSpots(await api.classes.spots(c.id).catch(() => null));
   };
   const roster = spots ? classRoster(spots) : null;
+  const sum = list ? classesSummary(list) : null;
 
   return (
     <>
       <BackLink onClick={onBack}>Business</BackLink>
-      <div><div className="eyebrow">Business</div><h1 className="h1">Group classes</h1></div>
+      <AreaHeader icon="calendar" eyebrow="Business" title="Group classes" stats={sum ? [{ value: sum.upcoming, label: "Coming up" }, { value: sum.booked, label: "Places taken" }, { value: sum.waiting, label: "Waiting", tone: sum.waiting ? "var(--warn)" : undefined }] : undefined} />
       <p className="small" style={{ margin: 0 }}>Set a place limit and clients book from their app. When a class is full they join the waitlist, and the first in line moves up automatically when a place frees up.</p>
       {error && <div className="card small">{error}</div>}
       {!list && !error && <div className="card small">Loading…</div>}

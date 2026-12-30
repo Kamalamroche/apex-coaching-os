@@ -1,5 +1,5 @@
 import { BRAND_NAME_MAX, LOGO_MAX_BYTES, brandProblem, emptyBrand, fitInside, logoProblem, type Brand, type ShownBrand } from "@apex/core";
-import { AccentPicker, BackLink, BrandPreview, Icons } from "@apex/ui";
+import { AreaHeader, AccentPicker, BackLink, BrandPreview, Icons } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { BRAND_NEEDS_UPDATE, demoBrand, liveBrand } from "../../data/brand";
@@ -85,10 +85,9 @@ export function CoachBrand({ live, onBack, say }: { live?: CoachLiveProps; onBac
   return (
     <div className="full brand-page">
       <BackLink onClick={onBack}>Business</BackLink>
+      <AreaHeader icon="palette" eyebrow="Business" title="Your brand" small />
       <div>
-        <div className="eyebrow">Business</div>
-        <h1 className="h1" style={{ marginTop: 4 }}>Your brand</h1>
-        <p className="small" style={{ margin: "4px 0 0", maxWidth: 560 }}>Your clients see your logo, business name and colour in their app instead of APEX. Everything else works exactly the same.</p>
+        <p className="small" style={{ margin: 0, maxWidth: 560 }}>Your clients see your logo, business name and colour in their app instead of APEX. Everything else works exactly the same.</p>
       </div>
       {needsSql && <div className="card small">Your brand is one step away: run the brand SQL step in Supabase, then reload this page.</div>}
       <div className="brand-grid">

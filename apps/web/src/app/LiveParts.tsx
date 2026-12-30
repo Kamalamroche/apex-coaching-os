@@ -1,5 +1,5 @@
 import { LIVE_PRESETS, buildIntervals, endLive, liveClock, liveView, pauseLive, planSeconds, resumeLive, skipLive, startLive, type LiveState, type LiveView } from "@apex/core";
-import { Icons, LiveTimerFace, type LiveFace } from "@apex/ui";
+import { AreaHeader, BackLink, Icons, LiveTimerFace, Tint, type LiveFace } from "@apex/ui";
 import { useEffect, useRef, useState } from "react";
 import { useLiveLink, useLivePeople, useLiveState } from "../data/live";
 
@@ -70,10 +70,10 @@ export function CoachLiveSession({ coach, onBack, say }: { coach: string; onBack
             <button className="btn ghost" aria-label="Skip to next block" onClick={() => send(skipLive(state, now()))}><Icons.next width={18} height={18} /></button>
           </div>
         </LiveTimerFace>
-        <div className="card stack" style={{ gap: 8 }}>
-          <div className="h3">Following now</div>
+        <Tint tint="var(--viz-3)" className="stack" style={{ gap: 8 }}>
+          <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.clients /></span><h3 className="h3">Following now</h3><span className="tiny num">{people.length}</span></div>
           <div className="small">{people.length ? people.join(", ") : "No one yet. Clients see a Live now banner on their Today screen."}</div>
-        </div>
+        </Tint>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className={`chip ${voice ? "on" : ""}`} aria-pressed={voice} onClick={() => setVoice(!voice)}><Icons.headphones width={14} height={14} /> Voice cues</button>
           <button className="btn ghost grow" onClick={() => { send(endLive(state, now())); say("Live session ended"); }}>End session</button>
@@ -88,19 +88,24 @@ export function CoachLiveSession({ coach, onBack, say }: { coach: string; onBack
   );
   return (
     <>
-      <button className="btn ghost" style={{ alignSelf: "flex-start" }} onClick={onBack}>← Back</button>
-      <div><div className="eyebrow">Live session</div><h1 className="h1">Train together, live</h1></div>
+      <BackLink onClick={onBack}>Messages</BackLink>
+      <AreaHeader icon="play" eyebrow="Live session" title="Train together, live" stats={[
+        { value: plan.blocks.filter((b) => b.kind === "work").length, label: "Rounds" },
+        { value: liveClock(planSeconds(plan)), label: "In all" },
+        { value: people.length, label: "Following" },
+      ]} />
       <div className="small">You run one timer and your clients follow it on their phones, in step, wherever they are. Pair it with a video call from a class if you like.</div>
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
         {LIVE_PRESETS.map((p) => <button key={p.key} type="button" className={`chip ${preset.key === p.key ? "on" : ""}`} aria-pressed={preset.key === p.key} onClick={() => pick(p)}>{p.title}</button>)}
       </div>
-      <section className="card stack">
+      <Tint as="section" tint="var(--viz-3)" className="stack">
+        <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.timer /></span><h3 className="h3">Your intervals</h3></div>
         <input className="field" maxLength={60} aria-label="Session name" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>{field("work", "Work", "s")}{field("rest", "Rest", "s")}{field("rounds", "Rounds", "")}</div>
         <label className="stack" style={{ gap: 4 }}><span className="tiny">Moves, one per line. They rotate through the rounds.</span><textarea className="field" rows={4} value={form.moves} onChange={(e) => setForm({ ...form, moves: e.target.value })} /></label>
         <div className="tiny">{plan.blocks.filter((b) => b.kind === "work").length} rounds · {liveClock(planSeconds(plan))} in all, with a 10 second get ready.</div>
         <button className="btn act block" onClick={() => { send(startLive(plan, coach, Date.now())); say("You're live · clients can join now"); }}><Icons.play width={18} height={18} /> Go live</button>
-      </section>
+      </Tint>
     </>
   );
 }

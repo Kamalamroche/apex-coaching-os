@@ -3,7 +3,7 @@ import {
   programFromParsed, readTables, suggestMatches, templateFiles, zipFiles, withoutPastClients, SWITCH_GUIDES, ASK_SUPPORT_TIP, sourceAppFromFileName, switchSourceLabel, switchGuide,
   type ExerciseChoices, type SwitchAppId, type ImportBundle, type ParsedProgram, type SourceTable,
 } from "@apex/core";
-import { Avatar, BackLink, Label } from "@apex/ui";
+import { AreaHeader, Avatar, BackLink, Label } from "@apex/ui";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { extractPdfText } from "../../data/pdfText";
@@ -213,7 +213,7 @@ export function Transfer({ live, say, onBack }: { live?: CoachLiveProps; say: (m
   return (
     <>
       <BackLink onClick={onBack}>All clients</BackLink>
-      <div><div className="eyebrow">Clients</div><h1 className="h1">Import and export</h1></div>
+      <AreaHeader icon="swap" eyebrow="Clients" title="Import and export" small />
 
       <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }} aria-label="Switching from another app">
         <div>

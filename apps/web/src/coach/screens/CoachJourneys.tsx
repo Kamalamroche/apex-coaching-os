@@ -2,7 +2,7 @@ import {
   JOURNEY_DAYS_MAX, JOURNEY_MESSAGE_MAX, JOURNEY_PLACEHOLDERS, JOURNEYS_MAX, TASK_NOTE_MAX, TASK_TITLE_MAX, fillJourneyText, firstName, journeyProblem, journeyProgress, journeySummary,
   localDate, nextStep, shortDate, sortSteps, starterJourney, type Journey, type JourneyRun, type JourneyStep,
 } from "@apex/core";
-import { BackLink, Label } from "@apex/ui";
+import { AreaHeader, BackLink, Label } from "@apex/ui";
 import { useEffect, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useCoaching } from "../../data/coaching";
@@ -21,8 +21,8 @@ export function CoachJourneys({ clients, onBack, say }: { clients: { id: string;
   const head = (
     <>
       <BackLink onClick={edit ? () => setEdit(null) : onBack}>{edit ? "Journeys" : "Messages"}</BackLink>
-      <div><div className="eyebrow">Messages</div><h1 className="h1">{edit ? edit.name || "New journey" : "Client journeys"}</h1>
-        {!edit && <p className="sub">Plan a client's first weeks once: a welcome on day 1, a task on day 2, a nudge on day 7. Every client you put on it gets each step on its day, from you, in your words.</p>}</div>
+      <AreaHeader icon="route" eyebrow="Messages" title={edit ? edit.name || "New journey" : "Client journeys"} small />
+      <div>{!edit && <p className="sub" style={{ margin: 0 }}>Plan a client's first weeks once: a welcome on day 1, a task on day 2, a nudge on day 7. Every client you put on it gets each step on its day, from you, in your words.</p>}</div>
     </>
   );
   if (!api) return <>{head}<div className="card small">Journeys aren't available here.</div></>;

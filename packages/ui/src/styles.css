@@ -322,6 +322,8 @@ textarea.field{resize:vertical;line-height:1.5;font-family:inherit}
   .shell.wide{max-width:1100px}
   .shell.wide .main{display:grid;grid-template-columns:1fr 1fr;align-items:start}
   .shell.wide .main>.full{grid-column:1/-1}
+  /* A sub-page (opened from a tool card, with a back link at the top) reads as one column across the width, not two. */
+  .shell.wide .main:has(>.backlink){grid-template-columns:minmax(0,1fr);align-content:start}
   .shell.wide .tabs{max-width:456px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

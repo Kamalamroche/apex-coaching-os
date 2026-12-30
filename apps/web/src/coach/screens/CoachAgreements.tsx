@@ -1,5 +1,5 @@
-import { AGREEMENT_BODY_MAX, AGREEMENT_STARTERS, AGREEMENT_TITLE_MAX, CLIENTS, agreementProblem, signingStatus, type Agreement, type Signature } from "@apex/core";
-import { AgreementPaper, BackLink, Icons, Label, Sheet } from "@apex/ui";
+import { AGREEMENT_BODY_MAX, AGREEMENT_STARTERS, AGREEMENT_TITLE_MAX, CLIENTS, agreementProblem, agreementsSummary, signingStatus, type Agreement, type Signature } from "@apex/core";
+import { AreaHeader, AgreementPaper, BackLink, Icons, Label, Sheet } from "@apex/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DEMO_CLIENT, useExtras, type AgreementInput } from "../../data/extras";
 import type { CoachLiveProps } from "../CoachApp";
@@ -40,11 +40,12 @@ export function CoachAgreements({ live, onBack, say }: { live?: CoachLiveProps; 
   };
   const unused = AGREEMENT_STARTERS.filter((s) => !data?.agreements.some((a) => a.title === s.title));
   const opened = data?.agreements.find((a) => a.id === open);
+  const sum = data ? agreementsSummary(data.agreements, data.signatures, clients) : null;
 
   return (
     <>
       <BackLink onClick={onBack}>Business</BackLink>
-      <div><div className="eyebrow">Business</div><h1 className="h1">Contracts and waivers</h1></div>
+      <AreaHeader icon="note" eyebrow="Business" title="Contracts and waivers" stats={sum ? [{ value: sum.live, label: "Live" }, { value: sum.signed, label: "Signed" }, { value: sum.waiting, label: "Still to sign", tone: sum.waiting ? "var(--warn)" : undefined }] : undefined} />
       <p className="small" style={{ margin: 0 }}>Clients read and sign these by typing their name the next time they open the app. Change the wording and everyone signs the new version. Each signature keeps a copy of exactly what was signed.</p>
       {error && <div className="card small">{error}</div>}
       {!data && !error && <div className="card small">Loading…</div>}

@@ -74,3 +74,11 @@ export function sampleAgreements(now: Date): { agreements: Agreement[]; signatur
   const agreements = AGREEMENT_STARTERS.slice(0, 2).map((s, i): Agreement => ({ id: `ag-${i + 1}`, ...s, required: true, version: 1, active: true, updatedAt: at(30) }));
   return { agreements, signatures: [] };
 }
+
+/** The numbers on the trainer's Contracts header: live agreements, signatures on the current versions, signatures still owed. */
+export function agreementsSummary(list: Agreement[], sigs: Signature[], clients: { id: string; name: string }[]): { live: number; signed: number; waiting: number } {
+  const on = list.filter((a) => a.active);
+  let signed = 0; let waiting = 0;
+  for (const a of on) { const s = signingStatus(a, sigs, clients); signed += s.signed.length; waiting += s.waiting.length; }
+  return { live: on.length, signed, waiting };
+}

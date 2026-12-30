@@ -147,3 +147,16 @@ export function byNeed<T>(rows: RosterRow<T>[]): RosterRow<T>[] {
     return a.health.score - b.health.score || (a.trend ?? 0) - (b.trend ?? 0);
   });
 }
+
+/** The three numbers on the live Clients header: clients whose health says "Needs you", the average health score of
+ *  those past their first week (null until there is one), and the monthly fees added up, in pence. */
+export function rosterSummary(rows: { health: Health }[] | null, feesPence: Iterable<number>): { needYou: number | null; avg: number | null; monthPence: number } {
+  const scored = (rows ?? []).map((r) => r.health.score).filter((n): n is number => n !== null);
+  let monthPence = 0;
+  for (const p of feesPence) monthPence += p;
+  return {
+    needYou: rows ? rows.filter((r) => r.health.band === "low").length : null,
+    avg: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null,
+    monthPence,
+  };
+}

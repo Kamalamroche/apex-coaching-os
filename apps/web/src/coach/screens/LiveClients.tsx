@@ -6,7 +6,7 @@ import { BulkActions } from "./BulkActions";
 import { CoachMeasuresTab, CoachTasksTab } from "../../app/CoachingParts";
 import { exerciseFor, formatRest } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { Avatar, BackLink, ClientTable, Tint, useUnits } from "@apex/ui";
+import { AreaHeader, Avatar, BackLink, ClientTable, Tint, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useState, lazy } from "react";
 import { useViewScroll } from "../../app/useViewScroll";
 import { clientTableRows, type SortDir, type TableSortKey } from "@apex/core";
@@ -34,7 +34,7 @@ import { useRosterHealth } from "../../data/health";
 import { ClientHealthPanel } from "./ClientHealth";
 import { RecoveryTab } from "./Clients";
 import { WeeklyLoadView, useLoadWeeks } from "../../app/WeeklyLoadView";
-import { clientAsks, loadSpike } from "@apex/core";
+import { clientAsks, loadSpike, pounds, rosterSummary, type RosterRow } from "@apex/core";
 
 /* Loaded when first opened, so the app starts faster. */
 const Transfer = lazy(() => import("./Transfer").then((m) => ({ default: m.Transfer })));
@@ -47,6 +47,16 @@ const ago = (iso: string | null) => {
   const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
   return days <= 0 ? "Trained today" : days === 1 ? "Trained yesterday" : `Trained ${days} days ago`;
 };
+
+/** The live Clients header numbers, in the same three slots as the demo's: needs you, average health, a month. */
+function rosterStats(health: RosterRow<unknown>[] | null, fees: Map<string, number>): { value: string | number; label: string; tone?: string }[] {
+  const r = rosterSummary(health, fees.values());
+  return [
+    { value: r.needYou ?? "…", label: "Need you", tone: r.needYou ? "var(--crit)" : undefined },
+    { value: r.avg ?? "–", label: "Avg health" },
+    { value: fees.size ? pounds(r.monthPence) : "–", label: "A month" },
+  ];
+}
 
 /** The coach's real clients, invite links, and the selected client's program. */
 export function LiveClients({ live, say, goBuild, initialOpen = null, startTab }: { live: CoachLiveProps; say: (m: string) => void; goBuild: () => void; initialOpen?: string | null; startTab?: string }) {
@@ -96,7 +106,7 @@ export function LiveClients({ live, say, goBuild, initialOpen = null, startTab }
   const tableRows = clientTableRows((health ?? []).filter((r) => shown.has(r.client.id)), { lastSession: (c) => c.lastSession, feePence: (c) => fees.get(c.id) ?? null });
   return (
     <div className="full stack" style={{ gap: 18 }}>
-      <div><div className="eyebrow">Clients</div><h1 className="h1">{clients ? `${clients.length} active` : "Loading…"}</h1></div>
+      <AreaHeader icon="clients" eyebrow="Clients" title={clients ? `${clients.length} active` : "Loading…"} stats={clients && clients.length > 0 ? rosterStats(health, fees) : undefined} />
       {clients && clients.length > 0 && <input id="clientsearch" className="field" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} />}
       <TagFilter tags={tags} value={tag} onChange={setTag} />
       {list.length > 1 && <button className="btn ghost sm bulk-open" onClick={() => setBulk(true)}>Message, programme or tag several ({list.length} shown)</button>}

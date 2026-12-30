@@ -2,7 +2,7 @@ import {
   AUTOMATIONS, MISSED_DAY_CHOICES, PLACEHOLDERS, automationProblem, bodyOf, fillMessage, firstName, hourLabel, isOn, shortDate,
   type AutomationKind, type AutomationSend, type AutomationSettings,
 } from "@apex/core";
-import { BackLink, Label } from "@apex/ui";
+import { AreaHeader, BackLink, Label } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { NEEDS_UPDATE, type AutomationsApi } from "../../data/automations";
@@ -42,7 +42,8 @@ export function Automations({ api, clientNames, onBack, say }: { api: Automation
   const head = (
     <>
       <BackLink onClick={onBack}>Messages</BackLink>
-      <div><div className="eyebrow">Messages</div><h1 className="h1">Automatic messages</h1><p className="sub">Sent from you, in your words, so no client slips through. Each one goes once and lands in your normal chat.</p></div>
+      <AreaHeader icon="bell" eyebrow="Messages" title="Automatic messages" small />
+      <div><p className="sub" style={{ margin: 0 }}>Sent from you, in your words, so no client slips through. Each one goes once and lands in your normal chat.</p></div>
     </>
   );
   if (err) return <>{head}<div className="card small">{err === NEEDS_UPDATE ? "This needs a quick database update first. Run the automatic messages SQL in Supabase, then reload." : `Couldn't load: ${err}`}</div></>;

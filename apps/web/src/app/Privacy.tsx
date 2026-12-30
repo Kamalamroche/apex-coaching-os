@@ -167,7 +167,7 @@ function EmailAlerts({ api }: { api: PrivacyApi }) {
   );
 }
 
-export function AccountScreen({ say }: { say: (m: string) => void }) {
+export function AccountScreen({ say, heading = true }: { say: (m: string) => void; heading?: boolean }) {
   const api = usePrivacyApi();
   const { coachName } = useAppInfo();
   const [s, reload] = useConsents(api);
@@ -207,7 +207,7 @@ export function AccountScreen({ say }: { say: (m: string) => void }) {
 
   return (
     <>
-      <div className="full"><div className="eyebrow">Privacy and account</div><h1 className="h1">Your account</h1></div>
+      {heading && <div className="full"><div className="eyebrow">Privacy and account</div><h1 className="h1">Your account</h1></div>}
       <section className="card flat list full">
         <div className="li"><div className="grow"><div className="h3">{api.name}</div><div className="small">{api.email} · {api.role === "coach" ? "Coach" : "Client"} account{api.live ? "" : " · demo"}</div></div></div>
       </section>

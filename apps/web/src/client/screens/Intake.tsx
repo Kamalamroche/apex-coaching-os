@@ -3,6 +3,7 @@ import { BackLink, Icons, Tint } from "@apex/ui";
 import { useState } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { useLifestyle, useLifestyleStore } from "../../data/LifestyleContext";
+import { PageBanner } from "../../app/PageBanner";
 
 /** The onboarding questionnaire: a health check, goals, training background and lifestyle. Sent once, can be updated. */
 /** `bare`: inside the welcome flow, which shows its own title and skip. */
@@ -39,7 +40,8 @@ export function Intake({ onExit, onDone, bare }: { onExit: () => void; onDone: (
   return (
     <>
       {!bare && <BackLink onClick={onExit}>Back</BackLink>}
-      {!bare && <div><div className="eyebrow">About you</div><h1 className="h1">Help {coachName} plan for you</h1><p className="sub">About five minutes. Only {coachName} sees your answers.</p></div>}
+      {!bare && <PageBanner pic="aboutyou" title="About you" caption={`Help ${coachName} plan for you`} />}
+      {!bare && <div><p className="sub" style={{ margin: 0 }}>About five minutes. Only {coachName} sees your answers.</p></div>}
 
       <Tint as="section" tint="var(--crit)" className="stack">
         <div className="tn-head"><span className="tn-ico" aria-hidden><Icons.heart /></span><h2 className="h2">Health check</h2></div><div><div className="small" style={{ marginTop: 4 }}>A yes doesn't stop you training. It means {coachName} will talk it through with you first, and may ask you to check with your doctor.</div></div>

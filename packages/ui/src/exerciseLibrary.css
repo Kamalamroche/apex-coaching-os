@@ -124,3 +124,17 @@
 /* Big library tiles: show the whole athlete, centred, on the studio-light fill (clips are portrait, the tile is wide). */
 :root .xl-thumb.lg:has(video){background:radial-gradient(ellipse at 50% 45%,var(--site-card) 0%,var(--site-paper2) 100%)}
 :root .xl-thumb.lg video{object-fit:contain;object-position:50% 50%}
+
+/* Builder's library panel (30 Dec 2026): a titled head with the area's icon tile, initials tiles tinted by movement
+   pattern (--pc, set per row), and a "Show 80 more" row instead of drawing a 1,000-move library at once. */
+.bld-lib-title{display:flex;align-items:center;gap:10px}
+.bld-lib-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--area,var(--act));color:var(--act-ink,#fff)}
+.bld-lib-ico svg{width:17px;height:17px}
+.bld-lib-title .tiny{margin-top:2px}
+.bld-src .xl-thumb{background:color-mix(in srgb,var(--pc,var(--act)) 14%,var(--card));border-color:color-mix(in srgb,var(--pc,var(--act)) 26%,var(--line))}
+.bld-src .xl-thumb b{color:var(--pc,var(--act))}
+.bld-src{border-left:3px solid transparent}
+.bld-src:hover{border-left-color:var(--pc,var(--act))}
+.bld-more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:0;background:none;color:var(--act);font:600 13px/1 var(--body,inherit);cursor:pointer}
+.bld-more:hover{background:var(--card2)}
+.bld-more .tiny{color:var(--text3);font-weight:500}
