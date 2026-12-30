@@ -1,6 +1,6 @@
 import {
   addExercise, allExercises, alternativesFor, estimatedOneRepMax, exerciseById, exerciseFor, insertExercise, isSuperset, kgFromPercent, moveItem, parseLastTime, removeItem, searchExercises,
-  swapExercise, toggleSuperset, updateItem, DAY_NAMES, addDay, blockAt, blockLabel, freeDayIndex, setCircuit, setRounds, setTargets, setVarySets, updateSetTarget,
+  swapExercise, toggleSuperset, toggleWarmup, isWarmup, updateItem, DAY_NAMES, addDay, blockAt, blockLabel, freeDayIndex, setCircuit, setRounds, setTargets, setVarySets, updateSetTarget,
   type Exercise, type Program, type Workout, type WorkoutItem,
   planChanges, toTemplate,
 } from "@apex/core";
@@ -340,14 +340,22 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
         {workout.items.map((it, i) => {
           const ex = exerciseFor(it);
           const e1rm = estimatedOneRepMax(parseLastTime(it.lastTime));
-          const linked = workout.items[i - 1]?.group[0] === it.group[0];
+          const warm = isWarmup(it);
+          const linked = !warm && workout.items[i - 1]?.group[0] === it.group[0];
           const block = blockAt(workout.items, i);
           const circuit = it.blockStyle === "circuit";
           const vary = !!it.setPlan;
           const stalled = plateaus.find((p) => p.exercise.id === it.exerciseId);
           return (
             <Fragment key={it.key}>
-            {block.start === i && block.items.length > 1 && (
+            {warm && block.start === i && (
+              <div className="bld-block warmup">
+                <span className="grp" style={{ width: 28 }}>W</span>
+                <b>Warm-up</b>
+                <span className="tiny">{block.items.length} move{block.items.length === 1 ? "" : "s"}, before set 1. Reps, or time such as 40s</span>
+              </div>
+            )}
+            {!warm && block.start === i && block.items.length > 1 && (
               <div className={`bld-block ${circuit ? "circuit" : ""}`}>
                 <span className="grp" style={{ width: 28 }}>{it.group[0]}</span>
                 <b>{blockLabel(block.items)}</b>
@@ -427,7 +435,8 @@ export function Builder({ say, onInvite, live, start }: { say: (m: string) => vo
                   {stalled && <button className="chip plat-chip" aria-expanded={plateauOpen === it.exerciseId} onClick={() => setPlateauOpen(plateauOpen === it.exerciseId ? null : it.exerciseId)} title={stalled.reason}>Stalled</button>}
                   {it.note === undefined && !notesOpen[it.key] && <button className="chip bld-ss" onClick={() => setNotesOpen((o) => ({ ...o, [it.key]: true }))} title="A short note the client sees with this exercise">+ Note</button>}
                   <button className={`chip bld-ss ${vary ? "on" : ""}`} aria-pressed={vary} onClick={() => edit((w) => updateItem(w, it.key, setVarySets(it, !vary)))} title="Different reps and kg on each set: pyramids, top set and back-offs">{vary ? "Per set ✓" : "Per set"}</button>
-                  {i > 0 && (
+                  <button className={`chip bld-ss ${warm ? "on" : ""}`} aria-pressed={warm} onClick={() => { edit((w) => toggleWarmup(w, it.key)); say(warm ? `${ex.name} moved back into the session` : `${ex.name} added to the warm-up`); }} title={warm ? "Move back into the main session" : "Run this before set 1, as part of the warm-up"}>{warm ? "Warm-up ✓" : "+ Warm-up"}</button>
+                  {i > 0 && !warm && !isWarmup(workout.items[i - 1] ?? it) && (
                     <button className={`chip bld-ss ${linked ? "on" : ""}`} aria-pressed={linked} onClick={() => edit((w) => toggleSuperset(w, it.key))} title={linked ? "Unlink from the exercise above" : "Link with the exercise above: superset, tri-set, giant set or circuit"}>
                       {linked ? "Linked ✓" : "+ Link above"}
                     </button>

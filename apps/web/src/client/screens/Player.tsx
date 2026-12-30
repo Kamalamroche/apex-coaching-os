@@ -1,7 +1,7 @@
 import {
   EXERCISES, bestMoment, carsLifted, topSet, muscleHighlights,
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
-  sessionVolume, setTargets, previousShort, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
+  sessionVolume, setTargets, previousShort, splitWarmup, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
 import { BestMoment, CarsMoment, MuscleMap, MetricRow, MetricRows, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -13,6 +13,7 @@ import { ExerciseCommentSheet } from "./ExerciseComment";
 import { ExerciseInfoSheet } from "./ExerciseCard";
 import { PlateCalculator, PlateStrip } from "./PlateCalculator";
 import { WorkoutOverviewSheet } from "./DayPreview";
+import { WarmUp } from "./WarmUp";
 import { ReadinessCheck } from "./Readiness";
 import { ShareWorkout } from "./ShareWorkout";
 import { DashClip } from "@apex/ui";
@@ -30,7 +31,11 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   const store = useStore();
   const u = useUnits();
   // Snapshot the program at start so a coach edit mid-session can't reshuffle the sets being logged.
-  const [w, setW] = useState(() => workout ?? store.get().workout);
+  // The warm-up runs on its own screen before set 1; the session, its sets and summary are the main training only.
+  const [plan] = useState(() => splitWarmup(workout ?? store.get().workout));
+  const [w, setW] = useState(() => plan.main);
+  const [warmed, setWarmed] = useState(plan.warmup.length === 0);
+  const { coachName: warmCoach } = useAppInfo();
   /** Undefined until the client answers or skips the readiness check. */
   const [readiness, setReadiness] = useState<Readiness | null | undefined>(undefined);
   // Bests and last session as they were before this workout, so the summary compares against them.
@@ -164,6 +169,8 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
       }} />
     );
   }
+
+  if (!warmed) return <WarmUp items={plan.warmup} coachName={warmCoach} onExit={onExit} onDone={() => { setWarmed(true); startedAt.current = Date.now(); window.scrollTo(0, 0); }} />;
 
   const it = w.items[idx];
   if (!it) return null;

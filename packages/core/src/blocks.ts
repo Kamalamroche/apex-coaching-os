@@ -17,6 +17,7 @@ export function blockAt(items: WorkoutItem[], index: number): { start: number; i
 /** What the block is called in the builder and the player. */
 export function blockLabel(block: WorkoutItem[]): string {
   if (block[0]?.blockStyle === "circuit") return `Circuit · ${block[0].sets} round${block[0].sets === 1 ? "" : "s"}`;
+  if (block[0] && /^W\d*$/.test(block[0].group)) return "Warm-up";
   return block.length >= 4 ? "Giant set" : block.length === 3 ? "Tri-set" : block.length === 2 ? "Superset" : "Straight sets";
 }
 
