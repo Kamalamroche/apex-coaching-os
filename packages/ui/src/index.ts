@@ -10,7 +10,7 @@ export { useToast } from "./useToast";
 export { ThemeButton, applySavedTheme } from "./ThemeButton";
 export { BrandMark, Shell, type TabDef } from "./Shell";
 export { SwipeStart } from "./SwipeStart";
-export { SwipeRow, SwipeTip, Tint, useSwipe, type RowAction } from "./swipe";
+export { SwipeRow, SwipeTip, Tint, markSwiped, useSwipe, type RowAction } from "./swipe";
 export { Fold } from "./Fold";
 export { MetricRow, MetricRows, type MetricChart, type MetricRowProps } from "./metricRows";
 export { RatingPicker, PhotoFrame } from "./progress";

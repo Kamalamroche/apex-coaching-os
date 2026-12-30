@@ -1,4 +1,4 @@
-import { CLIENTS, dayTotals, goalProgress, habitsOn, isDone, localDate } from "@apex/core";
+import { CLIENTS, dayTotals, filterMenu, goalProgress, habitsOn, isDone, localDate } from "@apex/core";
 import { Avatar, BackLink, Bento, BentoCard, HomeSect, Icons, SwipeTip, type IconName, useSwipe, useT, useUnits, withTransition } from "@apex/ui";
 import { useState } from "react";
 import { PagePeek } from "../../app/DashParts";
@@ -53,6 +53,7 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
   const on = useFeatures();
   const shown = (k: View) => { const f = FEATURE_OF[k]; return !f || on(f); };
   const [view, setView] = useState<View | null>(start && shown(start) ? start : null);
+  const [q, setQ] = useState("");
   const t = useT();
   const teamApi = useTeamApi();
   const growApi = useGrowApi();
@@ -148,7 +149,11 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
     <>
       <div className="hm-title-row"><h1>{t("More")}</h1><p>{t("Everything else, in one place")}</p></div>
       <PagePeek page="more" />
-      {GROUPS.map(([label, keys]) => {
+      <input className="field mo-search" type="search" placeholder={t("Search: food, book, privacy…")} aria-label={t("Search More")} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+      {q.trim() ? (() => {
+        const hits = filterMenu([...MENU.filter(([k]) => shown(k)), ...SETTINGS], q);
+        return <div className="card flat list">{hits.length ? hits.map(row) : <div className="li small">{t("Nothing matches. Try another word.")}</div>}</div>;
+      })() : GROUPS.map(([label, keys]) => {
         const items = keys.filter(shown).map((k) => MENU.find((m) => m[0] === k)).filter((m): m is [View, string, string] => !!m);
         if (!items.length) return null;
         // Your own day as picture cards, like the home page; the rest as a two-column grid of tiles.
@@ -173,10 +178,12 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
           </section>
         );
       })}
-      <section className="stack" style={{ gap: 8 }}>
-        <HomeSect title={t("Settings")} />
-        <div className="card flat list">{SETTINGS.map(row)}</div>
-      </section>
+      {!q.trim() && (
+        <section className="stack" style={{ gap: 8 }}>
+          <HomeSect title={t("Settings")} />
+          <div className="card flat list">{SETTINGS.map(row)}</div>
+        </section>
+      )}
     </>
   );
 }
