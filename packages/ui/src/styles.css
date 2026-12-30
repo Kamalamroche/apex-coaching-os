@@ -1733,3 +1733,13 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 :root .pl-steps li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--text)}
 :root .pl-steps b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:color-mix(in srgb,var(--viz-1) 16%,var(--card));color:var(--viz-1)}
 :root .pl-about-more{align-self:flex-start}
+
+/* Plate strip on the workout page: bar + plates per side at a glance, tap for the calculator. */
+:root .plate-strip{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid color-mix(in srgb,var(--viz-3) 35%,var(--line));border-radius:20px;background:color-mix(in srgb,var(--viz-3) 9%,var(--card));color:var(--text);font:inherit;cursor:pointer}
+:root .plate-strip>svg:last-child{color:var(--text3);flex:none}
+:root .ps-ico{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--viz-3);color:#fff;flex:none}
+:root .ps-body{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+:root .ps-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+:root .ps-plates{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+:root .plate-pill{display:inline-flex;align-items:baseline;gap:3px;padding:4px 10px;border-radius:999px;font-weight:800;font-size:15px;line-height:1.2}
+:root .plate-pill small{font-size:11px;font-weight:700;opacity:.85}

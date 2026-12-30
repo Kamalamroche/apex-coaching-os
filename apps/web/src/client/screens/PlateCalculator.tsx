@@ -1,5 +1,5 @@
-import { BARS, BARS_LB, PLATES_KG, PLATES_LB, describePlates, loadPlates, type Exercise, type WeightUnit } from "@apex/core";
-import { Label, Sheet, useUnits } from "@apex/ui";
+import { BARS, BARS_LB, PLATES_KG, PLATES_LB, describePlates, loadPlates, plateCounts, type Exercise, type WeightUnit } from "@apex/core";
+import { Icons, Label, Sheet, useUnits } from "@apex/ui";
 import { useState } from "react";
 
 /* Plate look by weight: heavier plates are taller and wider. Colours stay inside the token set. */
@@ -17,11 +17,53 @@ const PLATE_LOOK: Record<string, { h: number; w: number; bg: string; ink: string
 const LB_LOOK: Record<string, string> = { "45": "25", "35": "20", "25": "15", "10": "10", "5": "5", "2.5": "2.5" };
 
 function Plate({ kg, side, i, unit }: { kg: number; side: "l" | "r"; i: number; unit: WeightUnit }) {
-  const look = PLATE_LOOK[unit === "lb" ? LB_LOOK[String(kg)] ?? "" : String(kg)] ?? { h: 50, w: 10, bg: "var(--text3)", ink: "var(--bg)" };
+  const look = lookFor(kg, unit);
   return (
     <div title={`${kg} ${unit}`} className={`plate plate-${side}`} style={{ ["--i" as string]: i, height: look.h, width: look.w, background: look.bg, borderRadius: 3, display: "grid", placeItems: "center", flex: "none" }}>
       {look.w >= 14 && <span style={{ writingMode: "vertical-rl", font: "800 10px/1 var(--num)", color: look.ink }}>{kg}</span>}
     </div>
+  );
+}
+
+const lookFor = (kg: number, unit: WeightUnit) =>
+  PLATE_LOOK[unit === "lb" ? LB_LOOK[String(kg)] ?? "" : String(kg)] ?? { h: 50, w: 10, bg: "var(--text3)", ink: "var(--bg)" };
+
+/** One plate as a coloured pill with a count: "2 × 20". */
+function PlatePill({ kg, n, unit }: { kg: number; n: number; unit: WeightUnit }) {
+  const look = lookFor(kg, unit);
+  return (
+    <span className="plate-pill num" style={{ background: look.bg, color: look.ink }}>
+      {n > 1 && <small>{n} ×</small>}{kg}<small> {unit}</small>
+    </span>
+  );
+}
+
+/** Bar and target in the person's unit, shared by the strip and the sheet. */
+function useLoad(kg: number, barKg: number) {
+  const u = useUnits();
+  const lb = u.weight === "lb";
+  const bar = lb ? BARS_LB.reduce((a, b) => (Math.abs(b.kg - u.w(barKg)) < Math.abs(a.kg - u.w(barKg)) ? b : a)).kg : barKg;
+  const t = lb ? Math.round(u.w(kg)) : kg;
+  return { u, lb, unit: u.weight, bar, t, load: loadPlates(t, bar, lb ? PLATES_LB : PLATES_KG) };
+}
+
+/** On the workout page: which bar and which plates go on each side, without opening anything. Tap for the full calculator. */
+export function PlateStrip({ exercise, kg, barKg, onOpen }: { exercise: Exercise; kg: number; barKg: number; onOpen: () => void }) {
+  const { unit, bar, t, load } = useLoad(kg, barKg);
+  if (!kg) return null;
+  const barName = (unit === "lb" ? BARS_LB : BARS).find((b) => b.kg === bar)?.label ?? "Bar";
+  const counts = plateCounts(load.perSide);
+  return (
+    <button className="plate-strip" onClick={onOpen} aria-label={`Load the bar for ${exercise.name}: ${barName} ${bar} ${unit}, each side ${describePlates(load.perSide) || "no plates"}. Open the plate calculator`}>
+      <span className="ps-ico"><Icons.plates /></span>
+      <span className="ps-body">
+        <span className="ps-top"><b>Load the bar</b><span className="tiny">{barName} {bar} {unit}</span></span>
+        <span className="ps-plates">
+          {t <= bar ? <span className="small">Empty bar, no plates</span> : <><span className="tiny">Each side</span>{counts.map((c) => <PlatePill key={c.kg} kg={c.kg} n={c.n} unit={unit} />)}</>}
+        </span>
+      </span>
+      <Icons.forward />
+    </button>
   );
 }
 
@@ -63,6 +105,12 @@ export function PlateCalculator({ exercise, kg, barKg, setBarKg, onClose }: {
       <div>
         <div className="small">Each side</div>
         <div className="h2 num" style={{ marginTop: 2 }}>{describePlates(load.perSide)}{load.perSide.length ? ` ${unit}` : ""}</div>
+        {load.perSide.length > 0 && (
+          <div className="ps-plates" style={{ marginTop: 8 }}>
+            {plateCounts(load.perSide).map((c) => <PlatePill key={c.kg} kg={c.kg} n={c.n} unit={unit} />)}
+            <span className="tiny">each side, heaviest first. With the {bar} {unit} bar that makes <b className="num">{load.totalKg} {unit}</b>.</span>
+          </div>
+        )}
         {t > 0 && t < bar && <div className="small" style={{ marginTop: 6, color: "var(--warn)" }}>The bar alone weighs {bar} {unit}.</div>}
         {load.shortKg > 0 && t >= bar && (
           <div className="small" style={{ marginTop: 6, color: "var(--warn)" }}>{t} {unit} can't be made exactly with these plates. This loads <b className="num">{load.totalKg} {unit}</b>.</div>

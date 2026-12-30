@@ -11,7 +11,7 @@ import { useStore } from "../../data/StoreContext";
 import { FormCheckSheet } from "./FormCheck";
 import { ExerciseCommentSheet } from "./ExerciseComment";
 import { ExerciseInfoSheet } from "./ExerciseCard";
-import { PlateCalculator } from "./PlateCalculator";
+import { PlateCalculator, PlateStrip } from "./PlateCalculator";
 import { ReadinessCheck } from "./Readiness";
 import { ShareWorkout } from "./ShareWorkout";
 import { DashClip } from "@apex/ui";
@@ -303,6 +303,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
           <div className="tile mid"><b>{workSecs ? `${workSecs}s` : (nextSet?.reps || it.reps)}</b><span>{workSecs ? "Work" : distanceMetres(it.reps) ? "Metres" : "Reps"}</span></div>
           <div className="tile mid"><b>{hasKg ? showKg(nextSet?.kg || it.kg) : "BW"}{hasKg && <small> {u.weight}</small>}</b><span>{hasKg ? "Weight" : "Bodyweight"}</span></div>
         </div>
+        {usesPlates(ex) && plateKg > 0 && <PlateStrip exercise={ex} kg={plateKg} barKg={barKg[ex.id] ?? defaultBarFor(ex)} onOpen={() => setPlates(true)} />}
         <div>
           <div className="small num">
             {circuit ? `Round ${Math.min(round, it.sets)} of ${it.sets} · ${it.reps}` : `Target ${it.sets}×${it.setPlan ? targets.map((t) => t.reps).join("/") : it.reps}`}

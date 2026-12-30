@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exerciseById } from "./library";
-import { defaultBarFor, describePlates, loadPlates, usesPlates } from "./plates";
+import { defaultBarFor, describePlates, isTrapBar, loadPlates, plateCounts, usesPlates } from "./plates";
 
 describe("plate calculator", () => {
   it("loads the fewest plates per side, heaviest first", () => {
@@ -25,5 +25,19 @@ describe("plate calculator", () => {
     expect(usesPlates(exerciseById(9))).toBe(false);
     expect(defaultBarFor(exerciseById(15))).toBe(25);
     expect(defaultBarFor(exerciseById(1))).toBe(20);
+  });
+});
+
+describe("trap bar and plate counts", () => {
+  it("spots a trap bar whatever the wording", () => {
+    expect(isTrapBar({ equipment: "Trap Bar" })).toBe(true);
+    expect(isTrapBar({ equipment: "Barbell", name: "Hex Bar Deadlift" })).toBe(true);
+    expect(isTrapBar({ equipment: "Barbell", name: "Back Squat" })).toBe(false);
+    expect(defaultBarFor({ equipment: "trap bar" })).toBe(25);
+    expect(usesPlates({ equipment: "Trap Bar" })).toBe(true);
+  });
+  it("groups plates per side", () => {
+    expect(plateCounts([20, 20, 2.5])).toEqual([{ kg: 20, n: 2 }, { kg: 2.5, n: 1 }]);
+    expect(plateCounts([])).toEqual([]);
   });
 });
