@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EXERCISES } from "./data/exercises";
 import { alternativesFor, exerciseById, filterLibrary, searchExercises } from "./library";
+import { regionsForMuscle } from "./muscleMap";
 
 describe("searchExercises", () => {
   it("finds an exercise by alias and reports which alias matched", () => {
@@ -54,10 +55,24 @@ describe("filterLibrary", () => {
 
 describe("the movement library", () => {
   it("has the 15 starter movements under their original ids, then the sheet", () => {
-    expect(EXERCISES).toHaveLength(654);
+    expect(EXERCISES).toHaveLength(765);
     expect(exerciseById(1).name).toBe("Barbell Back Squat");
     expect(exerciseById(15).name).toBe("Trap Bar Deadlift");
     expect(EXERCISES.map((e) => e.id)).toEqual(EXERCISES.map((_, i) => i + 1));
+  });
+
+  it("gives every movement a full how-to: muscles on the body map, steps, coaching tips and a common mistake", () => {
+    const missing = EXERCISES.filter(
+      (e) => !e.muscles.length || e.muscles.some((m) => !regionsForMuscle(m).length) || (e.steps?.length ?? 0) < 3 || e.cues.length < 2 || !e.commonMistake,
+    );
+    expect(missing.map((e) => `${e.id} ${e.name}`)).toEqual([]);
+  });
+
+  it("has the everyday gym staples trainers program", () => {
+    for (const name of ["Machine Chest Press", "Machine Shoulder Press", "Close-Grip Lat Pulldown", "Seated Machine Row", "Hip Thrust Machine", "Smith Machine Bench Press", "Crunch", "Kettlebell Press", "Incline Treadmill Walk"])
+      expect(EXERCISES.some((e) => e.name === name)).toBe(true);
+    expect(exerciseById(655).name).toBe("Machine Chest Press");
+    expect(searchExercises("chest press machine")[0]?.exercise.name).toBe("Machine Chest Press");
   });
 
   it("has unique names", () => {

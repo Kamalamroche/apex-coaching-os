@@ -115,7 +115,7 @@ export const TOUR: Tour[] = [
   {
     id: "build", tab: "Programme builder", icon: "build",
     title: "Write programmes the way you think.",
-    body: "Drag from a library of 654 exercises, build supersets and circuits, then reuse your best weeks as templates. Import a PDF or paste your notes to start faster.",
+    body: "Drag from a library of 765 exercises, build supersets and circuits, then reuse your best weeks as templates. Import a PDF or paste your notes to start faster.",
     points: ["Sets, reps, load, RPE and rest per set", "Last session's numbers beside every exercise", "Templates, week tools and PDF import"],
     shot: "/site/coach-builder-dark.webp", alt: "The APEX programme builder with a lower body strength session and the exercise library",
   },
@@ -244,7 +244,7 @@ export const PLANS = [
 /* Pricing "shop" (7 Dec 2026, from Kamal's product-page video IMG_7943): a dark card on the left with a grid of APEX
    pictures (one sprite, /site/price-grid.webp, 5 x 10 tiles: dark, white and colour tiles spread evenly: studio athletes, daylight athletes, food from Higgsfield sheets c09b05f2, 0196512f, 74e4be02) and the plan name, the buying column on the right. */
 export const SHOP_INSIDE: { icon: "plan" | "food" | "progress" | "chat" | "pay" | "phone"; title: string; body: string }[] = [
-  { icon: "plan", title: "Programmes", body: "Builder, 654 exercises with cues and steps, blocks and progressions." },
+  { icon: "plan", title: "Programmes", body: "Builder, 765 exercises with cues and steps, blocks and progressions." },
   { icon: "food", title: "Nutrition", body: "Targets, meal plans, recipes and food logs." },
   { icon: "progress", title: "Check-ins and progress", body: "Habits, photos, measurements and PBs." },
   { icon: "chat", title: "Messages", body: "Chat and voice notes with every client." },
@@ -267,7 +267,7 @@ export const FAQ = [
 ];
 
 /* "Why APEX" sliding panels (order since 3 Dec 2026: the phone film first, then the boxer photo, then You decide): three colour panels, one open at a time, each with a Higgsfield art piece that
-   moves gently (a short silent loop). Facts are real: 654 exercises, free for 3 clients, coach approves. */
+   moves gently (a short silent loop). Facts are real: 765 exercises, free for 3 clients, coach approves. */
 /* "Every feature" panel: bright APEX pictures stack up on a phone one by one, are pulled into the APEX mark, then come
    back out. Each card names one feature that is live in the app today. x, y and w are % of the phone screen. */
 export type FeatureCard = { label: string; x: number; y: number; w: number; r: number; src?: string; pos?: string;
