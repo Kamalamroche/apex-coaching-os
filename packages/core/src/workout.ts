@@ -12,7 +12,14 @@ export const defaultRestFor = (exercise: Exercise): number =>
 
 /** Next free block letter: A, B1/B2 and C in use → "D". */
 export const nextGroupLetter = (items: WorkoutItem[]): string =>
-  String.fromCharCode(65 + new Set(items.map((i) => i.group[0])).size);
+  blockLetter(new Set(items.filter((i) => !isWarmup(i)).map((i) => i.group[0])).size);
+
+/* Warm-up (30 Dec 2026): items labelled W1, W2… sit at the top of a day and run as a timed list before set 1.
+   Stored in the same group_label column, so no database change. The letter W is never used for a normal block. */
+export const isWarmup = (item: Pick<WorkoutItem, "group">): boolean => /^W\d*$/.test(item.group);
+
+/** Block letters A, B, C… skipping W, which marks the warm-up. */
+export const blockLetter = (n: number): string => String.fromCharCode(65 + n + (n >= 22 ? 1 : 0));
 
 export function addExercise(workout: Workout, exercise: Exercise, key = newKey()): Workout {
   const item: WorkoutItem = {
@@ -31,19 +38,40 @@ export function addExercise(workout: Workout, exercise: Exercise, key = newKey()
 
 /** Re-letters blocks top to bottom after an insert, move or link: a run of items sharing a letter
     is one block, so A, B1/B2, C… A block of one has no number; a superset is numbered 1, 2, 3. */
-export function relabelGroups(items: WorkoutItem[]): WorkoutItem[] {
+export function relabelGroups(all: WorkoutItem[]): WorkoutItem[] {
+  // The warm-up always leads, numbered W1, W2…; everything else is lettered from A.
+  const warm = all.filter(isWarmup).map((it, n) => (it.group === `W${n + 1}` ? it : { ...it, group: `W${n + 1}` }));
+  const items = all.filter((it) => !isWarmup(it));
   const runs: WorkoutItem[][] = [];
   items.forEach((it, i) => {
     const prev = items[i - 1];
     if (prev && prev.group[0] === it.group[0]) runs.at(-1)?.push(it);
     else runs.push([it]);
   });
-  return runs.flatMap((run, r) =>
+  return [...warm, ...runs.flatMap((run, r) =>
     run.map((it, n) => {
-      const group = String.fromCharCode(65 + r) + (run.length > 1 ? String(n + 1) : "");
+      const group = blockLetter(r) + (run.length > 1 ? String(n + 1) : "");
       return group === it.group ? it : { ...it, group };
     }),
-  );
+  )];
+}
+
+/** Moves an exercise into the warm-up (at its end) or back out (to the first main block). */
+export function toggleWarmup(workout: Workout, key: string): Workout {
+  const item = workout.items.find((it) => it.key === key);
+  if (!item) return workout;
+  const others = workout.items.filter((it) => it.key !== key);
+  const warmCount = others.filter(isWarmup).length;
+  // Into the warm-up: one plain move, no load, no rest, no circuit or per-set plan.
+  const { blockStyle: _style, setPlan: _plan, ...plain } = item;
+  const moved: WorkoutItem = isWarmup(item) ? { ...plain, group: "#" } : { ...plain, group: "W", kg: 0, restSeconds: 0 };
+  return { ...workout, items: relabelGroups([...others.slice(0, warmCount), moved, ...others.slice(warmCount)]) };
+}
+
+/** The warm-up moves and the training that follows them. */
+export function splitWarmup<W extends Workout>(workout: W): { warmup: WorkoutItem[]; main: W } {
+  const warmup = workout.items.filter(isWarmup);
+  return { warmup, main: warmup.length ? { ...workout, items: workout.items.filter((it) => !isWarmup(it)) } : workout };
 }
 
 /** Joins an item to the block above it as a superset, or splits it out if it is already in one. */
@@ -128,7 +156,7 @@ export const removeItem = (workout: Workout, key: string): Workout => ({
 export const swapExercise = (workout: Workout, key: string, exerciseId: number): Workout =>
   updateItem(workout, key, { exerciseId, lastTime: "New exercise" });
 
-export const isSuperset = (item: WorkoutItem): boolean => item.group.length > 1;
+export const isSuperset = (item: WorkoutItem): boolean => item.group.length > 1 && !isWarmup(item);
 
 /* ---------- AI adjustments ----------
    Each proposal is a pure function so the coach sees an exact diff before accepting.

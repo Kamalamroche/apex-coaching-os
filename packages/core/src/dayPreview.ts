@@ -1,4 +1,5 @@
 import type { SessionSets } from "./session";
+import { isWarmup } from "./workout";
 import type { Exercise, Workout, WorkoutItem } from "./types";
 
 /* What a training day holds, for the preview before it starts and the overview inside the player. Pure: the caller passes the exercise lookup. */
@@ -11,6 +12,8 @@ export interface PreviewRow {
   line: string;
   /** True when this row shares its block letter (A1, A2) with another row: a superset or circuit. */
   linked: boolean;
+  /** Part of the coach's warm-up, run before set 1. */
+  warmup: boolean;
 }
 
 export interface DayPreview {
@@ -39,7 +42,8 @@ export function dayPreview(workout: Pick<Workout, "items" | "minutes">, exercise
     group: it.group,
     exercise: exerciseFor(it),
     line: prescriptionLine(it, unit, fmt),
-    linked: (letters.get(groupLetter(it.group)) ?? 0) > 1,
+    linked: !isWarmup(it) && (letters.get(groupLetter(it.group)) ?? 0) > 1,
+    warmup: isWarmup(it),
   }));
   const equipment: string[] = [];
   for (const r of rows) {
@@ -49,7 +53,7 @@ export function dayPreview(workout: Pick<Workout, "items" | "minutes">, exercise
   return {
     rows,
     exercises: new Set(workout.items.map((i) => i.exerciseId)).size,
-    sets: workout.items.reduce((n, i) => n + i.sets, 0),
+    sets: workout.items.filter((i) => !isWarmup(i)).reduce((n, i) => n + i.sets, 0),
     minutes: workout.minutes,
     equipment,
   };

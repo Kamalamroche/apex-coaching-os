@@ -1,6 +1,6 @@
 import { dayPreview, exerciseFor, exerciseProgress, type Exercise, type SessionSets, type Workout } from "@apex/core";
 import { Icons, Label, Sheet, SwipeStart, useUnits } from "@apex/ui";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { ExerciseInfoSheet } from "./ExerciseCard";
 
 /** One exercise row: picture, name, sets × reps. Shared by the day preview and the in-workout overview. */
@@ -24,7 +24,7 @@ export function DayPreviewSheet({ workout, when, state, onStart, onClose }: {
       <h2 className="h2">{workout.name}</h2>
       <div className="dp-facts">
         <span style={{ ["--tint" as string]: "var(--viz-1)" }}><Icons.clock /><b className="num">{p.minutes}</b> min</span>
-        <span style={{ ["--tint" as string]: "var(--viz-2)" }}><Icons.figure /><b className="num">{p.rows.length}</b> exercises</span>
+        <span style={{ ["--tint" as string]: "var(--viz-2)" }}><Icons.figure /><b className="num">{p.rows.filter((r) => !r.warmup).length}</b> exercises</span>
         <span style={{ ["--tint" as string]: "var(--viz-3)" }}><Icons.check /><b className="num">{p.sets}</b> sets</span>
       </div>
       {p.equipment.length > 0 && (
@@ -32,14 +32,18 @@ export function DayPreviewSheet({ workout, when, state, onStart, onClose }: {
       )}
       <ol className="dp-list">
         {p.rows.map((r, i) => (
-          <li key={r.key} className={r.linked ? "linked" : undefined}>
+          <Fragment key={r.key}>
+          {r.warmup && i === 0 && <li className="dp-sect"><Icons.flame width={14} height={14} /> Warm-up, before set 1</li>}
+          {!r.warmup && p.rows[i - 1]?.warmup && <li className="dp-sect dp-train"><Icons.train width={14} height={14} /> Training</li>}
+          <li className={r.linked ? "linked" : r.warmup ? "warm" : undefined}>
             <button className="dp-row" onClick={() => setInfo(r.exercise)} aria-label={`${r.exercise.name}, ${r.line}. Open anatomy and how-to`}>
-              <span className="dp-no num">{r.linked ? r.group : i + 1}</span>
+              <span className="dp-no num">{r.linked || r.warmup ? r.group : i + 1 - p.rows.filter((x) => x.warmup).length}</span>
               <PreviewThumb exercise={r.exercise} />
               <span className="grow"><b>{r.exercise.name}</b><span className="small num">{r.line}</span>{r.exercise.muscles.length > 0 && <span className="tiny">{r.exercise.muscles.slice(0, 3).join(" · ")}</span>}</span>
               <Icons.forward />
             </button>
           </li>
+          </Fragment>
         ))}
       </ol>
       {state === "today" && onStart && (
