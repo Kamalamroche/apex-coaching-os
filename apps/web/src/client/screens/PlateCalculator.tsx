@@ -55,7 +55,7 @@ export function PlateStrip({ exercise, kg, barKg, onOpen }: { exercise: Exercise
   const counts = plateCounts(load.perSide);
   return (
     <button className="plate-strip" onClick={onOpen} aria-label={`Load the bar for ${exercise.name}: ${barName} ${bar} ${unit}, each side ${describePlates(load.perSide) || "no plates"}. Open the plate calculator`}>
-      <span className="ps-ico"><Icons.plates /></span>
+      <img className="ps-art" src="/home/plates.webp" alt="" />
       <span className="ps-body">
         <span className="ps-top"><b>Load the bar</b><span className="tiny">{barName} {bar} {unit}</span></span>
         <span className="ps-plates">

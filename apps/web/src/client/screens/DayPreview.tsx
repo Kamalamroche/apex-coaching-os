@@ -21,7 +21,7 @@ export function DayPreviewSheet({ workout, when, state, onStart, onClose }: {
   return (
     <Sheet onClose={onClose} label={`${workout.name}: what's in it`}>
       <div className="row"><Label kind="dec">Coach decision</Label><span className="tiny">{when}{state === "done" ? " · done" : state === "next" ? " · planned" : " · today"}</span></div>
-      <h2 className="h2">{workout.name}</h2>
+      <div className="dp-hero"><h2 className="h2">{workout.name}</h2><img className="art-pop" src="/home/stopwatch.webp" alt="" /></div>
       <div className="dp-facts">
         <span style={{ ["--tint" as string]: "var(--viz-1)" }}><Icons.clock /><b className="num">{p.minutes}</b> min</span>
         <span style={{ ["--tint" as string]: "var(--viz-2)" }}><Icons.figure /><b className="num">{p.rows.filter((r) => !r.warmup).length}</b> exercises</span>
@@ -68,7 +68,8 @@ export function WorkoutOverviewSheet({ workout, sets, current, onPick, onClose }
   return (
     <Sheet onClose={onClose} label="Workout overview">
       <div className="row"><Label kind="data">Data</Label><span className="tiny num">{doneSets} of {p.sets} sets done</span></div>
-      <h2 className="h2">{workout.name}</h2>
+      <div className="dp-hero"><h2 className="h2">{workout.name}</h2><img className="art-pop" src="/home/kettlebell.webp" alt="" /></div>
+      <div className="hm-bar dp-prog" aria-hidden="true"><i style={{ width: `${p.sets ? Math.round((doneSets / p.sets) * 100) : 0}%` }} /></div>
       <ol className="dp-list">
         {p.rows.map((r, i) => {
           const g = prog[i];

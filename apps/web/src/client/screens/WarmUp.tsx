@@ -46,8 +46,8 @@ export function WarmUp({ items, coachName, onDone, onExit }: { items: WorkoutIte
           <span className="row" style={{ gap: 8 }}><Label kind="dec">Coach decision</Label><span className="tiny">from {coachName}</span></span>
         </div>
         <div className="wu-head">
-          <span className="wu-ico"><Icons.flame /></span>
-          <div><h1 className="h1">Warm-up</h1><p className="small">{items.length} move{items.length === 1 ? "" : "s"} · about {minutes} min, then your first set</p></div>
+          <div className="grow"><span className="tiny wu-kick">Before set 1</span><h1 className="h1">Warm-up</h1><p className="small">{items.length} move{items.length === 1 ? "" : "s"} · about {minutes} min, then your first set</p></div>
+          <img className="art-pop" src="/home/warmup.webp" alt="" />
         </div>
         {timer && (
           <div className="wu-timer" role="timer" aria-live="polite">
