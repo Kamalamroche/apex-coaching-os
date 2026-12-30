@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { Icons } from "./icons";
+import { markSwiped } from "./swipe";
 
 /** Swipe-to-start control. Drag the knob to the end to start; a tap, Enter or Space also starts it,
     so it works with a mouse, a keyboard and a screen reader. `solid` is for use on a plain card instead of a photo. */
@@ -26,6 +27,7 @@ export function SwipeStart({ label, onStart, disabled, solid }: { label: string;
     if (!d) return;
     if (d.moved && dx < d.max * 0.8) { setDx(0); return; }
     setDx(d.max);
+    if (d.moved) markSwiped();
     setTimeout(onStart, 160);
   };
 

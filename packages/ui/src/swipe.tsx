@@ -1,4 +1,4 @@
-import { swipeIntent, swipeRowOffset, swipeRowProgress, type SwipeDir, type SwipeOptions } from "@apex/core";
+import { swipeIntent, swipeRowOffset, swipeRowProgress, tipDismissed, tipShouldShow, type SwipeDir, type SwipeOptions } from "@apex/core";
 import { useRef, useState, type CSSProperties, type HTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import "./pageLook.css";
 
@@ -10,6 +10,10 @@ const typing = (t: EventTarget | null) => t instanceof Element && !!t.closest("i
 
 /** Pointer handlers that read a finished swipe on an element (touch and pen; a mouse drag only with `mouse`).
     Sideways swipes set touch-action so the page still scrolls up and down under the finger. */
+const SWIPED = "apex.swiped";
+/** Remember that this person has swiped at least once, so swipe tips stop coming back. */
+export function markSwiped() { try { localStorage.setItem(SWIPED, "1"); } catch { /* private mode */ } }
+
 export function useSwipe(on: Partial<Record<SwipeDir, () => void>>, opts: SwipeOptions & { mouse?: boolean } = {}) {
   const start = useRef<{ x: number; y: number; t: number } | null>(null);
   const handlers = useRef(on);
@@ -27,7 +31,7 @@ export function useSwipe(on: Partial<Record<SwipeDir, () => void>>, opts: SwipeO
       start.current = null;
       if (!s) return;
       const dir = swipeIntent(e.clientX - s.x, e.clientY - s.y, performance.now() - s.t, opts);
-      if (dir && handlers.current[dir]) handlers.current[dir]!();
+      if (dir && handlers.current[dir]) { markSwiped(); handlers.current[dir]!(); }
     },
     onPointerCancel: () => { start.current = null; },
   };
@@ -77,7 +81,7 @@ export function SwipeRow({ children, right, left, className = "", ...rest }: { c
   const up = () => {
     const d = drag.current;
     drag.current = null;
-    if (d?.on && swipeRowProgress(dx, width) >= 1) act?.onAct();
+    if (d?.on && swipeRowProgress(dx, width) >= 1 && act) { markSwiped(); act.onAct(); }
     setDx(0);
   };
 
@@ -106,9 +110,10 @@ export function SwipeRow({ children, right, left, className = "", ...rest }: { c
 /** A small line that teaches a swipe once, then stays quiet: hidden after the first time it is dismissed or used. */
 export function SwipeTip({ id, children }: { id: string; children: ReactNode }) {
   const key = `apex.swipetip.${id}`;
-  const [shown, setShown] = useState(() => { try { return !localStorage.getItem(key); } catch { return false; } });
+  // "Got it" hides the tip; it comes back after a week (twice at most) only if the person still hasn't swiped.
+  const [shown, setShown] = useState(() => { try { return tipShouldShow(localStorage.getItem(key), !!localStorage.getItem(SWIPED), Date.now()); } catch { return false; } });
   if (!shown) return null;
-  const hide = () => { setShown(false); try { localStorage.setItem(key, "1"); } catch { /* private mode */ } };
+  const hide = () => { setShown(false); try { localStorage.setItem(key, tipDismissed(localStorage.getItem(key), Date.now())); } catch { /* private mode */ } };
   return (
     <div className="swr-tip" role="note">
       <span className="swr-tip-hand" aria-hidden="true" />

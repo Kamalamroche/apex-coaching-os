@@ -1,7 +1,7 @@
 import {
   EXERCISES, bestMoment, carsLifted, topSet, muscleHighlights,
   HERO_IMAGES, afterSet, blockAt, heroForExercise, blockLabel, buildSummary, distanceMetres, completedSets, countPersonalBests, defaultBarFor, exerciseFor, formatRest, initialSets, isPersonalBest,
-  sessionVolume, setTargets, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
+  sessionVolume, setTargets, previousShort, workoutDraft, VOICE_HELP, cuesLine, introLine, loggedLine, restStartLine, restTickLine, spokenTarget, type SpokenSet, type VoiceCommand, shareCardData, summaryMessage, stravaStrengthPost, timedSeconds, totalSets, usesPlates, type ExerciseComment, type Readiness, type SessionLog, type SessionSets, type SetEntry, type TrainingHistory, type Workout,
 } from "@apex/core";
 import { BestMoment, CarsMoment, MuscleMap, MetricRow, MetricRows, CountUp, DemoClip, Icons, PocketLock, HeroBackdrop, Sheet, YoutubePlayer, LiquidPill, Rolling, Celebrate, WeightWheel, WheelInput, SwipeRow, SwipeStart, SwipeTip, Tint, useSwipe, useUnits } from "@apex/ui";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -263,6 +263,8 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   // The plate calculator opens on the next set still to do.
   const nextSet = itemSets.find((s) => !s.done) ?? itemSets.at(-1);
   const plateKg = Number(nextSet?.kg.replace(",", ".")) || it.kg;
+  // Last time's figure, shown small on every set row so it's in view while choosing the weight.
+  const prev = previousShort(u.kt(it.lastTime));
 
   const next = w.items[idx + 1];
   const hero = HERO_IMAGES[heroForExercise(ex)];
@@ -344,7 +346,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
                   <span className="tiny" style={{ textAlign: "center" }}>BW</span>
                 )}
                 <WheelInput id={`pr-${it.key}-${i}`} className="cell" title={`Set ${i + 1} ${workSecs ? "seconds" : distanceMetres(it.reps) ? "metres" : "reps"}`} unit={workSecs ? "s" : distanceMetres(it.reps) ? "m" : "reps"} min={0} max={distanceMetres(it.reps) ? 5000 : workSecs ? 600 : 100} step={distanceMetres(it.reps) ? 10 : workSecs ? 5 : 1} fallback={Number(targets[i]?.reps ?? it.reps) || 8} value={s.reps} onChange={(v) => patchSet(i, { reps: v })} />
-                <span className="num tiny" style={{ textAlign: "center" }}>{targets[i]?.reps ?? it.reps}{it.setPlan && targets[i]?.kg ? <><br />{u.fw(targets[i]?.kg ?? 0)}</> : null}</span>
+                <span className="num tiny pl-tgt" style={{ textAlign: "center" }}>{targets[i]?.reps ?? it.reps}{it.setPlan && targets[i]?.kg ? <><br />{u.fw(targets[i]?.kg ?? 0)}</> : null}{prev && <small className="pl-prev" title={`Last time: ${u.kt(it.lastTime)}`}>last {prev}</small>}</span>
                 <button className={`tick ${s.done ? "on" : ""}`} onClick={() => toggle(i)} aria-label={`Complete set ${i + 1}`}><Icons.check width={20} height={20} strokeWidth={2.25} /></button>
               </div>
             </SwipeRow>
