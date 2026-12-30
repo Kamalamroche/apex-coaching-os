@@ -5,6 +5,7 @@ import { INITIAL_PROGRESS } from "./data/progress";
 import { INITIAL_HISTORY, INITIAL_MESSAGES, INITIAL_WORKOUT } from "./data/workout";
 import { dayWorkout, programFromWorkout, sortDays, withDayWorkout } from "./program";
 import { nextHistory } from "./summary";
+import type { DoneDays } from "./planDone";
 import type { Message, Program, SessionLog, TrainingHistory, Workout } from "./types";
 import type { SessionSets } from "./session";
 
@@ -27,6 +28,8 @@ export interface ApexState {
   history: TrainingHistory;
   /** Check-ins, measurements and photos of the client being coached. */
   progress: ProgressState;
+  /** Programme days the client has finished: day key → when (ISO). Missing on older saved state. */
+  done?: DoneDays;
 }
 
 export interface ApexStore {
@@ -145,7 +148,7 @@ export function createDemoStore(
     selectDay: (key) => update((s) => withProgram(s, s.program, key)),
     saveProgram: (program, activeDay) => update((s) => withProgram(s, program, activeDay)),
     startProgram: (program) => update((s) => withProgram({ ...s, log: null }, program, "")),
-    finishSession: (log, sets, extra) => update((s) => (extra ? { ...s, history: nextHistory(s.history, log, extra, sets) } : { ...s, log, history: nextHistory(s.history, log, s.workout, sets) })),
+    finishSession: (log, sets, extra) => update((s) => (extra ? { ...s, history: nextHistory(s.history, log, extra, sets) } : { ...s, log, history: nextHistory(s.history, log, s.workout, sets), done: { ...s.done, [s.activeDay]: new Date().toISOString() } })),
     sendMessage: (from, text) => update((s) => ({ ...s, messages: [...s.messages, { from, text, time: "Now" }] })),
     async sendVoice(from, audio, seconds) {
       // The demo keeps the recording in the page itself, so it still plays after a reload.

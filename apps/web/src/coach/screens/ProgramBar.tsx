@@ -1,6 +1,6 @@
-import { DAY_NAMES, addDay, copyWeek, firstName, nextBlock, weeksLeft, daysInWeek, deleteWeek, freeDayIndex, removeDay, type Program } from "@apex/core";
+import { DAY_NAMES, dayStatus, doneLabel, weekDone, weekDoneLine, addDay, copyWeek, firstName, nextBlock, weeksLeft, daysInWeek, deleteWeek, freeDayIndex, removeDay, type Program } from "@apex/core";
 import { useApexState } from "@apex/core/react";
-import { Label, Sheet } from "@apex/ui";
+import { Icons, Label, Sheet } from "@apex/ui";
 import { useState, type ReactNode } from "react";
 import { useStore } from "../../data/StoreContext";
 import { useAppInfo } from "../../app/AppContext";
@@ -8,7 +8,7 @@ import { useAppInfo } from "../../app/AppContext";
 /** Weeks and days of the program. Pick a day to edit it; add days, copy a week forward (as is or progressed), remove. */
 export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onShelf, startBlock, askAi }: { /** "Ask Claude" about this client, when an assistant is connected. */ askAi?: ReactNode; say: (m: string) => void; onTemplates: () => void; onCopilot: () => void; onPlan?: () => void; /** Live coaches with other clients: copy the whole programme to them. */ onCopyTo?: () => void; /** Put this day on the client shelf as an extra session. */ onShelf?: () => void; /** Open the next-block sheet straight away (from the Brief). */ startBlock?: boolean }) {
   const store = useStore();
-  const { program, activeDay, workout } = useApexState(store);
+  const { program, activeDay, workout, done = {} } = useApexState(store);
   const [week, setWeek] = useState(workout.week);
   const [tools, setTools] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -71,9 +71,11 @@ export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onSh
       <div className="pb-weeks" role="tablist" aria-label="Weeks">
         {weeks.map((w) => {
           const n = daysInWeek(program, w).length;
+          const wd = weekDone(program, done, w);
+          const all = n > 0 && wd.done === n;
           return (
-            <button key={w} role="tab" aria-selected={w === week} className={`pb-week ${w === week ? "on" : ""} ${n ? "" : "empty"}`} onClick={() => pickWeek(w)}>
-              <span>W{w}</span><i>{n ? `${n}d` : "–"}</i>
+            <button key={w} role="tab" aria-selected={w === week} className={`pb-week ${w === week ? "on" : ""} ${n ? "" : "empty"} ${all ? "all" : ""}`} onClick={() => pickWeek(w)} aria-label={`Week ${w}${n ? `, ${wd.done} of ${n} done` : ""}`}>
+              <span>W{w}</span><i>{n ? (wd.done || wd.missed ? `${wd.done}/${n}` : `${n}d`) : "–"}</i>
             </button>
           );
         })}
@@ -89,13 +91,21 @@ export function ProgramBar({ say, onTemplates, onCopilot, onPlan, onCopyTo, onSh
       </div>
       </div>
       <div className="pb-days">
-        {days.map((d) => (
-          <button key={d.key} className={`pb-day ${d.key === activeDay ? "on" : ""}`} onClick={() => store.selectDay(d.key)}>
-            <b>{DAY_NAMES[d.dayIndex]}</b><span>{d.name}</span>
-          </button>
-        ))}
+        {days.map((d) => {
+          const st = dayStatus(program, done, d.key);
+          return (
+            <button key={d.key} className={`pb-day ${d.key === activeDay ? "on" : ""} ${st}`} onClick={() => store.selectDay(d.key)}>
+              <b>{DAY_NAMES[d.dayIndex]}{st === "done" && <i className="pb-tick" aria-hidden="true"><Icons.check width={10} height={10} /></i>}</b><span>{d.name}</span>
+              {st !== "planned" && <em>{st === "done" ? doneLabel(done[d.key]!) : "Skipped"}</em>}
+            </button>
+          );
+        })}
         {free !== null && <button className="pb-day add" onClick={() => setAdding(true)}>+ Day</button>}
       </div>
+      {(() => {
+        const line = weekDoneLine(weekDone(program, done, week));
+        return line && Object.keys(done).length > 0 ? <div className="pb-done tiny"><Label kind="data">Data</Label> Week {week}: {line}</div> : null;
+      })()}
 
       {adding && (
         <Sheet onClose={() => setAdding(false)} label="Add a training day">

@@ -1,5 +1,5 @@
 import {
-  FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, fitsWhatsLeft, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost, recipeOfTheDay, searchRecipes,
+  FOODS, MAX_PLAN_DAYS, MAX_RECIPE_STEPS, MEALS, RECIPES, dietMisses, dietWarning, filterRecipes, notesClash, newCoachRecipe, recipeProblem, fitsWhatsLeft, mealLogged, mealTotals, newPlanDay, planDayTotals, planItemFromFood, planItemFromRecipe, recipeById, recipeMacros, recipePhoto, sampleMealPlan, searchFoods, shoppingList, fridgeFoods, planDayFor, recipesFromFridge, workoutFuel, EATING_OUT, formatPence, isBudget, planCost, recipeCost, recipeOfTheDay, searchRecipes, generateMealPlan, swapMeal, dayFit, type DayFit,
   type FoodEntry, type Meal, type MealPlan, type NutritionTargets, type PlanItem, type Recipe, type RecipeTag,
 } from "@apex/core";
 import { PlateTotal } from "./FoodScanParts";
@@ -299,6 +299,9 @@ export function CoachPlanEditor({ plan, targets, name, onSave, diet = [], foodNo
   const [amount, setAmount] = useState(1);
   const [library, setLibrary] = useState(false);
   const { recipes: coach, api: recipeApi, reload } = useCoachRecipes();
+  /** Set while the draft is a plan APEX built: its seed and number of days, for "Try another". */
+  const [built, setBuilt] = useState<{ seed: number; days: number; gaps: number } | null>(null);
+  const [buildDays, setBuildDays] = useState(2);
   const changed = JSON.stringify(draft) !== JSON.stringify(plan);
   const librarySheet = library && recipeApi ? <CoachRecipesSheet recipes={coach} api={recipeApi} onChanged={reload} onClose={() => setLibrary(false)} /> : null;
   const dietNote = diet.length || foodNotes.trim() ? (
@@ -317,6 +320,28 @@ export function CoachPlanEditor({ plan, targets, name, onSave, diet = [], foodNo
     return w ? { text: w, allergy: false } : null;
   };
   const warnTag = (r: Recipe) => { const w = warnFor(r); return w ? <span className={`plan-warn tiny${w.allergy ? " allergy" : ""}`}> · {w.text}</span> : null; };
+  /** Targets for a plan day: the rest-day ones on a day called "Rest day", when the coach set them. */
+  const targetFor = (day: { name: string }) => (targets ? (targets.restDay && /rest/i.test(day.name) ? targets.restDay : targets) : null);
+  const build = (seed: number, days = buildDays) => {
+    if (!targets) return;
+    const g = generateMealPlan({ targets, restDay: targets.restDay ?? null, diet, notes: foodNotes, days, coach, seed });
+    setDraft({ ...g.plan, note: draft?.note ?? "" });
+    setDayId(g.plan.days[0]!.id);
+    setAdding(null);
+    setBuilt({ seed, days, gaps: g.gaps.length });
+  };
+  const builder = (
+    <div className="plan-gen stack" style={{ gap: 8 }}>
+      <div className="sect" style={{ marginBottom: 0 }}><span className="h3"><Icons.spark width={15} height={15} style={{ verticalAlign: -2, color: "var(--ai)" }} /> Build it for me</span><Label kind="ai">AI suggestion</Label></div>
+      {targets ? <>
+        <div className="small">APEX fills each day from the recipes to hit {targets.kcal.toLocaleString("en-GB")} kcal and {targets.proteinG} g protein{targets.restDay ? ` (${targets.restDay.kcal.toLocaleString("en-GB")} kcal on rest days)` : ""}, inside {name}'s diet and notes. You check and swap before it's sent.</div>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="chips" role="group" aria-label="Plan days">{[2, 3, 4].map((n) => <button key={n} type="button" className={`chip ${buildDays === n ? "on" : ""}`} aria-pressed={buildDays === n} onClick={() => setBuildDays(n)}>{n} days</button>)}</div>
+          <button className="btn act sm" onClick={() => build(Date.now() % 100000)}><Icons.spark width={14} height={14} /> Build plan</button>
+        </div>
+      </> : <div className="small">Set {name}'s calorie and protein targets above first, then APEX can build the plan around them.</div>}
+    </div>
+  );
 
   if (!draft) {
     return (
@@ -324,6 +349,7 @@ export function CoachPlanEditor({ plan, targets, name, onSave, diet = [], foodNo
         <div className="sect" style={{ marginBottom: 0 }}><h3 className="h3">Meal plan</h3><Label kind="dec">Coach decision</Label></div>
         <div className="small">Give {name} a plan to follow: they tick meals off in one tap and get a shopping list.</div>
         {dietNote}
+        {builder}
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <button className="btn act" onClick={() => { const p = sampleMealPlan(); setDraft(p); setDayId(p.days[0]!.id); }}>Start from APEX starter plan</button>
           <button className="btn" onClick={() => { const d = newPlanDay(0); setDraft({ days: [d], note: "", updatedAt: new Date().toISOString() }); setDayId(d.id); }}>Blank plan</button>
@@ -366,9 +392,13 @@ export function CoachPlanEditor({ plan, targets, name, onSave, diet = [], foodNo
       <div className={`plan-total tiny${targets && Math.abs(total.kcal - targets.kcal) > targets.kcal * 0.1 ? " off" : ""}`}>
         <span>{diff(total.kcal, targets?.kcal)} kcal</span><span>P {diff(total.proteinG, targets?.proteinG)}</span><span>C {diff(total.carbsG, targets?.carbsG)}</span><span>F {diff(total.fatG, targets?.fatG)}</span>
       </div>
+      {built && <BuiltNote fits={draft.days.flatMap((x) => { const t = targetFor(x); return t ? [{ ...dayFit(x, t), name: x.name }] : []; })} gaps={built.gaps} onAgain={() => build(built.seed + 7, built.days)} onClear={() => setBuilt(null)} />}
+      {!built && targets && <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => { if (!changed && !plan || confirm("Replace this plan with one APEX builds?")) build(Date.now() % 100000); }}><Icons.spark width={13} height={13} style={{ verticalAlign: -2 }} /> Build a new plan for me</button>}
       {MEALS.map((m) => (
         <div key={m.key} className="plan-meal" style={{ ["--tone" as string]: MEAL_TONE[m.key] }}>
-          <div className="plan-meal-head"><span className="tiny caps">{m.label}</span><span className="tiny num">{r0(mealTotals(d.meals[m.key]).kcal)} kcal</span></div>
+          <div className="plan-meal-head"><span className="tiny caps">{m.label}</span><span className="tiny num">{r0(mealTotals(d.meals[m.key]).kcal)} kcal</span>
+            {targetFor(d) && d.meals[m.key].some((i) => i.recipeId) && <button className="plan-swap tiny" aria-label={`Swap ${m.label.toLowerCase()} for another recipe`} onClick={() => { const t = targetFor(d)!; const next = swapMeal(d, m.key, t, { diet, notes: foodNotes, coach }); if (next) setDraft({ ...draft, days: draft.days.map((x) => (x.id === d.id ? next : x)) }); }}><Icons.swap width={13} height={13} /> Swap</button>}
+          </div>
           {d.meals[m.key].map((i) => {
             const rec = i.recipeId ? recipeById(i.recipeId, coach) : undefined;
             return (
@@ -407,6 +437,22 @@ export function CoachPlanEditor({ plan, targets, name, onSave, diet = [], foodNo
       {plan && <button className="link" style={{ alignSelf: "flex-start", color: "var(--crit)" }} onClick={() => { if (confirm(`Remove ${name}'s meal plan?`)) { onSave(null); setDraft(null); } }}>Remove plan</button>}
       {!plan && <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setDraft(null)}>Cancel</button>}
     </section>
+  );
+}
+
+/** Under a plan APEX built: how close each day is, and "Try another". */
+function BuiltNote({ fits, gaps, onAgain, onClear }: { fits: (DayFit & { name: string })[]; gaps: number; onAgain: () => void; onClear: () => void }) {
+  return (
+    <div className="plan-built">
+      <div className="row" style={{ gap: 8, alignItems: "center" }}><Label kind="ai">AI suggestion</Label><span className="tiny grow">Built from the recipes. Check it, swap any meal, then send.</span></div>
+      <div className="plan-fits">
+        {fits.map((f) => (
+          <span key={f.dayId} className={`plan-fit tiny${f.onTarget ? " ok" : ""}`}>{f.onTarget ? <Icons.check width={12} height={12} /> : <Icons.info width={12} height={12} />} {f.name}: <b className="num">{f.kcal.toLocaleString("en-GB")}</b> / {f.target.kcal.toLocaleString("en-GB")} kcal · <b className="num">{f.proteinG}</b> g protein</span>
+        ))}
+      </div>
+      {gaps > 0 && <div className="tiny plan-warn allergy">{gaps} meal{gaps === 1 ? "" : "s"} had no recipe inside the diet and notes. Add a food there yourself.</div>}
+      <div className="row" style={{ gap: 12 }}><button className="link" onClick={onAgain}><Icons.rotate width={13} height={13} style={{ verticalAlign: -2 }} /> Try another</button><button className="link" onClick={onClear}>Hide</button></div>
+    </div>
   );
 }
 
