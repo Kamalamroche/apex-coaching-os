@@ -12,6 +12,7 @@ import { FormCheckSheet } from "./FormCheck";
 import { ExerciseCommentSheet } from "./ExerciseComment";
 import { ExerciseInfoSheet } from "./ExerciseCard";
 import { PlateCalculator, PlateStrip } from "./PlateCalculator";
+import { WorkoutOverviewSheet } from "./DayPreview";
 import { ReadinessCheck } from "./Readiness";
 import { ShareWorkout } from "./ShareWorkout";
 import { DashClip } from "@apex/ui";
@@ -45,6 +46,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
   const [about, setAbout] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [plates, setPlates] = useState(false);
+  const [overview, setOverview] = useState(false);
   const [filming, setFilming] = useState(false);
   /* A coach's YouTube demo opens in YouTube's own player, never under our hero overlays. */
   const [watching, setWatching] = useState(false);
@@ -277,7 +279,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
           {nextClip && <video className="pl-preload" src={nextClip} muted playsInline preload="auto" aria-hidden="true" />}
           <div className="bar-top">
             <button className="gbtn round" onClick={onExit} aria-label="Exit workout"><Icons.close width={18} height={18} /></button>
-            <span className="gpill dim num">{done}/{total} sets · {idx + 1} of {w.items.length}</span>
+            <button className="gpill dim num pl-ov" onClick={() => setOverview(true)} aria-label={`${done} of ${total} sets done, exercise ${idx + 1} of ${w.items.length}. Open the workout overview`}><Icons.select width={13} height={13} /> {done}/{total} sets · {idx + 1} of {w.items.length}</button>
             {voice.supported.speak && <button className={`gbtn round${hf ? " on" : ""}`} onClick={() => (hf ? setLocked(true) : startHandsFree())} aria-label={hf ? "Hands-free on: lock for pocket" : "Start hands-free"}><Icons.headphones width={18} height={18} /></button>}
             <span className="gpill dim">{inBlock ? `${blockLabel(block.items)} · ${it.group}` : `Block ${it.group}`}</span>
           </div>
@@ -381,6 +383,7 @@ export function Player({ onExit, onDone, workout }: { onExit: () => void; onDone
         </Sheet>
       )}
       {about && <ExerciseInfoSheet exercise={ex} video={false} onClose={() => setAbout(false)} />}
+      {overview && <WorkoutOverviewSheet workout={w} sets={sets} current={idx} onPick={(i) => { setOverview(false); goTo(i); window.scrollTo(0, 0); }} onClose={() => setOverview(false)} />}
       {filming && <FormCheckSheet exerciseId={ex.id} exercise={ex.name} onClose={() => setFilming(false)} onSent={() => { setFilming(false); setFilmed((f) => ({ ...f, [ex.id]: true })); }} />}
       {plates && (
         <PlateCalculator exercise={ex} kg={plateKg} barKg={barKg[ex.id] ?? defaultBarFor(ex)} setBarKg={(kg) => setBarKg((b) => ({ ...b, [ex.id]: kg }))} onClose={() => setPlates(false)} />

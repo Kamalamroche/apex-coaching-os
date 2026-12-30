@@ -1743,3 +1743,27 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 :root .ps-plates{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 :root .plate-pill{display:inline-flex;align-items:baseline;gap:3px;padding:4px 10px;border-radius:999px;font-weight:800;font-size:15px;line-height:1.2}
 :root .plate-pill small{font-size:11px;font-weight:700;opacity:.85}
+
+/* Day preview + in-workout overview: one row per exercise, superset rows joined by a coloured rail. */
+:root .cv-open{all:unset;cursor:pointer;flex:1;min-width:0}
+:root .cv-open:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:8px}
+:root .pl-ov{border:0;cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:5px}
+:root .dp-facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+:root .dp-facts>span{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border-radius:16px;background:color-mix(in srgb,var(--tint) 10%,var(--card));border:1px solid color-mix(in srgb,var(--tint) 30%,var(--line));font-size:12px;color:var(--text2)}
+:root .dp-facts>span svg{width:16px;height:16px;color:var(--tint)}
+:root .dp-facts b{font-size:20px;color:var(--text);line-height:1}
+:root .dp-kit{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+:root .dp-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+:root .dp-list li{position:relative}
+:root .dp-list li.linked::before{content:"";position:absolute;left:-6px;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--viz-2)}
+:root .dp-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px 8px 8px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+:root .dp-row>svg:last-child{color:var(--text3);flex:none}
+:root .dp-row .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+:root .dp-row b{font-size:15px}
+:root .dp-no{display:grid;place-items:center;min-width:26px;height:26px;border-radius:9px;background:var(--bg2);font-size:12px;font-weight:800;color:var(--text2);flex:none}
+:root .dp-thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--site-paper2);flex:none}
+:root .dp-thumb.ico{display:grid;place-items:center;color:var(--text3)}
+:root .dp-count{font-weight:800;font-size:13px;color:var(--text2);flex:none}
+:root .dp-list li.now .dp-row{border-color:var(--act);box-shadow:0 0 0 1px var(--act) inset}
+:root .dp-list li.done .dp-no{background:var(--good);color:#fff}
+:root .dp-list li.done .dp-count{color:var(--good)}

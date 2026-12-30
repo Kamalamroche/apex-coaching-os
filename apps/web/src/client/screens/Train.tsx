@@ -8,6 +8,7 @@ import { Cardio } from "./Cardio";
 import { WorkoutTimer } from "./WorkoutTimer";
 import { PagePeek, useDashFrequency } from "../../app/DashParts";
 import { ExerciseCard } from "./ExerciseCard";
+import { DayPreviewSheet } from "./DayPreview";
 import { ShelfList } from "../../app/CoachingParts";
 import { useFeatures } from "../../data/features";
 import { useAppInfo } from "../../app/AppContext";
@@ -35,6 +36,7 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
   const refilter = (fn: () => void) => { fn(); setShown(PAGE); };
   const frequency = useDashFrequency();
   const tw = useTrainingWeek();
+  const [preview, setPreview] = useState<number | null>(null);
 
   const modes = (
     <div className="chips hm-seg" role="tablist" aria-label="Training type">
@@ -57,8 +59,9 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
   const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const week = program.days.filter((d) => d.week === workout.week).sort((a, b) => a.dayIndex - b.dayIndex);
   const schedule = week.length
-    ? week.map((d) => ({ date: DAY[d.dayIndex] ?? "", name: d.name, state: d.key === activeDay ? (log ? "done" : "today") : "next" }))
-    : [{ date: "Today", name: workout.name, state: log ? "done" : "today" }];
+    ? week.map((d) => ({ date: DAY[d.dayIndex] ?? "", name: d.name, day: d.key === activeDay ? workout : d as Workout, state: (d.key === activeDay ? (log ? "done" : "today") : "next") as "today" | "done" | "next" }))
+    : [{ date: "Today", name: workout.name, day: workout, state: (log ? "done" : "today") as "today" | "done" | "next" }];
+  const shownDay = preview !== null ? schedule[preview] : undefined;
   const todayIndex = (new Date().getDay() + 6) % 7;
   const plannedToday = week.length ? week.some((d) => d.dayIndex === todayIndex) : workout.items.length > 0;
   return (
@@ -77,13 +80,14 @@ export function Train({ start, startExtra, say }: { start: () => void; /** Start
           <ul className="cv-list">
             {schedule.map((r, i) => (
               <li key={r.date + r.name} className={r.state} style={{ ["--i" as string]: i }}>
-                <span className="grow"><small>{r.date}</small><b>{r.name}</b></span>
+                <button className="grow cv-open" onClick={() => setPreview(i)} aria-label={`${r.date} ${r.name}: see the exercises`}><small>{r.date} · {r.day.items.length} exercises · {r.day.minutes} min</small><b>{r.name}</b></button>
                 {r.state === "today" ? <button className="cv-go" onClick={start}><Icons.play width={14} height={14} /> Start</button> : r.state === "done" ? <span className="gpill dim"><Icons.check /> Done</span> : <small className="cv-plan">Planned</small>}
               </li>
             ))}
           </ul>
         </div>
       </section>
+      {shownDay && <DayPreviewSheet workout={shownDay.day} when={shownDay.date} state={shownDay.state} onStart={() => { setPreview(null); start(); }} onClose={() => setPreview(null)} />}
       <HomeSect title="Your programme" />
       <Bento label="Your programme">
         {(() => {
