@@ -2,7 +2,7 @@ import {
   SITUATION_TITLE, addDays, draftWeek, firstOf, learnPhrase, twinStats, weekOf,
   type TwinDecision, type TwinDraft, type TwinStatus, type TwinVoice,
 } from "@apex/core";
-import { Avatar, BackLink, Icons, Label } from "@apex/ui";
+import { AreaHeader, Avatar, BackLink, Icons, Label } from "@apex/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TWIN_NEEDS_UPDATE, useTwinApi, type TwinApi } from "../../data/twin";
 
@@ -103,7 +103,7 @@ export function TwinQueue({ onBack, say, backLabel = "Brief" }: { onBack: () => 
     <>
       <div className="full"><BackLink onClick={onBack}>{backLabel}</BackLink></div>
       <div className="full row" style={{ justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
-        <div><div className="eyebrow">APEX Twin · week of {new Date(`${t.week}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</div><h1 className="h1">Weekly drafts</h1></div>
+        <div style={{ flex: 1, minWidth: 0 }}><AreaHeader icon="spark" eyebrow={`APEX Twin · week of ${new Date(`${t.week}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`} title="Weekly drafts" small /></div>
         <button className="btn ghost sm" onClick={() => setVoiceOpen((v) => !v)} aria-expanded={voiceOpen}>Your voice</button>
       </div>
       <p className="small full" style={{ margin: 0 }}>Drafted from each client's sessions, check-ins and messages. Nothing reaches a client until you approve it.</p>

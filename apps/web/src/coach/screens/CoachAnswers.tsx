@@ -1,5 +1,5 @@
 import { ANSWER_STARTERS, answerProblem, type CoachAnswer } from "@apex/core";
-import { BackLink, Icons, Label, Sheet } from "@apex/ui";
+import { AreaHeader, BackLink, Icons, Label, Sheet } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useExtras } from "../../data/extras";
 
@@ -36,7 +36,7 @@ export function CoachAnswers({ onBack, say }: { onBack: () => void; say: (m: str
   return (
     <>
       <BackLink onClick={onBack}>Messages</BackLink>
-      <div><div className="eyebrow">Messages</div><h1 className="h1">Quick answers</h1></div>
+      <AreaHeader icon="replies" eyebrow="Messages" title="Quick answers" small />
       <p className="small" style={{ margin: 0 }}>Answer the questions clients ask again and again. When a client asks something close in their Messages, your answer shows straight away. If none fits, their question comes to you as a normal message. Only your own words are shown.</p>
       {error && <div className="card small">{error}</div>}
       {list && list.length === 0 && (

@@ -38,6 +38,7 @@ import { Classes } from "./Classes";
 import { MyAgreements } from "./Agreements";
 import { useFeatures } from "../../data/features";
 import type { ClientFeature } from "@apex/core";
+import { PageBanner } from "../../app/PageBanner";
 
 /* Which coach switch each screen sits behind. Screens not listed always show. */
 const FEATURE_OF: Partial<Record<View, ClientFeature>> = {
@@ -125,8 +126,8 @@ export function More({ say, start, goTrain }: { say: (m: string) => void; start?
         {view === "assess" && <AssessmentList />}
         {view === "community" && <><SampleNote /><Community /></>}
         {view === "apps" && <ConnectedApps say={say} />}
-        {view === "account" && <AccountScreen say={say} />}
-        {view === "settings" && <UnitsAndLanguage />}
+        {view === "account" && <><PageBanner pic="account" title="Account" caption="Privacy and your data" /><AccountScreen say={say} heading={false} /></>}
+        {view === "settings" && <><PageBanner pic="settings" title="Settings" caption="Units and language" /><UnitsAndLanguage heading={false} /></>}
         </div>
       </>
     );

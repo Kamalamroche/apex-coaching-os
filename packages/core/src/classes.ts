@@ -64,3 +64,9 @@ export function demoLeave(spots: ClassSpot[], capacity: number, clientId: string
   }
   return next;
 }
+
+/** The three numbers on the trainer's Group classes header: classes coming up, places taken, people waiting. */
+export function classesSummary(list: Pick<ClassView, "booked" | "waiting" | "cancelled">[]): { upcoming: number; booked: number; waiting: number } {
+  const live = list.filter((c) => !c.cancelled);
+  return { upcoming: live.length, booked: live.reduce((n, c) => n + c.booked, 0), waiting: live.reduce((n, c) => n + c.waiting, 0) };
+}

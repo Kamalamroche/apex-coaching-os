@@ -1,5 +1,5 @@
 import { AI_COMMANDS, AI_EXAMPLE_QUESTIONS, AI_SETTINGS_LINKS, AI_SETUP, AI_TOOLS, AI_WRITE_TOOLS, aiConnection, aiKeyApp, aiKeyHint, aiKeyStatus, fillAiCommand, maskConnectorUrl, type AiCommand, type AiConnection, type AiKey } from "@apex/core";
-import { AiMark, BackLink, Icons, Label, Sheet } from "@apex/ui";
+import { AreaHeader, AiMark, BackLink, Icons, Label, Sheet } from "@apex/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAppInfo } from "../../app/AppContext";
 import { AI_CONNECT_NEEDS_UPDATE, demoAiConnect, liveAiConnect } from "../../data/aiConnect";
@@ -64,7 +64,7 @@ export function CoachAssistant({ live, onBack, say }: { live?: CoachLiveProps; o
   return (
     <>
       <BackLink onClick={onBack}>Business</BackLink>
-      <div><div className="eyebrow">Business</div><h1 className="h1">ChatGPT and Claude</h1></div>
+      <AreaHeader icon="spark" eyebrow="Business" title="ChatGPT and Claude" small />
       {status && <AiStatusCard status={status} />}
       <p className="small" style={{ margin: 0 }}>Ask your own AI assistant about your clients, in plain words. It can <b>read</b> your clients' workouts, food logs, check-ins and programmes, and <b>write programme drafts</b> for you: strength, cardio, mobility or mixed. A draft waits in Builder until you check and accept it, so you stay in charge of the training. It only ever sees your clients.</p>
 

@@ -1,5 +1,5 @@
 import { CLIENTS, RESOURCE_CATEGORIES, blankResource, groupResources, resourceProblem, type Resource } from "@apex/core";
-import { BackLink, Icons } from "@apex/ui";
+import { AreaHeader, BackLink, Icons } from "@apex/ui";
 import { useState } from "react";
 import { ResourceIcon, ResourceStatus, ResourceTopic, resourceTint, resourceMeta, useResources } from "../../app/ResourceParts";
 import { useResourceApi } from "../../data/resources";
@@ -22,7 +22,7 @@ export function CoachResources({ live, onBack, say }: { live?: CoachLiveProps; o
   return (
     <>
       <BackLink onClick={onBack}>Messages</BackLink>
-      <div><div className="eyebrow">Resource library</div><h1 className="h1">Guides and links</h1></div>
+      <AreaHeader icon="library" eyebrow="Resource library" title="Guides and links" small />
       <div className="small">Write a guide once and every client can read it in More → Resources. Share videos, PDFs or articles as links.</div>
       <ResourceStatus data={data} />
       {data.status === "ready" && <button className="btn act block" onClick={() => setEdit(blankResource())}><Icons.plus width={15} height={15} /> Add a guide or link</button>}

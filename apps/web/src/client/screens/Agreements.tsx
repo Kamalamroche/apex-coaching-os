@@ -53,7 +53,7 @@ export function SignRequired({ list, onSigned, say }: { list: Agreement[]; onSig
   if (!a) return null;
   return (
     <>
-      <div><div className="eyebrow">Before you start</div><h1 className="h1">{coachName} needs your signature</h1></div>
+      <PageBanner pic="agreements" title="Sign" caption={`${coachName} needs your signature`} />
       <p className="small" style={{ margin: 0 }}>Read it through, then type your name to sign. It takes a minute and you only do it once{list.length > 1 ? `. ${list.length} to go` : ""}.</p>
       <SignOne key={`${a.id}-${a.version}`} a={a} onSigned={onSigned} say={say} step={list.length > 1 ? `1 of ${list.length}` : undefined} />
     </>

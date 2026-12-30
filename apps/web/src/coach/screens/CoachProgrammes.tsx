@@ -2,7 +2,7 @@ import {
   PROGRAMME_COVERS, PROGRAMME_GOALS, PROGRAMME_LEVELS, cleanIncludes, formatPrice, listingFromTemplate, listingProblem, listingStats, parsePrice,
   priceInput, shopTotals, templateSummary, waitingList, weekOutline, type Enrolment, type ProgramTemplate, type ProgrammeListing,
 } from "@apex/core";
-import { BackLink, CoverPicker, Icons, IncludesList, ProgrammePoster, ShopHero, WeekOutline } from "@apex/ui";
+import { AreaHeader, BackLink, CoverPicker, Icons, IncludesList, ProgrammePoster, ShopHero, WeekOutline } from "@apex/ui";
 import { useEffect, useMemo, useState } from "react";
 import { ProgrammeStatus, posterOf, useProgrammes, useProgrammesApi } from "../../app/ProgrammeParts";
 import { liveProgrammes } from "../../data/programmes";
@@ -110,7 +110,8 @@ function PickTemplate({ live, onBack, onPick }: { live?: CoachLiveProps; onBack:
   return (
     <div className="full pg-page narrow">
       <div><BackLink onClick={onBack}>Programmes</BackLink></div>
-      <div><div className="eyebrow">New programme</div><h1 className="h1">Start from a template</h1><p className="sub" style={{ margin: "4px 0 0" }}>Build the plan in Builder, save it as a template, then pick it here. The programme keeps its own copy, so later edits to the template don't change what people bought.</p></div>
+      <AreaHeader icon="train" eyebrow="New programme" title="Start from a template" small />
+      <div><p className="sub" style={{ margin: 0 }}>Build the plan in Builder, save it as a template, then pick it here. The programme keeps its own copy, so later edits to the template don't change what people bought.</p></div>
       {err && <p className="small" style={{ margin: 0, color: "var(--crit)" }}>{err}</p>}
       {!list && !err && <div className="card small">Loading templates…</div>}
       <div className="card flat list">

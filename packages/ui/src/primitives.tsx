@@ -28,7 +28,7 @@ export const Avatar = ({ initials, size = 40, tone }: { initials: string; size?:
 );
 
 export const BackLink = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
-  <button className="link" onClick={onClick} style={{ alignSelf: "flex-start" }}>
+  <button className="link backlink" onClick={onClick} style={{ alignSelf: "flex-start" }}>
     ← {children}
   </button>
 );
