@@ -5,6 +5,11 @@
 //   POST { "action": "test" }  with a signed-in user → a test notification to that person's devices.
 //   POST {} with header x-cron-secret                → sends new unread messages (Supabase Cron, every minute).
 //
+// Phones in the App Store / Google Play app are sent through Apple (APNs) and Firebase (FCM) instead,
+// once these secrets are set in Supabase → Edge Functions → Secrets (see docs/app-stores.md):
+//   APNS_KEY (the .p8 file's text), APNS_KEY_ID, APNS_TEAM_ID, optional APNS_TOPIC (default com.apexcoaching.app)
+//   and APNS_SANDBOX=1 for apps run from Xcode; FCM_SERVICE_ACCOUNT (the Firebase service account JSON).
+//
 // The signing keys and the cron secret are made on first use and kept in public.push_config, which
 // only this function and the database can read. Nothing to set by hand except deploying it with
 // "Verify JWT" switched off (the cron call carries no user token).
@@ -120,12 +125,102 @@ export function reminderContent(r: Pick<Reminder, "kind" | "title" | "body" | "u
   return { title: r.title.slice(0, 80), body: r.body.slice(0, 180), url: `${base}${path}`, tag: `apex-${r.kind}` };
 }
 
+/* ---------- Native push: the store app (same format as nativeEndpoint in packages/core/src/push.ts) ---------- */
+
+export function nativeTarget(endpoint: string): { platform: "ios" | "android"; token: string } | null {
+  const m = /^https:\/\/apex\.native\/(ios|android)\/(.+)$/.exec(endpoint);
+  return m ? { platform: m[1] as "ios" | "android", token: m[2]! } : null;
+}
+
+/** The PEM text of a private key (.p8 file or service account) as PKCS#8 bytes. */
+export function pemBytes(pem: string): Uint8Array {
+  const b64 = pem.replace(/\\n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const bin = atob(b64);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+const jwtPart = (o: unknown) => b64u(enc.encode(JSON.stringify(o)));
+
+/** Apple's provider token (ES256), valid for up to an hour. */
+export async function apnsJwt(a: { key: string; keyId: string; teamId: string }, now = Date.now()): Promise<string> {
+  const unsigned = `${jwtPart({ alg: "ES256", kid: a.keyId })}.${jwtPart({ iss: a.teamId, iat: Math.floor(now / 1000) })}`;
+  const k = await subtle.importKey("pkcs8", pemBytes(a.key), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, enc.encode(unsigned)));
+  return `${unsigned}.${b64u(sig)}`;
+}
+
+/** What Apple is sent for one notification. */
+export function apnsBody(msg: PushMessage) {
+  return { aps: { alert: { title: msg.title, body: msg.body }, sound: "default", "thread-id": msg.tag }, url: msg.url };
+}
+
+/** What Firebase is sent for one notification. */
+export function fcmBody(token: string, msg: PushMessage) {
+  return { message: { token, notification: { title: msg.title, body: msg.body }, data: { url: msg.url, tag: msg.tag }, android: { priority: "HIGH", notification: { tag: msg.tag, sound: "default" } } } };
+}
+
+interface ServiceAccount { project_id: string; client_email: string; private_key: string }
+
+/** A Google access token for Firebase Cloud Messaging, from the service account (RS256 JWT exchange). */
+export async function googleAssertion(sa: ServiceAccount, now = Date.now()): Promise<string> {
+  const iat = Math.floor(now / 1000);
+  const unsigned = `${jwtPart({ alg: "RS256", typ: "JWT" })}.${jwtPart({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: "https://oauth2.googleapis.com/token", iat, exp: iat + 3600 })}`;
+  const k = await subtle.importKey("pkcs8", pemBytes(sa.private_key), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await subtle.sign("RSASSA-PKCS1-v1_5", k, enc.encode(unsigned)));
+  return `${unsigned}.${b64u(sig)}`;
+}
+
+const tokens: { apns?: { jwt: string; at: number }; fcm?: { token: string; until: number } } = {};
+
+async function sendApns(token: string, msg: PushMessage): Promise<"ok" | "gone" | string> {
+  const key = env("APNS_KEY"), keyId = env("APNS_KEY_ID"), teamId = env("APNS_TEAM_ID");
+  if (!key || !keyId || !teamId) return "iPhone app push isn't set up yet (APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID).";
+  if (!tokens.apns || Date.now() - tokens.apns.at > 40 * 60e3) tokens.apns = { jwt: await apnsJwt({ key, keyId, teamId }), at: Date.now() };
+  const host = env("APNS_SANDBOX") === "1" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
+  const res = await fetch(`https://${host}/3/device/${token}`, {
+    method: "POST",
+    headers: { authorization: `bearer ${tokens.apns.jwt}`, "apns-topic": env("APNS_TOPIC") || "com.apexcoaching.app", "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": msg.tag.slice(0, 64), "content-type": "application/json" },
+    body: JSON.stringify(apnsBody(msg)),
+  });
+  if (res.ok) return "ok";
+  const why = (await res.text()).slice(0, 160);
+  if (res.status === 410 || /BadDeviceToken|Unregistered/.test(why)) return "gone";
+  return `apns ${res.status}: ${why}`;
+}
+
+async function sendFcm(token: string, msg: PushMessage): Promise<"ok" | "gone" | string> {
+  const raw = env("FCM_SERVICE_ACCOUNT");
+  if (!raw) return "Android app push isn't set up yet (FCM_SERVICE_ACCOUNT).";
+  const sa = JSON.parse(raw) as ServiceAccount;
+  if (!tokens.fcm || Date.now() > tokens.fcm.until) {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: await googleAssertion(sa) }),
+    });
+    const j = await r.json() as { access_token?: string; expires_in?: number; error_description?: string };
+    if (!j.access_token) return `fcm auth: ${j.error_description ?? r.status}`;
+    tokens.fcm = { token: j.access_token, until: Date.now() + ((j.expires_in ?? 3600) - 300) * 1000 };
+  }
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${tokens.fcm.token}`, "content-type": "application/json" },
+    body: JSON.stringify(fcmBody(token, msg)),
+  });
+  if (res.ok) return "ok";
+  const why = (await res.text()).slice(0, 200);
+  if (res.status === 404 || /UNREGISTERED/.test(why)) return "gone";
+  return `fcm ${res.status}: ${why}`;
+}
+
 /* ---------- Sending ---------- */
 
 export interface Subscription { id: string; endpoint: string; p256dh: string; auth: string }
 
 /** Sends one notification. Returns "gone" when the browser unsubscribed, so the row can be removed. */
 export async function sendPush(sub: Subscription, msg: PushMessage, keys: VapidKeys, subject: string): Promise<"ok" | "gone" | string> {
+  const native = nativeTarget(sub.endpoint);
+  if (native) return native.platform === "ios" ? sendApns(native.token, msg) : sendFcm(native.token, msg);
   const body = await encryptPayload(sub, enc.encode(JSON.stringify(msg)));
   const res = await fetch(sub.endpoint, {
     method: "POST",

@@ -96,3 +96,15 @@ export function suggestedName(meta: Record<string, unknown> | undefined | null):
   const g = meta.given_name, f = meta.family_name;
   return [g, f].filter((x): x is string => typeof x === "string" && !!x.trim()).join(" ").trim();
 }
+
+/* ---------- 18 and over ----------
+   APEX is for adults only (health data, training advice). Creating an account asks the person to confirm
+   they're 18 or over; the stores ask for this too. Signing in to an existing account doesn't ask again. */
+
+export const ADULT_AGE = 18;
+
+/** Whether the create-account buttons can be used yet. */
+export const adultCheckPassed = (mode: "signin" | "signup", confirmed: boolean) => mode === "signin" || confirmed;
+
+/** Saved with a new account (Supabase user metadata), so there's a record of when they confirmed. */
+export const adultMetadata = (now: Date) => ({ adult_confirmed_at: now.toISOString(), adult_age: ADULT_AGE });

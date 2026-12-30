@@ -1,4 +1,4 @@
-import { DEFAULT_AUTH_OPTIONS, friendlyAuthError, inAppBrowser, oauthErrorFromUrl, parseAuthSettings, type AuthOptions, type OAuthProvider } from "@apex/core";
+import { ADULT_AGE, DEFAULT_AUTH_OPTIONS, adultCheckPassed, adultMetadata, friendlyAuthError, inAppBrowser, oauthErrorFromUrl, parseAuthSettings, type AuthOptions, type OAuthProvider } from "@apex/core";
 import { Icons } from "@apex/ui";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
@@ -34,6 +34,9 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
   const [state, setState] = useState<"idle" | "busy" | "link-sent" | "confirm-sent" | "error">(returned ? "error" : "idle");
   const [error, setError] = useState(returned ? friendlyAuthError(returned) : "");
   const [copied, setCopied] = useState(false);
+  // APEX is for adults: creating an account asks for 18 or over (signing in doesn't ask again).
+  const [adult, setAdult] = useState(false);
+  const adultOk = adultCheckPassed(mode, adult);
   const appBrowser = inAppBrowser(navigator.userAgent);
   const [last] = useState(lastMethod);
   // One-tap buttons lead; the email form opens on request (or straight away when one tap can't work here).
@@ -64,7 +67,7 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
       if (e) fail(e.message);
       return;
     }
-    const { data, error: e } = await db.auth.signUp({ ...creds, options: { emailRedirectTo: location.href } });
+    const { data, error: e } = await db.auth.signUp({ ...creds, options: { emailRedirectTo: location.href, data: adultMetadata(new Date()) } });
     if (e) return fail(e.message);
     // Email confirmation is still on in Supabase: no session yet, the person has to click the email.
     if (!data.session) setState("confirm-sent");
@@ -89,7 +92,7 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
   const showForm = emailOpen || providers.length === 0;
   const tag = (m: Method) => (last === m ? <span className="signin-last">Last used</span> : null);
   const passwordOk = password.length >= 8;
-  const canSubmit = email.includes("@") && (mode === "signin" ? password.length > 0 : passwordOk);
+  const canSubmit = adultOk && email.includes("@") && (mode === "signin" ? password.length > 0 : passwordOk);
 
   return (
     <AuthShell side={side} foot={<><a href={`/${side}/?demo`}>Try the demo</a><a href={side === "coach" ? "/client/" : "/coach/"}>{side === "coach" ? "Client sign-in" : "Coach sign-in"}</a></>}>
@@ -118,15 +121,22 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
               </div>
             )}
 
+            {mode === "signup" && (
+              <label className="signin-adult">
+                <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
+                <span><b>I'm {ADULT_AGE} or over.</b> APEX is for adults only.</span>
+              </label>
+            )}
+
             {providers.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {providers.includes("google") && (
-                  <button type="button" className="btn ghost block signin-provider" onClick={() => void oauth("google")} disabled={busy}>
+                  <button type="button" className="btn ghost block signin-provider" onClick={() => void oauth("google")} disabled={busy || !adultOk}>
                     <GoogleMark /> Continue with Google{tag("google")}
                   </button>
                 )}
                 {providers.includes("apple") && (
-                  <button type="button" className="btn ghost block signin-provider" onClick={() => void oauth("apple")} disabled={busy}>
+                  <button type="button" className="btn ghost block signin-provider" onClick={() => void oauth("apple")} disabled={busy || !adultOk}>
                     <AppleMark /> Continue with Apple{tag("apple")}
                   </button>
                 )}
@@ -172,7 +182,7 @@ export function SignIn({ db, side, mode: startMode }: { db: SupabaseClient; side
             {showForm && <button type="button" className="link small" onClick={() => void emailLink()} disabled={busy} style={{ alignSelf: "flex-start" }}>
               {mode === "signin" ? "Forgot your password? Email me a sign-in link" : "Rather not use a password? Email me a sign-in link"}
             </button>}
-            <p className="tiny" style={{ margin: 0 }}>By continuing you agree to the <a className="link" href="/legal/#terms" target="_blank" rel="noopener">terms</a> and confirm you've read the <a className="link" href="/legal/#privacy" target="_blank" rel="noopener">privacy policy</a>.</p>
+            <p className="tiny" style={{ margin: 0 }}>By continuing you confirm you're {ADULT_AGE} or over, agree to the <a className="link" href="/legal/#terms" target="_blank" rel="noopener">terms</a> and confirm you've read the <a className="link" href="/legal/#privacy" target="_blank" rel="noopener">privacy policy</a>.</p>
           </>
         )}
       </div>
