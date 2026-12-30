@@ -1804,3 +1804,7 @@ button.chip::after{content:"";position:absolute;inset:-10px -2px}
 :root .dp-prog{color:var(--text)}
 :root .ps-art{width:52px;height:52px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 6px rgba(31,24,16,.16))}
 @media (prefers-reduced-motion:reduce){:root .art-pop{animation:none}}
+/* Sign-up: 18 or over */
+:root .signin-adult{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:13px;line-height:1.4;color:var(--text2);cursor:pointer}
+:root .signin-adult b{color:var(--text)}
+:root .signin-adult input{width:20px;height:20px;flex:none;accent-color:var(--act);margin:0}

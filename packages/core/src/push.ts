@@ -22,15 +22,24 @@ export interface PushEnv {
   standalone: boolean;
   /** iPads report themselves as Macs; a touch screen gives them away. */
   maxTouchPoints?: number;
-  /** Inside the App Store or Google Play app, where web push isn't available (native push comes later). */
+  /** Inside the App Store or Google Play app, where web push isn't available. */
   native?: boolean;
+  /** Inside the store app: the phone's own notification permission, or null when the push plugin is missing. */
+  nativePermission?: NativePermission | null;
 }
+
+/** What the Capacitor push plugin reports ("prompt-with-rationale" is Android's second ask). */
+export type NativePermission = "granted" | "denied" | "prompt" | "prompt-with-rationale";
 
 export const isAppleMobile = (ua: string, maxTouchPoints = 0) =>
   /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && maxTouchPoints > 1);
 
 export function pushSupport(env: PushEnv): PushSupport {
-  if (env.native) return "unsupported";
+  if (env.native) {
+    // Native push (the store app's own notifications) once the plugin is in the build.
+    if (!env.nativePermission) return "unsupported";
+    return env.nativePermission === "granted" ? "granted" : env.nativePermission === "denied" ? "blocked" : "ask";
+  }
   const apple = isAppleMobile(env.userAgent, env.maxTouchPoints);
   // On iPhone the push APIs only appear inside the Home Screen app, so a missing API there means "install first".
   if (apple && !env.standalone) return "ios-install";
@@ -41,7 +50,8 @@ export function pushSupport(env: PushEnv): PushSupport {
 }
 
 /** How to switch notifications back on after saying no, for the phone in hand. */
-export function unblockHelp(ua: string, maxTouchPoints = 0): string {
+export function unblockHelp(ua: string, maxTouchPoints = 0, native = false): string {
+  if (native && /Android/i.test(ua)) return "Open Settings, then Apps, then APEX Coaching, then Notifications, and allow them.";
   if (isAppleMobile(ua, maxTouchPoints)) return "Open Settings, then Notifications, then APEX, and switch on Allow Notifications.";
   if (/Android/i.test(ua)) return "Tap the lock icon next to the address (or long-press the APEX icon, then App info), open Notifications and allow them.";
   return "Click the lock icon next to the web address, find Notifications and set it to Allow, then reload the page.";
@@ -55,6 +65,41 @@ export function deviceLabel(ua: string, maxTouchPoints = 0): string {
   const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   const os = /Windows/i.test(ua) ? "Windows" : /Mac OS X|Macintosh/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Linux" : "";
   return os ? `${browser} on ${os}` : browser;
+}
+
+/* ---------- Native push (the App Store and Google Play app) ----------
+   A phone in the store app gets a device token from Apple (iPhone) or Firebase (Android) instead of a web
+   push subscription. It's kept in the same push_subscriptions table, so no database change is needed: the
+   endpoint marks it as native, and the two web-push key columns hold fixed fillers that meet their checks.
+   The push edge function reads the same format (nativeTarget there must match this one). */
+
+export type NativePlatform = "ios" | "android";
+const NATIVE_BASE = "https://apex.native/";
+export const NATIVE_P256DH = "native-device-token-no-web-push-key".padEnd(44, "0");
+export const NATIVE_AUTH = "native".padEnd(16, "0");
+
+export function nativeEndpoint(platform: NativePlatform, token: string): string {
+  const t = token.trim();
+  if (!/^[A-Za-z0-9:_\-.]{20,900}$/.test(t)) throw new Error("The phone gave an unusable notification token.");
+  return `${NATIVE_BASE}${platform}/${t}`;
+}
+
+export function nativeTarget(endpoint: string): { platform: NativePlatform; token: string } | null {
+  const m = /^https:\/\/apex\.native\/(ios|android)\/(.+)$/.exec(endpoint);
+  return m ? { platform: m[1] as NativePlatform, token: m[2]! } : null;
+}
+
+/** The app path a tapped notification should open. Only paths inside the app are allowed. */
+export function notificationPath(url: unknown, origin: string): string | null {
+  if (typeof url !== "string" || !url) return null;
+  if (url.startsWith("/") && !url.startsWith("//")) return url;
+  try {
+    const u = new URL(url, origin);
+    const own = u.origin === origin || u.hostname === "apex-coaching-os-web.vercel.app";
+    return own && u.pathname.startsWith("/") ? `${u.pathname}${u.search}${u.hash}` : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The server's public key (base64url) as the bytes PushManager.subscribe wants. */

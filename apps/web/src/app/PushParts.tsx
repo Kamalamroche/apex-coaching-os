@@ -2,6 +2,7 @@ import { parseTimeOfDay, pushPromptDue, timeOfDay, unblockHelp, type PushSupport
 import { Icons, Tint } from "@apex/ui";
 import { useCallback, useEffect, useState } from "react";
 import { usePrivacyApi, type PrivacyApi } from "../data/privacy";
+import { isNativeApp } from "./native";
 import { browserPushSupport, pushIsOn, pushNotReady, sendTestPush, turnOffPush, turnOnPush } from "../data/push";
 
 const NOT_READY = "Notifications switch on once the push setup is done in Supabase (SQL and the push function).";
@@ -89,7 +90,7 @@ export function NotificationsCard({ api, say }: { api: PrivacyApi; say: (m: stri
           <IosSteps />
         </>
       )}
-      {p.support === "blocked" && <div className="small">Notifications are blocked for APEX on this device. {unblockHelp(navigator.userAgent, navigator.maxTouchPoints)}</div>}
+      {p.support === "blocked" && <div className="small">Notifications are blocked for APEX on this device. {unblockHelp(navigator.userAgent, navigator.maxTouchPoints, isNativeApp())}</div>}
       {(p.support === "ask" || p.support === "granted") && p.on !== null && (
         <label className="row" style={{ gap: 12, alignItems: "flex-start", cursor: "pointer" }}>
           <div className="grow">

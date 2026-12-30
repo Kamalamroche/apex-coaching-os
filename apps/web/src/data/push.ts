@@ -1,6 +1,6 @@
-import { deviceLabel, keyBytes, pushSupport, type PushSupport } from "@apex/core";
+import { NATIVE_AUTH, NATIVE_P256DH, deviceLabel, keyBytes, nativeEndpoint, pushSupport, type PushSupport } from "@apex/core";
 import { PUSH_NOT_READY, type PrivacyApi } from "./privacy";
-import { isNativeApp } from "../app/native";
+import { isNativeApp, nativePermission, nativePlatform, pushPlugin, refreshNativePermission, setNativePermission } from "../app/native";
 
 /** What this phone or browser can do with notifications right now. */
 export function browserPushSupport(): PushSupport {
@@ -16,6 +16,7 @@ export function browserPushSupport(): PushSupport {
     standalone,
     maxTouchPoints: nav.maxTouchPoints,
     native: isNativeApp(),
+    nativePermission: nativePermission(),
   });
 }
 
@@ -28,8 +29,55 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
+/* ---------- Store app: the phone's own notifications ---------- */
+
+const NATIVE_KEY = "apex-native-push";
+const savedEndpoint = () => { try { return localStorage.getItem(NATIVE_KEY); } catch { return null; } };
+const saveEndpoint = (v: string | null) => { try { if (v) localStorage.setItem(NATIVE_KEY, v); else localStorage.removeItem(NATIVE_KEY); } catch { /* this visit only */ } };
+
+/** Asks Apple or Google for this phone's token. Rejects if the phone can't register (no push key in the build). */
+async function nativeToken(): Promise<string> {
+  const p = pushPlugin()!;
+  return new Promise<string>((resolve, reject) => {
+    const subs: Promise<{ remove: () => Promise<void> }>[] = [];
+    const done = () => subs.forEach((s) => void s.then((l) => l.remove()));
+    const timer = setTimeout(() => { done(); reject(new Error("The phone didn't answer. Check your connection and try again.")); }, 20000);
+    subs.push(p.addListener("registration", (t) => { clearTimeout(timer); done(); resolve(t.value); }));
+    subs.push(p.addListener("registrationError", (e) => { clearTimeout(timer); done(); reject(new Error(e.error || "This phone couldn't sign up for notifications.")); }));
+    p.register().catch((e: unknown) => { clearTimeout(timer); done(); reject(e instanceof Error ? e : new Error(String(e))); });
+  });
+}
+
+async function nativeOn(api: PrivacyApi): Promise<void> {
+  const p = pushPlugin()!;
+  let perm = (await p.checkPermissions()).receive;
+  if (perm === "prompt" || perm === "prompt-with-rationale") perm = (await p.requestPermissions()).receive;
+  setNativePermission(perm);
+  if (perm !== "granted") throw new Error(perm === "denied" ? "blocked" : "dismissed");
+  const token = await nativeToken();
+  if (!api.live) return setDemo(true);
+  const platform = nativePlatform() ?? "ios";
+  const endpoint = nativeEndpoint(platform, token);
+  const old = savedEndpoint();
+  if (old && old !== endpoint) await api.removePush(old).catch(() => undefined);
+  await api.savePush({ endpoint, p256dh: NATIVE_P256DH, auth: NATIVE_AUTH, device: platform === "ios" ? "iPhone app" : "Android app" });
+  saveEndpoint(endpoint);
+}
+
+async function nativeOff(api: PrivacyApi): Promise<void> {
+  if (!api.live) return setDemo(false);
+  const old = savedEndpoint();
+  if (old) await api.removePush(old);
+  saveEndpoint(null);
+  await pushPlugin()?.unregister?.().catch(() => undefined);
+}
+
 /** Whether this device gets notifications from APEX. */
 export async function pushIsOn(api: PrivacyApi): Promise<boolean> {
+  if (pushPlugin()) {
+    if ((await refreshNativePermission()) !== "granted") return false;
+    return api.live ? !!savedEndpoint() : demoOn();
+  }
   if (browserPushSupport() !== "granted") return false;
   if (!api.live) return demoOn();
   const reg = await navigator.serviceWorker.getRegistration("/");
@@ -38,6 +86,7 @@ export async function pushIsOn(api: PrivacyApi): Promise<boolean> {
 
 /** Asks the phone for permission, then signs this device up. Must run straight from a tap (iPhone insists). */
 export async function turnOnPush(api: PrivacyApi): Promise<void> {
+  if (pushPlugin()) return nativeOn(api);
   const answer = await Notification.requestPermission();
   if (answer !== "granted") throw new Error(answer === "denied" ? "blocked" : "dismissed");
   const reg = await registration();
@@ -66,6 +115,7 @@ function sameKey(a: ArrayBuffer, b64url: string) {
 }
 
 export async function turnOffPush(api: PrivacyApi): Promise<void> {
+  if (pushPlugin()) return nativeOff(api);
   if (!api.live) return setDemo(false);
   const reg = await navigator.serviceWorker.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
@@ -77,6 +127,7 @@ export async function turnOffPush(api: PrivacyApi): Promise<void> {
 /** Sends a test. The demo shows a sample message from the coach on this device. */
 export async function sendTestPush(api: PrivacyApi): Promise<number> {
   if (!api.live) {
+    if (pushPlugin()) return 1; // The demo in the store app has nothing to send to.
     const reg = await registration();
     const fromCoach = api.role === "client";
     await reg.showNotification(fromCoach ? "Kamal" : "Priya", { body: fromCoach ? "Great session today. Add 2.5 kg to the squat next week." : "Finished Lower A. Hip felt fine 💪", icon: "/icon-192.png", tag: "apex-messages", data: { url: `/${api.role}/?demo&open=chat` } });
