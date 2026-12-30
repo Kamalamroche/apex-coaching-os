@@ -5,7 +5,7 @@ import {
   toCheckIn, toCheckInRow, toItemRows, toLoggedSetRows, toMeasurement, toMeasurementRow, toMessages, toPhoto, toPreviousSession, toSessionLog, toWorkout, trendFromSets,
   withDayWorkout, withProgram,
   type ApexState, type ApexStore, type CheckInRow, type LoggedSetRow, type MeasurementInput, type MeasurementRow, type MessageRow, type PhotoRow, type PhotoUpload,
-  MAX_RECENT, toRecentSession, VOICE_MAX_SECONDS, VOICE_MIN_SECONDS, voiceBody, voicePath, type PersonalBest, type PreviousSessionRow, type Program, type ProgramDay, type ProgressState, type ReadinessPoint, type SessionLog, type SessionRow, type SessionSets, type Workout, type WorkoutItemRow, type WorkoutRow,
+  MAX_RECENT, doneFromSessions, toRecentSession, VOICE_MAX_SECONDS, VOICE_MIN_SECONDS, voiceBody, voicePath, type PersonalBest, type PreviousSessionRow, type Program, type ProgramDay, type ProgressState, type ReadinessPoint, type SessionLog, type SessionRow, type SessionSets, type Workout, type WorkoutItemRow, type WorkoutRow,
 } from "@apex/core";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { ensureExercises } from "./exerciseLibrary";
@@ -248,7 +248,7 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
       const next = withProgram({ ...state, messages, progress, history: { bestKg: bestKgByExercise(recentSets), previous: previous ? toPreviousSession(previous) : null, trend: trendFromSets(recentSets, lighter), readiness, sessions } }, plan, active ?? undefined);
       savedKeys = new Set(next.workout.items.map((i) => i.key));
       savedDays = new Set(dayIds);
-      state = { ...next, log: session ? toSessionLog(session, next.workout.name) : null };
+      state = { ...next, log: session ? toSessionLog(session, next.workout.name) : null, done: doneFromSessions(finished ?? []) };
       status = "ready";
       error = null;
       offline = false;
@@ -523,7 +523,7 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
     finishSession(log, sets, extra) {
       // A shelf session is saved against no planned day, so today's planned workout stays open.
       const done = extra ?? state.workout;
-      state = extra ? { ...state, history: nextHistory(state.history, log, extra, sets) } : { ...state, log, history: nextHistory(state.history, log, state.workout, sets) };
+      state = extra ? { ...state, history: nextHistory(state.history, log, extra, sets) } : { ...state, log, history: nextHistory(state.history, log, state.workout, sets), done: { ...state.done, [state.activeDay]: new Date().toISOString() } };
       emit();
       saveSnapshot();
       const setRows = (sessionId: string) => toLoggedSetRows(sets, done, sessionId).map((r) => (extra ? { ...r, workout_item_id: null } : r));
@@ -575,7 +575,7 @@ export function createSupabaseStore(db: SupabaseClient, ids: Ids): LiveStore {
         const { error: e2 } = await db.from("logged_sets").insert(rows);
         if (e2) throw new Error(`The session was saved, but its sets weren't (${e2.message})`);
       }
-      state = { ...state, history: nextHistory(state.history, log, state.workout, sets) };
+      state = { ...state, history: nextHistory(state.history, log, state.workout, sets), done: { ...state.done, [state.activeDay]: new Date().toISOString() } };
       emit();
     },
     sendMessage(from, text) {

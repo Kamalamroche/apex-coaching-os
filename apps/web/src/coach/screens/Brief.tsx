@@ -14,6 +14,7 @@ import { ReviewMode } from "./ReviewMode";
 import { AskAi, useAiApps } from "./AskAi";
 import { briefAsks } from "@apex/core";
 import { EndingCard } from "./EndingCard";
+import { QuickFeedback } from "./QuickFeedback";
 import { SessionPrep } from "./SessionPrep";
 import type { LiveClient } from "../../data/coach";
 import { PushPrompt } from "../../app/PushParts";
@@ -249,6 +250,7 @@ export function Brief({ planBlock, openClient, openLiveClient, openClients, open
               </div>
               <span className="tiny">Today</span>
               {log.summary && <div style={{ flexBasis: "100%", marginTop: 8 }}><WorkoutSummaryCard summary={log.summary} compact /></div>}
+              <div style={{ flexBasis: "100%", marginTop: 10 }}><QuickFeedback key={`${log.workoutName}-${log.sets}-${log.minutes}`} log={log} first={clientFirst} say={say} /></div>
             </div>
           )}
           {newCheckIn && (
